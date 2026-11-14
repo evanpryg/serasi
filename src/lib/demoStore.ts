@@ -4,6 +4,7 @@ import type {
   DeepTalkAnswer,
   Expense,
   Guest,
+  Invitation,
   Payment,
   PersonalityResult,
   RundownItem,
@@ -31,6 +32,7 @@ const keyDeepTalk = (id: DemoAccountId) => `serasi:demo_deeptalk_${id}`
 const keyTasks = (id: DemoAccountId) => `serasi:checklist_${id}`
 const keySavings = (id: DemoAccountId) => `serasi:demo_savings_${id}`
 const keyDocuments = (id: DemoAccountId) => `serasi:demo_documents_${id}`
+const keyInvitation = (id: DemoAccountId) => `serasi:demo_invitation_${id}`
 
 function getStored<T>(key: string, fallback: T): T {
   try {
@@ -577,4 +579,33 @@ export function getDemoDocuments(demoId: DemoAccountId): WeddingDocument[] {
 
 export function saveDemoDocuments(demoId: DemoAccountId, list: WeddingDocument[]): void {
   setStored(keyDocuments(demoId), list)
+}
+
+// ---------------------------------------------------------------------------
+// UNDANGAN DIGITAL
+// ---------------------------------------------------------------------------
+export function getDemoInvitation(demoId: DemoAccountId): Invitation | null {
+  return getStored<Invitation | null>(keyInvitation(demoId), null)
+}
+
+export function saveDemoInvitation(demoId: DemoAccountId, data: Omit<Invitation, 'id' | 'created_at' | 'updated_at'>): Invitation {
+  const now = new Date().toISOString()
+  const curr = getDemoInvitation(demoId)
+  const next: Invitation = {
+    id: curr?.id ?? `inv_${demoId}`,
+    created_at: curr?.created_at ?? now,
+    ...data,
+    updated_at: now,
+  }
+  setStored(keyInvitation(demoId), next)
+  return next
+}
+
+/** Halaman publik /u/:slug saat akun demo aktif: cari undangan demo dengan slug sama di browser ini. */
+export function findDemoInvitationBySlug(slug: string): Invitation | null {
+  for (const id of Object.keys(DEMO_ACCOUNTS) as DemoAccountId[]) {
+    const inv = getDemoInvitation(id)
+    if (inv && inv.slug === slug) return inv
+  }
+  return null
 }

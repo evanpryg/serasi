@@ -209,6 +209,35 @@ export type Guest = Timestamps & {
   notes: string | null
 }
 
+/** Satu acara di undangan digital (akad, resepsi, ...). Disimpan sebagai jsonb array. */
+export type InvitationEvent = {
+  name: string
+  date: string | null
+  time_start: string | null
+  time_end: string | null
+  venue: string
+  address: string
+  maps_url: string
+}
+
+export type Invitation = Timestamps & {
+  id: string
+  wedding_id: string
+  /** Alamat publik: /u/<slug> */
+  slug: string
+  groom_name: string
+  groom_full: string
+  groom_parents: string
+  bride_name: string
+  bride_full: string
+  bride_parents: string
+  quote_text: string
+  quote_source: string
+  events: InvitationEvent[]
+  rsvp_whatsapp: string
+  is_published: boolean
+}
+
 export type RundownItem = Timestamps & {
   id: string
   wedding_id: string
@@ -306,6 +335,7 @@ export type Database = {
       tasks: Table<Task, 'wedding_id' | 'title'>
       guests: Table<Guest, 'wedding_id' | 'name'>
       rundown_items: Table<RundownItem, 'wedding_id' | 'title'>
+      invitations: Table<Invitation, 'wedding_id' | 'slug'>
       wedding_members: Table<WeddingMember, 'wedding_id' | 'user_id' | 'role'>
       wedding_invites: Table<WeddingInvite, 'wedding_id' | 'code'>
       personality_results: Table<PersonalityResult, 'wedding_id' | 'type_code' | 'scores' | 'answers'>

@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  MailOpen,
   MessageCircleHeart,
   MoreHorizontal,
   PiggyBank,
@@ -43,6 +44,7 @@ const PLANNING: NavItem[] = [
   { to: '/app/checklist', label: 'Checklist', icon: ListChecks },
   { to: '/app/guests', label: 'Tamu', icon: Users },
   { to: '/app/rundown', label: 'Rundown', icon: CalendarClock },
+  { to: '/app/undangan', label: 'Undangan digital', icon: MailOpen },
 ]
 const COUPLE: NavItem[] = [
   { to: '/app/kita', label: 'Kita berdua', icon: Heart, end: true },
@@ -63,6 +65,7 @@ const MOBILE_MORE: NavItem[] = [
   { to: '/app/vendors', label: 'Vendor', icon: Store },
   { to: '/app/guests', label: 'Tamu', icon: Users },
   { to: '/app/rundown', label: 'Rundown', icon: CalendarClock },
+  { to: '/app/undangan', label: 'Undangan digital', icon: MailOpen },
   { to: '/app/premium', label: 'Premium', icon: Crown },
   SETTINGS,
 ]
