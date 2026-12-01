@@ -103,6 +103,7 @@ export const router = createBrowserRouter([
                   { index: true, element: <Navigate to="/app/dashboard" replace /> },
                   { path: 'dashboard', element: <DashboardPage /> },
                   { path: 'budget', element: <BudgetPage /> },
+                  { path: 'budget/:eventKey', element: <BudgetPage /> },
                   { path: 'tabungan', element: <SavingsPage /> },
                   { path: 'vendors', element: <VendorsPage /> },
                   { path: 'checklist', element: <ChecklistPage /> },

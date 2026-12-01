@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import {
   AlertTriangle,
+  ArrowLeft,
   CalendarClock,
+  ChevronRight,
   CheckCircle2,
   Crown,
   FolderOpen,
@@ -69,9 +71,11 @@ export function BudgetPage() {
   const { isPremium } = usePremium()
   const budget = useBudgetData(wedding.id)
   const { state, reload, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory, createEvent, updateEvent, deleteEvent } = budget
+  // Detail acara punya halaman sendiri: /app/budget/:eventKey. Tanpa param = ringkasan semua acara.
+  const { eventKey } = useParams<{ eventKey?: string }>()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [open, setOpen] = useState<Set<string>>(openFromHash)
-  // Satu acara terpilih pada satu waktu (pola master-detail) — grid tetap ringkas, detail fokus.
-  const [selected, setSelected] = useState<string | null>(null)
   const [addingIn, setAddingIn] = useState<string | null>(null)
   const [justCreated, setJustCreated] = useState<string | null>(null)
   const [managerOpen, setManagerOpen] = useState(false)
@@ -79,25 +83,37 @@ export function BudgetPage() {
   const confirmPos = useConfirm<BudgetCategory>()
   const confirmEvent = useConfirm<BudgetEvent>()
   const addRef = useRef<HTMLDivElement>(null)
-  const detailRef = useRef<HTMLDivElement>(null)
 
-  // Gulir ke pos yang dibuka lewat tautan setelah data termuat dan buka kartu acara yang menaunginya.
+  // Pindah acara = form tambah pos ditutup, kecuali datang dengan permintaan "langsung tambah pos".
+  const addOnOpen = Boolean((location.state as { adding?: boolean } | null)?.adding)
+  useEffect(() => {
+    setAddingIn(eventKey && addOnOpen ? eventKey : null)
+  }, [eventKey, location.key])
+
+  // Tautan lama /app/budget#pos-<id> dialihkan ke halaman acaranya; di halaman acara, gulir ke pos tersebut.
   const ready = state.status === 'ready'
   useEffect(() => {
     if (!ready || !state.data) return
     const id = [...openFromHash()][0]
-    if (id) {
+    if (!id) {
+      // Halaman acara baru selalu dibuka dari atas (tombol kembali & pindah acara terlihat).
+      if (eventKey) window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    setOpen((prev) => new Set(prev).add(id))
+    if (!eventKey) {
       const cat = state.data.categories.find((c) => c.id === id)
       if (cat) {
         const evIds = new Set(state.data.events.map((e) => e.id))
         const grp = cat.event_id && evIds.has(cat.event_id) ? cat.event_id : NO_EVENT
-        setSelected(grp)
+        navigate(`/app/budget/${grp}#pos-${id}`, { replace: true })
       }
-      setTimeout(() => {
-        document.getElementById(`pos-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-      }, 100)
+      return
     }
-  }, [ready])
+    setTimeout(() => {
+      document.getElementById(`pos-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }, 100)
+  }, [ready, eventKey])
 
   function toggle(id: string) {
     setOpen((prev) => {
@@ -110,15 +126,13 @@ export function BudgetPage() {
     })
   }
 
-  /** Pilih acara dan gulir ke detailnya (penting di mobile, detail ada di bawah grid). */
-  function selectEvent(key: string) {
-    setSelected(key)
-    setAddingIn(null)
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  }
+  const eventPath = (key: string) => `/app/budget/${key}`
 
   function startAdding(groupKey: string) {
-    setSelected(groupKey)
+    if (groupKey !== eventKey) {
+      navigate(eventPath(groupKey), { state: { adding: true } })
+      return
+    }
     setAddingIn(groupKey)
     requestAnimationFrame(() => addRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }
@@ -175,8 +189,8 @@ export function BudgetPage() {
   const catSummary = new Map(fin.categories.map((c) => [c.id, c]))
 
   const groupKeys = events.length === 0 ? [NO_EVENT] : [...events.map((e) => e.id), ...(orphanCount > 0 ? [NO_EVENT] : [])]
-  // Acara yang sedang dibuka di panel detail; default ke acara pertama agar detail selalu terlihat.
-  const activeKey = selected && groupKeys.includes(selected) ? selected : (groupKeys[0] ?? null)
+  // Acara di URL sudah tidak ada (dihapus / tautan salah) → kembali ke ringkasan.
+  if (eventKey && !groupKeys.includes(eventKey)) return <Navigate to="/app/budget" replace />
 
   // Kontrak vendor per pos (hanya dibaca; dikelola di halaman Vendor).
   const paidByVendor = new Map<string, number>()
@@ -285,6 +299,126 @@ export function BudgetPage() {
             </button>
           )
         )}
+      </div>
+    )
+  }
+
+  /** Halaman detail satu acara: ringkasan acara + daftar pos di dalamnya. */
+  function renderEventDetail(key: string) {
+    const ev = events.find((e) => e.id === key)
+    const index = ev ? events.indexOf(ev) : -1
+    const tone = ev ? eventTone(index) : NEUTRAL_TONE
+    const Icon: LucideIcon = ev ? eventIcon(ev.icon) : FolderOpen
+    const t = totalsOf(catsIn(key), catSummary)
+    const left = t.planned - t.committed
+    const overEv = left < 0
+    const pct = t.planned > 0 ? Math.round((t.actual / t.planned) * 100) : 0
+    const posCount = catsIn(key).length
+
+    return (
+      <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/app/budget"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl pr-2 text-sm font-semibold text-ink-muted transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Semua acara
+          </Link>
+          {groupKeys.length > 1 && (
+            <nav aria-label="Pindah acara" className="-mx-1 flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1">
+              {groupKeys.map((k) => (
+                <Link
+                  key={k}
+                  to={eventPath(k)}
+                  aria-current={k === key ? 'page' : undefined}
+                  className={cn(
+                    'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                    k === key
+                      ? 'border-primary bg-primary text-white'
+                      : 'border-border bg-surface text-ink-muted hover:border-primary hover:text-primary',
+                  )}
+                >
+                  {groupLabel(k)}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
+
+        <section
+          aria-labelledby="detail-acara-heading"
+          className={cn('overflow-hidden rounded-[1.75rem] border bg-gradient-to-br to-surface to-80% p-5 shadow-card sm:p-7', tone.from, tone.border)}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className={cn('flex size-14 shrink-0 items-center justify-center rounded-2xl shadow-sm', tone.tile)} aria-hidden>
+                <Icon className="size-6" />
+              </span>
+              <div className="min-w-0">
+                <h1 id="detail-acara-heading" className="truncate font-display text-3xl font-semibold text-ink sm:text-4xl">
+                  {groupLabel(key)}
+                </h1>
+                <p className="text-sm text-ink-muted">
+                  {posCount} pos{ev?.event_date ? ` · ${formatDateShort(ev.event_date)}` : ''}
+                  {!ev && events.length > 0 && ' · belum masuk acara mana pun'}
+                </p>
+              </div>
+            </div>
+            {ev && (
+              <Button variant="secondary" size="sm" onClick={() => setManagerOpen(true)} icon={<Settings2 className="size-4" aria-hidden />}>
+                Ubah acara
+              </Button>
+            )}
+          </div>
+
+          <div
+            role="img"
+            aria-label={`Terpakai ${formatRupiah(t.actual)} dari budget ${formatRupiah(t.planned)}`}
+            className="relative mt-5 h-2 overflow-hidden rounded-full bg-surface-muted ring-1 ring-border/50"
+          >
+            <div
+              className={cn('absolute inset-y-0 left-0 rounded-full transition-all duration-500', overEv ? 'bg-danger/35' : 'bg-gold/70')}
+              style={{ width: `${ratio(t.committed, t.planned) * 100}%` }}
+            />
+            <div
+              className={cn('absolute inset-y-0 left-0 rounded-full transition-all duration-500', overEv ? 'bg-danger' : tone.bar)}
+              style={{ width: `${ratio(t.actual, t.planned) * 100}%` }}
+            />
+          </div>
+
+          <dl className="mt-4 grid grid-cols-3 gap-3">
+            <div>
+              <dt className="text-xs text-ink-muted">Budget</dt>
+              <dd className="font-num text-base font-semibold text-ink sm:text-xl"><Amount value={t.planned} /></dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1 text-xs text-ink-muted">
+                <span className={cn('size-1.5 rounded-full', overEv ? 'bg-danger' : tone.bar)} aria-hidden />
+                Terpakai{t.planned > 0 && ` · ${pct}%`}
+              </dt>
+              <dd className="font-num text-base font-semibold text-ink sm:text-xl"><Amount value={t.actual} /></dd>
+            </div>
+            <div>
+              <dt className="text-xs text-ink-muted">{overEv ? 'Lebih' : 'Sisa'}</dt>
+              <dd className={cn('font-num text-base font-semibold sm:text-xl', overEv ? 'text-danger' : 'text-ink')}><Amount value={Math.abs(left)} /></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-label={`Pos anggaran ${groupLabel(key)}`} className="space-y-3">
+          <h2 className="font-display text-2xl font-semibold text-ink">Pos anggaran</h2>
+          {renderPosList(key)}
+        </section>
+      </>
+    )
+  }
+
+  if (eventKey) {
+    return (
+      <div className="space-y-6 lg:space-y-8">
+        {renderEventDetail(eventKey)}
+        {dialogs()}
       </div>
     )
   }
@@ -433,9 +567,8 @@ export function BudgetPage() {
                     totals={totalsOf(catsIn(key), catSummary)}
                     icon={ev ? eventIcon(ev.icon) : FolderOpen}
                     tone={ev ? eventTone(index) : NEUTRAL_TONE}
-                    active={activeKey === key}
                     isOrphan={!ev && events.length > 0}
-                    onSelect={() => selectEvent(key)}
+                    to={eventPath(key)}
                   />
                 )
               })}
@@ -453,52 +586,6 @@ export function BudgetPage() {
                 <span className="text-xs font-normal text-ink-muted">Lamaran, Akad, Honeymoon, ...</span>
               </button>
             </div>
-
-            {/* Panel detail acara terpilih: pos-pos di dalamnya. */}
-            {activeKey && (
-              <div ref={detailRef} className="scroll-mt-24">
-                {(() => {
-                  const ev = events.find((e) => e.id === activeKey)
-                  const index = ev ? events.indexOf(ev) : -1
-                  const tone = ev ? eventTone(index) : NEUTRAL_TONE
-                  const Icon: LucideIcon = ev ? eventIcon(ev.icon) : FolderOpen
-                  const t = totalsOf(catsIn(activeKey), catSummary)
-                  const title = groupLabel(activeKey)
-                  const left = t.planned - t.committed
-                  const over = left < 0
-                  return (
-                    <section
-                      aria-labelledby="detail-acara-heading"
-                      className={cn('overflow-hidden rounded-[1.5rem] border bg-surface shadow-card', tone.border)}
-                    >
-                      <div className={cn('flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-gradient-to-br to-surface to-80% p-4 sm:px-6', tone.from)}>
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-2xl shadow-sm', tone.tile)} aria-hidden>
-                            <Icon className="size-5" />
-                          </span>
-                          <div className="min-w-0">
-                            <h3 id="detail-acara-heading" className="truncate font-display text-xl font-semibold text-ink">
-                              {title}
-                            </h3>
-                            <p className="text-xs text-ink-muted">
-                              {catsIn(activeKey).length} pos · sisa{' '}
-                              <strong className={cn('tabular font-semibold', over ? 'text-danger' : 'text-ink')}>{formatRupiah(Math.abs(left))}</strong>
-                              {over && ' (lebih)'}
-                            </p>
-                          </div>
-                        </div>
-                        {ev && (
-                          <Button variant="ghost" size="sm" onClick={() => setManagerOpen(true)} icon={<Settings2 className="size-3.5" aria-hidden />}>
-                            Ubah acara
-                          </Button>
-                        )}
-                      </div>
-                      <div className="p-4 sm:p-5">{renderPosList(activeKey)}</div>
-                    </section>
-                  )
-                })()}
-              </div>
-            )}
           </>
         )}
       </section>
@@ -565,16 +652,20 @@ export function BudgetPage() {
         </section>
       )}
 
+      {dialogs()}
+    </div>
+  )
+
+  /** Lembar kelola acara + dialog konfirmasi — dipakai di ringkasan maupun halaman acara. */
+  function dialogs() {
+    return (
+      <>
       <EventManager
         open={managerOpen}
         events={events}
         posCount={(id) => catsIn(id).length}
         onClose={() => setManagerOpen(false)}
-        onCreate={async (input) => {
-          const id = await createEvent(input)
-          setSelected(id)
-          return id
-        }}
+        onCreate={(input) => createEvent(input)}
         onUpdate={(id, input) => updateEvent(id, input)}
         onAskDelete={(ev) => {
           // Dialog konfirmasi tampil di atas halaman, jadi lembar kelola ditutup dulu.
@@ -602,7 +693,7 @@ export function BudgetPage() {
           const target = confirmEvent.target
           if (!target) return
           await deleteEvent(target.id)
-          setSelected((cur) => (cur === target.id ? null : cur))
+          if (eventKey === target.id) navigate('/app/budget', { replace: true })
         }}
         onClose={confirmEvent.close}
       />
@@ -647,7 +738,18 @@ export function BudgetPage() {
         }}
         onClose={confirmPos.close}
       />
-    </div>
+      </>
+    )
+  }
+}
+
+/** Nominal ringkas (Rp 45,5 jt) di layar sempit, lengkap di layar lebar. */
+function Amount({ value }: { value: number }) {
+  return (
+    <>
+      <span className="sm:hidden">{formatRupiahShort(value)}</span>
+      <span className="hidden sm:inline">{formatRupiah(value)}</span>
+    </>
   )
 }
 
@@ -671,7 +773,7 @@ function HeroStat({ icon: Icon, label, value, dot, warn }: { icon: LucideIcon; l
 
 /**
  * Kartu ringkas satu acara untuk grid 2 kolom: budget · terpakai · sisa dalam sekilas.
- * Ketuk untuk membuka panel detail (pos) di bawah grid.
+ * Ketuk untuk membuka halaman detail acara (pos-pos di dalamnya).
  */
 function EventBudgetCard({
   title,
@@ -680,9 +782,8 @@ function EventBudgetCard({
   totals,
   icon: Icon,
   tone,
-  active,
   isOrphan,
-  onSelect,
+  to,
 }: {
   title: string
   date: string | null
@@ -690,9 +791,8 @@ function EventBudgetCard({
   totals: Totals
   icon: LucideIcon
   tone: EventTone
-  active: boolean
   isOrphan: boolean
-  onSelect: () => void
+  to: string
 }) {
   const left = totals.planned - totals.committed
   const over = left < 0
@@ -702,14 +802,12 @@ function EventBudgetCard({
     : `${posCount} pos${date ? ` · ${formatDateShort(date)}` : ''}`
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={active}
+    <Link
+      to={to}
       className={cn(
-        'group flex min-h-[7rem] w-full cursor-pointer flex-col gap-3 rounded-[1.25rem] border bg-gradient-to-br to-surface to-80% p-4 text-left shadow-card transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5',
+        'group flex min-h-[7rem] w-full cursor-pointer flex-col gap-3 rounded-[1.25rem] border bg-gradient-to-br to-surface to-80% p-4 text-left shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-pop focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5',
         tone.from,
-        active ? 'border-primary/60 ring-2 ring-primary/30 shadow-pop' : cn(tone.border, 'hover:border-border-strong hover:shadow-pop'),
+        tone.border,
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -771,7 +869,11 @@ function EventBudgetCard({
           <dd className={cn('font-num text-sm font-semibold', over ? 'text-danger' : 'text-ink')}>{formatRupiahShort(Math.abs(left))}</dd>
         </div>
       </dl>
-    </button>
+      <span className="-mb-1 flex items-center justify-end gap-0.5 text-xs font-semibold text-primary opacity-70 transition-opacity group-hover:opacity-100">
+        Lihat pos
+        <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </Link>
   )
 }
 
