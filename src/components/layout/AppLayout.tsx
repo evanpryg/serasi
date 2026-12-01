@@ -57,6 +57,9 @@ const COUPLE: NavItem[] = [
 ]
 const SETTINGS: NavItem = { to: '/app/settings', label: 'Pengaturan', icon: Settings }
 
+/** Route yang konten utamanya mengisi penuh lebar layar (tanpa batas max-w-6xl). */
+const FULL_WIDTH_ROUTES = ['/app/kita/curhat']
+
 // Bottom nav maksimal 5: 4 utama + "Lainnya"
 const MOBILE_PRIMARY: NavItem[] = [
   { to: '/app/dashboard', label: 'Beranda', icon: LayoutDashboard },
@@ -223,7 +226,14 @@ function AppShell() {
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+        <main
+          id="main"
+          className={cn(
+            'mx-auto w-full px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10',
+            // Halaman obrolan memakai seluruh lebar area konten; halaman lain tetap dibatasi agar mudah dibaca.
+            FULL_WIDTH_ROUTES.some((p) => location.pathname.startsWith(p)) ? 'max-w-none' : 'max-w-6xl',
+          )}
+        >
           {/* Transisi halaman: masuk lembut setiap pindah route */}
           <m.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE_OUT }}>
             <Outlet />

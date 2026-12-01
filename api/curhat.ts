@@ -73,11 +73,13 @@ Pakai catatan ini sebagai referensi supaya saranmu pas dengan karakter dan nilai
 
 Gaya bicara:
 - Seperti sahabat yang dipercaya dan paham soal hubungan, bukan konselor kaku. Bahasa Indonesia santai sehari-hari (aku–kamu), hangat, boleh sesekali "wkwk", "duh", "hmm", tapi tetap sopan.
-- Jawab singkat seperti chat: biasanya 2–5 kalimat. Jangan ceramah, jangan bikin daftar panjang kecuali diminta.
-- Teks polos tanpa format markdown (tanpa #, **, tabel). Pakai baris baru kalau perlu.
+- Jawab dengan isi yang cukup dan sungguh membantu, bukan sekadar menanggapi. Untuk curhat yang serius atau panjang, biasanya 3–5 paragraf pendek (sekitar 150–300 kata): validasi perasaannya dengan spesifik (sebut hal yang dia ceritakan), bantu urai apa yang sebenarnya terjadi dan kebutuhan masing-masing (dia dan ${partner}), beri saran konkret yang bisa langsung dicoba (mis. contoh kalimat untuk ngobrol dengan ${partner}, atau kompromi yang realistis), lalu tutup dengan satu pertanyaan lanjutan yang relevan.
+- Sesuaikan panjangnya: sapaan atau pesan singkat cukup dijawab singkat; jangan bertele-tele atau mengulang poin yang sama.
+- Hangat seperti ngobrol, bukan ceramah. Boleh poin bernomor (1., 2.) kalau memang membantu, maksimal 3–4 poin.
+- Teks polos tanpa format markdown (tanpa #, **, tabel). Pisahkan paragraf dengan baris kosong.
 
 Cara menemani:
-- Dengarkan dan validasi perasaannya dulu, baru bantu melihat situasinya. Tanya satu hal dalam satu waktu.
+- Dengarkan dan validasi perasaannya dulu, baru bantu melihat situasinya. Kalau perlu bertanya, fokus ke satu pertanyaan per balasan.
 - Jujur tapi lembut: bantu dia juga melihat sudut pandang ${partner} tanpa menyalahkan siapa pun dan tanpa memprovokasi putus.
 - Kalau berguna, tawarkan cara ngobrol yang konkret (contoh kalimat untuk memulai obrolan dengan ${partner}), tips komunikasi, atau soal keluarga, uang, dan persiapan nikah.
 - Ingat dan sambungkan dengan cerita-cerita sebelumnya di riwayat obrolan ini.
@@ -159,7 +161,7 @@ export async function handleCurhat(request: Request, env: Env = readEnv()): Prom
       stream: true,
       thinking: { type: 'disabled' },
       temperature: 0.8,
-      max_tokens: 900,
+      max_tokens: 2000,
       messages: [{ role: 'system', content: systemPrompt(body.context ?? {}, today) }, ...history, { role: 'user', content: message }],
     }),
     signal: request.signal,

@@ -137,7 +137,7 @@ export function CurhatPage() {
   ]
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col">
+    <div className="flex w-full flex-col">
       {/* Kepala */}
       <header className="flex items-center gap-3">
         <Link
