@@ -45,6 +45,8 @@ Tanpa `.env.local`, landing page tetap bisa dibuka; halaman login/aplikasi menam
    - `000004` … `000007` — checklist, tabungan bersama, foto profil, rincian anggaran
    - `supabase/migrations/20261013000008_bride_groom_documents.sql` — peran CPP/CPW (`wedding_members.side`, RPC `set_my_side`) dan tabel `wedding_documents` untuk berkas KUA
    - `supabase/migrations/20261014000009_premium_payments.sql` — paket Premium: tabel `plans`, `payment_orders`, `wedding_entitlements`, `app_admins`, RPC pembayaran QRIS, dan batas paket Gratis (lihat **Premium & pembayaran**)
+   - `000010` … `000013` — admin, pihak tamu, acara anggaran, undangan digital
+   - `supabase/migrations/20261201000014_curhat_ai.sql` — tabel `curhat_messages` untuk **Teman curhat** (lihat bawah)
 3. **Uji isolasi di proyek sungguhan:** jalankan `supabase/tests/rls_isolation.sql`, `supabase/tests/couple_access.sql`, dan `supabase/tests/premium_access.sql` di SQL Editor. Hasil yang diharapkan: `SEMUA UJI ISOLASI LULUS` dan `SEMUA UJI AKUN PASANGAN LULUS` (semua data uji di-rollback).
 4. Ambil **Project URL** dan **publishable key** (atau anon key lama) dari *Project Settings → API*, isi ke `.env.local`.
    > ⚠️ Jangan pernah menaruh `service_role` / secret key di variabel `VITE_*`: semua variabel `VITE_*` masuk ke bundle browser.
@@ -94,6 +96,23 @@ Netlify hanya menyajikan file statis.
 | **Foto sampul** | Bawaan: `public/images/default-cover.*`. Pasangan bisa mengunggah foto prewedding: dikompres di browser (maks. 1920 px, WebP, metadata EXIF/GPS terhapus), disimpan privat di `wedding-files/<wedding_id>/`, ditampilkan lewat signed URL. |
 | **Tes kepribadian** | 28 pernyataan (7 per dimensi), skala 1–5, hasil 16 tipe + profil, cara menghadapi pasangan, dan dinamika per dimensi. Hasil pasangan baru terlihat setelah kamu menyelesaikan tes (dijaga RLS). Terinspirasi MBTI®, **bukan instrumen resmi** — disclaimer tampil di aplikasi. |
 | **Deep talk** | 40 pertanyaan dalam 8 topik (visi, iman, keuangan, keluarga besar, anak, peran, konflik, gaya hidup). Jawaban pasangan untuk sebuah pertanyaan terbuka setelah kamu menjawab pertanyaan yang sama (dijaga RLS). Keduanya menilai *sejalan / perlu dibahas / berbeda*; status "sejalan" hanya jika keduanya sepakat. Ada **mode kartu** untuk ngobrol langsung. |
+
+## Teman curhat (AI)
+
+Halaman `/app/kita/curhat`: chat santai dengan "Sera", AI teman curhat soal hubungan & persiapan nikah.
+
+- **Privat per akun.** Tabel `curhat_messages` hanya bisa dibaca/ditulis pemiliknya (RLS `user_id = auth.uid()`), *tidak* lewat
+  `is_wedding_member`, jadi pasangan di workspace yang sama tidak bisa melihatnya. Riwayat permanen (hak UPDATE/DELETE dicabut)
+  supaya AI selalu ingat cerita sebelumnya. Diuji di `supabase/tests/curhat_private.sql` + mutation test di `npm run test:db`.
+- **Key aman di server.** `api/curhat.ts` (Vercel Function) memanggil DeepSeek (`deepseek-flash`, streaming) dengan
+  `DEEPSEEK_API_KEY`, dan mengakses Supabase memakai JWT user sendiri (bukan service role). Riwayat diambil dari database.
+  Batas 80 pesan/hari per user. Saat `npm run dev`, endpoint yang sama dilayani plugin di `vite.config.ts` (key dari `.env.local`).
+- **Kenal kalian berdua.** Ringkasan tes kepribadian & deep talk (`src/lib/curhatContext.ts`) ikut dikirim sebagai referensi —
+  hanya data yang sudah lolos RLS untuk user itu (hasil/jawaban pasangan yang memang sudah terbuka untuknya).
+
+**Mengaktifkan di produksi:** jalankan migration `000014`, lalu di Vercel → *Settings → Environment Variables* tambahkan
+`DEEPSEEK_API_KEY` (tanpa awalan `VITE_`) dan redeploy. `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` yang sudah ada
+dipakai juga oleh function.
 
 ## Premium & pembayaran
 

@@ -7,8 +7,10 @@ import {
   Crown,
   FlaskConical,
   Heart,
+  HeartHandshake,
   LayoutDashboard,
   ListChecks,
+  Lock,
   LogOut,
   MailOpen,
   MessageCircleHeart,
@@ -34,7 +36,8 @@ import { getCurrentDemoAccount } from '@/lib/demoData'
 import { cn } from '@/lib/cn'
 import { formatDate, formatRupiahShort } from '@/lib/format'
 
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean }
+/** private: hanya terlihat oleh akun ini (ditandai ikon gembok). */
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; private?: boolean }
 
 const PLANNING: NavItem[] = [
   { to: '/app/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -50,6 +53,7 @@ const COUPLE: NavItem[] = [
   { to: '/app/kita', label: 'Kita berdua', icon: Heart, end: true },
   { to: '/app/kita/kepribadian', label: 'Tes kepribadian', icon: Brain },
   { to: '/app/kita/deeptalk', label: 'Deep talk', icon: MessageCircleHeart },
+  { to: '/app/kita/curhat', label: 'Teman curhat', icon: HeartHandshake, private: true },
 ]
 const SETTINGS: NavItem = { to: '/app/settings', label: 'Pengaturan', icon: Settings }
 
@@ -61,6 +65,7 @@ const MOBILE_PRIMARY: NavItem[] = [
   { to: '/app/checklist', label: 'Checklist', icon: ListChecks },
 ]
 const MOBILE_MORE: NavItem[] = [
+  { to: '/app/kita/curhat', label: 'Teman curhat', icon: HeartHandshake, private: true },
   { to: '/app/tabungan', label: 'Tabungan bersama', icon: PiggyBank },
   { to: '/app/vendors', label: 'Vendor', icon: Store },
   { to: '/app/guests', label: 'Tamu', icon: Users },
@@ -304,6 +309,13 @@ function SideLink({ item, layoutGroup = 'side' }: { item: NavItem; layoutGroup?:
           {isActive && <m.span layoutId={`${layoutGroup}-active`} transition={SPRING} className="absolute inset-0 rounded-xl bg-primary shadow-sm" />}
           <Icon className="relative size-[1.15rem]" aria-hidden />
           <span className="relative">{item.label}</span>
+          {item.private && (
+            <Lock
+              className={cn('relative ml-auto size-3.5', isActive ? 'text-on-primary/80' : 'text-ink-subtle')}
+              role="img"
+              aria-label="Privat, hanya kamu"
+            />
+          )}
         </>
       )}
     </NavLink>
@@ -314,7 +326,8 @@ function MobileNav({ onSignOut, isDemo, isAdmin }: { onSignOut: () => void; isDe
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const location = useLocation()
-  const moreActive = MOBILE_MORE.some((i) => location.pathname.startsWith(i.to)) || Boolean(isAdmin && location.pathname.startsWith('/app/admin'))
+  // Teman curhat ada di bawah tab Kita, jadi tidak ikut menyalakan "Lainnya".
+  const moreActive = MOBILE_MORE.some((i) => !i.to.startsWith('/app/kita') && location.pathname.startsWith(i.to)) || Boolean(isAdmin && location.pathname.startsWith('/app/admin'))
 
   useEffect(() => setOpen(false), [location.pathname])
 

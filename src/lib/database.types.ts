@@ -82,6 +82,15 @@ export type PersonalityResult = {
   completed_at: string
 }
 
+/** Teman curhat AI: pesan pribadi per akun (RLS hanya pemilik, termasuk tertutup bagi pasangan). */
+export type CurhatMessage = {
+  id: string
+  user_id: string
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+}
+
 export type DeepTalkAnswer = {
   wedding_id: string
   user_id: string
@@ -345,6 +354,7 @@ export type Database = {
       plans: Table<Plan, 'id' | 'name' | 'price'>
       wedding_entitlements: Table<WeddingEntitlement, 'wedding_id' | 'plan_id'>
       payment_orders: Table<PaymentOrder, 'wedding_id'>
+      curhat_messages: Table<CurhatMessage, 'role' | 'content'>
     }
     Views: { [_ in never]: never }
     Functions: {

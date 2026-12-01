@@ -59,6 +59,7 @@ const tests = {
   'uji Premium & pembayaran': readFileSync(join(root, 'supabase', 'tests', 'premium_access.sql'), 'utf8'),
   'uji pihak tamu': readFileSync(join(root, 'supabase', 'tests', 'guest_sides.sql'), 'utf8'),
   'uji acara anggaran': readFileSync(join(root, 'supabase', 'tests', 'budget_events.sql'), 'utf8'),
+  'uji curhat pribadi': readFileSync(join(root, 'supabase', 'tests', 'curhat_private.sql'), 'utf8'),
 }
 let failed = false
 
@@ -79,7 +80,7 @@ async function runAll(db) {
   if (error) {
     failed = true
     console.error('✗ gagal →', error)
-  } else console.log('✓ migration, uji isolasi, akun pasangan, tabungan bersama, rincian anggaran, peran CPP/CPW + berkas, Premium + pembayaran, pihak tamu, dan acara anggaran lulus')
+  } else console.log('✓ migration, uji isolasi, akun pasangan, tabungan bersama, rincian anggaran, peran CPP/CPW + berkas, Premium + pembayaran, pihak tamu, acara anggaran, dan curhat pribadi lulus')
 }
 
 // 2. Mutation test: kebocoran yang sengaja dibuat HARUS terdeteksi
@@ -126,6 +127,12 @@ const mutations = {
      alter table public.budget_categories add constraint budget_categories_event_fk foreign key (event_id, wedding_id)
        references public.budget_events (id, wedding_id) on delete cascade;`,
   'topik deep talk Premium terbuka': `drop policy "Deeptalk: premium topics" on public.deeptalk_answers;`,
+  'curhat terbaca pasangan': `drop policy "Curhat: owner read" on public.curhat_messages;
+     create policy leak on public.curhat_messages for select to authenticated using (auth.uid() is not null);`,
+  'riwayat curhat bisa dihapus': `grant delete on public.curhat_messages to authenticated;
+     create policy leak on public.curhat_messages for delete to authenticated using (user_id = auth.uid());`,
+  'curhat atas nama orang lain': `drop policy "Curhat: owner insert" on public.curhat_messages;
+     create policy leak on public.curhat_messages for insert to authenticated with check (true);`,
   'foto item tanpa Premium': `drop policy "Item photos need premium" on storage.objects;`,
   'nominal pesanan tidak unik': `drop index public.payment_orders_open_amount;
      create or replace function public.create_payment_order(p_wedding_id uuid, p_plan_id text default 'premium')

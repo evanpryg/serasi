@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { GuestOnly, OnboardingGate, RequireAuth, RequireWorkspace } from '@/auth/guards'
 import { FullPageSpinner, Spinner } from '@/components/ui/Feedback'
 import { SoundToggle } from '@/components/sound/SoundToggle'
@@ -28,6 +28,7 @@ const JoinPage = named(() => import('@/pages/JoinPage'), 'JoinPage')
 const KitaPage = named(() => import('@/pages/app/kita/KitaPage'), 'KitaPage')
 const PersonalityPage = named(() => import('@/pages/app/kita/PersonalityPage'), 'PersonalityPage')
 const DeepTalkPage = named(() => import('@/pages/app/kita/DeepTalkPage'), 'DeepTalkPage')
+const CurhatPage = named(() => import('@/pages/app/kita/CurhatPage'), 'CurhatPage')
 const BudgetPage = named(() => import('@/pages/app/BudgetPage'), 'BudgetPage')
 const SavingsPage = named(() => import('@/pages/app/SavingsPage'), 'SavingsPage')
 const VendorsPage = named(() => import('@/pages/app/VendorsPage'), 'VendorsPage')
@@ -41,13 +42,15 @@ const UndanganPage = named(() => import('@/pages/app/UndanganPage'), 'UndanganPa
 const InvitationPage = named(() => import('@/pages/public/invitation/InvitationPage'), 'InvitationPage')
 
 function Root() {
+  // Halaman curhat punya kolom ketik menempel di bawah; tombol musik melayang akan menutupinya.
+  const hideSound = useLocation().pathname.startsWith('/app/kita/curhat')
   return (
     <>
       <ScrollRestoration />
       <Suspense fallback={<FullPageSpinner />}>
         <Outlet />
       </Suspense>
-      <SoundToggle />
+      {!hideSound && <SoundToggle />}
     </>
   )
 }
@@ -110,6 +113,7 @@ export const router = createBrowserRouter([
                   { path: 'kita', element: <KitaPage /> },
                   { path: 'kita/kepribadian', element: <PersonalityPage /> },
                   { path: 'kita/deeptalk', element: <DeepTalkPage /> },
+                  { path: 'kita/curhat', element: <CurhatPage /> },
                   { path: 'settings', element: <SettingsPage /> },
                   { path: 'premium', element: <PremiumPage /> },
                   { path: 'admin/pembayaran', element: <AdminPaymentsPage /> },

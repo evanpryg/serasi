@@ -67,7 +67,11 @@ Status tidak pernah disampaikan hanya dengan warna — selalu ada ikon dan/atau 
 
 ## Navigasi
 - Desktop (≥1024px): sidebar kiri tetap.
-- Desktop: grup "Perencanaan" dan "Kita berdua" (Kita, Tes kepribadian, Deep talk).
+- Desktop: grup "Perencanaan" dan "Kita berdua" (Kita, Tes kepribadian, Deep talk, Teman curhat).
+- **Teman curhat (AI) sengaja bukan tombol melayang** (2026-12-01): pojok kanan bawah sudah dipakai tombol musik, chat butuh
+  ruang & fokus penuh, dan tombol mencolok di setiap halaman mudah menarik perhatian pasangan saat membuka app bersama.
+  Masuk lewat sidebar (ikon gembok = privat), kartu di halaman Kita, dan sheet "Lainnya" di mobile. Halamannya menyembunyikan
+  tombol musik (kolom ketik menempel di bawah) dan punya tombol "Samarkan" untuk mem-blur obrolan.
 - Mobile: bottom navigation 5 item (Beranda, Budget, Kita, Checklist, Lainnya);
   "Lainnya" membuka sheet berisi Tabungan bersama, Berkas KUA, Vendor, Tamu, Rundown, Pengaturan, Keluar.
 - Aksi yang sering dipakai tapi tersembunyi di "Lainnya" diberi pintasan di Dashboard "Tambah cepat"

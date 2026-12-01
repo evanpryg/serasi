@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router"
-import { ArrowRight, Brain, Check, Clock, MessageCircleHeart } from 'lucide-react'
+import { ArrowRight, Brain, Check, Clock, HeartHandshake, Lock, MessageCircleHeart } from 'lucide-react'
 import { EASE_OUT, Stagger, StaggerItem, m } from '@/components/motion'
 import { CoverImage, CoverPhotoControls, MemberAvatar } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
@@ -118,8 +118,43 @@ export function KitaPage() {
             }
           />
         </StaggerItem>
+        <StaggerItem className="md:col-span-2">
+          <CurhatCard partnerName={partner ? firstName(partner.name) : null} />
+        </StaggerItem>
       </Stagger>
     </div>
+  )
+}
+
+/** Pintu masuk teman curhat AI. Privat: tidak menampilkan jumlah/isi pesan apa pun. */
+function CurhatCard({ partnerName }: { partnerName: string | null }) {
+  return (
+    <m.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
+      <Link
+        to="/app/kita/curhat"
+        className="group flex flex-col gap-5 rounded-[1.5rem] border border-border bg-gradient-to-br from-surface via-surface to-partner-soft/60 p-6 shadow-card transition-shadow hover:shadow-pop sm:flex-row sm:items-center sm:p-7"
+      >
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-partner to-primary text-white">
+          <HeartHandshake className="size-6" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-display text-3xl font-semibold text-ink">Teman curhat</h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
+              <Lock className="size-3" aria-hidden />
+              Privat · cuma kamu
+            </span>
+          </div>
+          <p className="mt-1.5 text-ink-muted">
+            Lagi ada yang ganjel{partnerName ? ` soal ${partnerName}` : ''}? Cerita santai ke Sera, AI yang paham soal hubungan dan mengenal hasil tes
+            kepribadian & deep talk kalian. {partnerName ?? 'Pasanganmu'} tidak bisa membaca obrolan ini.
+          </p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-primary">
+          Mulai cerita <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+        </span>
+      </Link>
+    </m.div>
   )
 }
 
