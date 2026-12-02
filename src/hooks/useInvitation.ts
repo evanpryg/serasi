@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { db, supabase } from '@/lib/supabase'
 import { getCurrentDemoAccount } from '@/lib/demoData'
-import { findDemoInvitationBySlug, getDemoInvitation, saveDemoInvitation } from '@/lib/demoStore'
-import { normalizeEvents, type InvitationFormValues } from '@/lib/invitation'
-import type { Invitation } from '@/lib/database.types'
+import { addDemoWish, deleteDemoWish, findDemoInvitationBySlug, getDemoInvitation, getDemoWishes, saveDemoInvitation } from '@/lib/demoStore'
+import { normalizeEvents, normalizeGallery, normalizeGifts, normalizePhotos, normalizeStory, type InvitationFormValues } from '@/lib/invitation'
+import type { Invitation, InvitationWish } from '@/lib/database.types'
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T }
 
@@ -16,7 +16,18 @@ export class SlugTakenError extends Error {
 }
 
 function normalize(row: Invitation): Invitation {
-  return { ...row, events: normalizeEvents(row.events) }
+  return {
+    ...row,
+    events: normalizeEvents(row.events),
+    photos: normalizePhotos(row.photos),
+    gallery: normalizeGallery(row.gallery),
+    story: normalizeStory(row.story),
+    gifts: normalizeGifts(row.gifts),
+    gift_address: typeof row.gift_address === 'string' ? row.gift_address : '',
+    groom_instagram: typeof row.groom_instagram === 'string' ? row.groom_instagram : '',
+    bride_instagram: typeof row.bride_instagram === 'string' ? row.bride_instagram : '',
+    music_url: typeof row.music_url === 'string' ? row.music_url : '',
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -128,4 +139,84 @@ export function usePublicInvitation(slug: string | undefined) {
   }, [slug])
 
   return state
+}
+
+// ---------------------------------------------------------------------------
+// Ucapan & doa tamu ("Doa & Ucapan")
+// ---------------------------------------------------------------------------
+
+/** Undangan demo disimpan dengan id `inv_<akun>` di localStorage — ucapannya juga. */
+const isDemoInvitationId = (id: string) => id.startsWith('inv_')
+
+export type WishInput = Pick<InvitationWish, 'name' | 'attendance' | 'message'>
+
+export function useInvitationWishes(invitationId: string | null) {
+  const [state, setState] = useState<Load<InvitationWish[]>>({ status: 'loading' })
+
+  const load = useCallback(async () => {
+    if (!invitationId) {
+      setState({ status: 'ready', data: [] })
+      return
+    }
+    if (isDemoInvitationId(invitationId)) {
+      setState({ status: 'ready', data: getDemoWishes(invitationId) })
+      return
+    }
+    if (!supabase) {
+      setState({ status: 'ready', data: [] })
+      return
+    }
+    const { data, error } = await supabase
+      .from('invitation_wishes')
+      .select('*')
+      .eq('invitation_id', invitationId)
+      .order('created_at', { ascending: false })
+      .limit(300)
+    if (error) {
+      setState({ status: 'error' })
+      return
+    }
+    setState({ status: 'ready', data })
+  }, [invitationId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const add = useCallback(
+    async (input: WishInput): Promise<void> => {
+      if (!invitationId) return
+      if (isDemoInvitationId(invitationId)) {
+        const wish = addDemoWish(invitationId, input)
+        setState((s) => (s.status === 'ready' ? { status: 'ready', data: [wish, ...s.data] } : s))
+        return
+      }
+      if (!supabase) throw new Error('Tidak terhubung ke server.')
+      const { data, error } = await supabase
+        .from('invitation_wishes')
+        .insert({ invitation_id: invitationId, ...input })
+        .select()
+        .single()
+      if (error) throw error
+      setState((s) => (s.status === 'ready' ? { status: 'ready', data: [data, ...s.data] } : s))
+    },
+    [invitationId],
+  )
+
+  /** Moderasi oleh anggota workspace (dari halaman kelola undangan). */
+  const remove = useCallback(
+    async (wishId: string): Promise<void> => {
+      if (!invitationId) return
+      if (isDemoInvitationId(invitationId)) {
+        deleteDemoWish(invitationId, wishId)
+      } else {
+        const { error } = await db().from('invitation_wishes').delete().eq('id', wishId)
+        if (error) throw error
+      }
+      setState((s) => (s.status === 'ready' ? { status: 'ready', data: s.data.filter((w) => w.id !== wishId) } : s))
+    },
+    [invitationId],
+  )
+
+  return { state, add, remove, reload: load }
 }

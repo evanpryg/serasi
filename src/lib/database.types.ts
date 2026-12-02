@@ -229,6 +229,21 @@ export type InvitationEvent = {
   maps_url: string
 }
 
+/** Foto-foto undangan: path di bucket publik `invitation-photos` (demo: data URL). */
+export type InvitationPhotos = {
+  cover: string
+  groom: string
+  bride: string
+  couple: string
+  closing: string
+}
+
+/** Satu babak "Love Story". Disimpan sebagai jsonb array. */
+export type InvitationStory = { title: string; text: string }
+
+/** Satu rekening "Wedding Gift". Disimpan sebagai jsonb array. */
+export type InvitationGift = { bank: string; number: string; holder: string }
+
 export type Invitation = Timestamps & {
   id: string
   wedding_id: string
@@ -244,7 +259,25 @@ export type Invitation = Timestamps & {
   quote_source: string
   events: InvitationEvent[]
   rsvp_whatsapp: string
+  photos: InvitationPhotos
+  gallery: string[]
+  story: InvitationStory[]
+  gifts: InvitationGift[]
+  gift_address: string
+  groom_instagram: string
+  bride_instagram: string
+  music_url: string
   is_published: boolean
+}
+
+/** Ucapan & doa dari tamu di halaman undangan publik. */
+export type InvitationWish = {
+  id: string
+  invitation_id: string
+  name: string
+  attendance: 'hadir' | 'tidak_hadir' | 'ragu'
+  message: string
+  created_at: string
 }
 
 export type RundownItem = Timestamps & {
@@ -345,6 +378,7 @@ export type Database = {
       guests: Table<Guest, 'wedding_id' | 'name'>
       rundown_items: Table<RundownItem, 'wedding_id' | 'title'>
       invitations: Table<Invitation, 'wedding_id' | 'slug'>
+      invitation_wishes: Table<InvitationWish, 'invitation_id' | 'name' | 'message'>
       wedding_members: Table<WeddingMember, 'wedding_id' | 'user_id' | 'role'>
       wedding_invites: Table<WeddingInvite, 'wedding_id' | 'code'>
       personality_results: Table<PersonalityResult, 'wedding_id' | 'type_code' | 'scores' | 'answers'>

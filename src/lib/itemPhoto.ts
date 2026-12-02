@@ -19,7 +19,7 @@ export function validateItemPhoto(file: File): string | null {
 }
 
 /** Perkecil ke sisi terpanjang `maxEdge` px dan ubah ke WebP. Menggambar ulang juga membuang EXIF (lokasi GPS). */
-async function shrink(file: File, maxEdge: number, quality: number): Promise<Blob> {
+export async function shrinkImage(file: File, maxEdge: number, quality: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
@@ -40,9 +40,9 @@ export async function uploadItemPhoto(weddingId: string, file: File): Promise<st
   const invalid = validateItemPhoto(file)
   if (invalid) throw new Error(invalid)
 
-  if (getCurrentDemoAccount()) return blobToDataUrl(await shrink(file, 640, 0.78))
+  if (getCurrentDemoAccount()) return blobToDataUrl(await shrinkImage(file, 640, 0.78))
 
-  const blob = await shrink(file, 1280, 0.82)
+  const blob = await shrinkImage(file, 1280, 0.82)
   const path = `${weddingId}/items/${crypto.randomUUID()}.webp`
   const { error } = await db().storage.from(BUCKET).upload(path, blob, { contentType: 'image/webp', upsert: false })
   if (error) throw error

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Invitation, InvitationEvent, Wedding } from './database.types'
+import type { Invitation, InvitationEvent, InvitationGift, InvitationPhotos, InvitationStory, Wedding } from './database.types'
 
 // ---------------------------------------------------------------------------
 // Slug
@@ -38,6 +38,20 @@ export const invitationEventSchema = z.object({
   maps_url: text(500).refine((v) => v === '' || /^https?:\/\//.test(v), 'Link harus diawali https://'),
 })
 
+export const invitationStorySchema = z.object({
+  title: text(80).min(1, 'Judul babak wajib diisi, contoh: Awal Bertemu - Juli 2017.'),
+  text: text(600).min(1, 'Ceritanya wajib diisi.'),
+})
+
+export const invitationGiftSchema = z.object({
+  bank: text(40).min(1, 'Nama bank / e-wallet wajib diisi.'),
+  number: z.string().trim().min(1, 'Nomor rekening wajib diisi.').max(40).regex(/^[0-9 -]+$/, 'Hanya angka, spasi, dan strip.'),
+  holder: text(80).min(1, 'Nama pemilik rekening wajib diisi.'),
+})
+
+/** Path foto di bucket `invitation-photos`, atau data URL pada akun demo. */
+const photoPath = z.string().max(600_000)
+
 export const invitationSchema = z.object({
   slug: z
     .string()
@@ -56,6 +70,14 @@ export const invitationSchema = z.object({
   quote_source: text(120),
   events: z.array(invitationEventSchema).max(4, 'Maksimal 4 acara.'),
   rsvp_whatsapp: z.string().trim().regex(/^[0-9+]{0,20}$/, 'Hanya angka, contoh: 6281234567890.'),
+  photos: z.object({ cover: photoPath, groom: photoPath, bride: photoPath, couple: photoPath, closing: photoPath }),
+  gallery: z.array(photoPath).max(12, 'Maksimal 12 foto galeri.'),
+  story: z.array(invitationStorySchema).max(6, 'Maksimal 6 babak cerita.'),
+  gifts: z.array(invitationGiftSchema).max(4, 'Maksimal 4 rekening.'),
+  gift_address: text(240),
+  groom_instagram: text(64).transform((v) => v.replace(/^@+/, '')),
+  bride_instagram: text(64).transform((v) => v.replace(/^@+/, '')),
+  music_url: text(500).refine((v) => v === '' || /^https?:\/\//.test(v), 'Link harus diawali https://'),
 })
 
 export type InvitationFormInput = z.input<typeof invitationSchema>
@@ -66,9 +88,11 @@ export type InvitationFormValues = z.output<typeof invitationSchema>
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_QUOTE = {
-  text: 'Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.',
-  source: 'QS. Ar-Rum: 21',
+  text: 'Dan di antara tanda-tanda kekuasaan-Nya diciptakan-Nya untukmu pasangan hidup dari jenismu sendiri supaya kamu dapat ketenangan hati dan dijadikannya kasih sayang di antara kamu. Sesungguhnya yang demikian menjadi tanda-tanda kebesaran-Nya bagi orang-orang yang berpikir.',
+  source: 'QS. Ar-Rum Ayat 21',
 }
+
+export const EMPTY_PHOTOS: InvitationPhotos = { cover: '', groom: '', bride: '', couple: '', closing: '' }
 
 /** Tebak dua nama panggilan dari "Wahid & Mifta" / judul workspace. */
 export function splitCoupleNames(wedding: Pick<Wedding, 'title' | 'partner_names'>): [string, string] {
@@ -94,6 +118,14 @@ export function defaultInvitationInput(wedding: Wedding): InvitationFormInput {
       { name: 'Resepsi', date: wedding.wedding_date ?? '', time_start: '11:00', time_end: '14:00', venue: '', address: '', maps_url: '' },
     ],
     rsvp_whatsapp: '',
+    photos: { ...EMPTY_PHOTOS },
+    gallery: [],
+    story: [],
+    gifts: [],
+    gift_address: '',
+    groom_instagram: '',
+    bride_instagram: '',
+    music_url: '',
   }
 }
 
@@ -110,6 +142,14 @@ export function invitationToFormInput(inv: Invitation): InvitationFormInput {
     quote_source: inv.quote_source,
     events: inv.events.map((e) => ({ ...e, date: e.date ?? '', time_start: e.time_start ?? '', time_end: e.time_end ?? '' })),
     rsvp_whatsapp: inv.rsvp_whatsapp,
+    photos: { ...EMPTY_PHOTOS, ...inv.photos },
+    gallery: inv.gallery,
+    story: inv.story,
+    gifts: inv.gifts,
+    gift_address: inv.gift_address,
+    groom_instagram: inv.groom_instagram,
+    bride_instagram: inv.bride_instagram,
+    music_url: inv.music_url,
   }
 }
 
@@ -163,6 +203,50 @@ export function rsvpLink(whatsapp: string, guestName: string, coupleLabel: strin
 // ---------------------------------------------------------------------------
 // Util tampilan
 // ---------------------------------------------------------------------------
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+
+export function normalizePhotos(raw: unknown): InvitationPhotos {
+  const o = typeof raw === 'object' && raw != null ? (raw as Record<string, unknown>) : {}
+  return { cover: str(o.cover), groom: str(o.groom), bride: str(o.bride), couple: str(o.couple), closing: str(o.closing) }
+}
+
+export function normalizeGallery(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string' && v !== '') : []
+}
+
+export function normalizeStory(raw: unknown): InvitationStory[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((e): e is Record<string, unknown> => typeof e === 'object' && e != null)
+    .map((e) => ({ title: str(e.title), text: str(e.text) }))
+    .filter((e) => e.title || e.text)
+}
+
+export function normalizeGifts(raw: unknown): InvitationGift[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((e): e is Record<string, unknown> => typeof e === 'object' && e != null)
+    .map((e) => ({ bank: str(e.bank), number: str(e.number), holder: str(e.holder) }))
+    .filter((e) => e.bank || e.number)
+}
+
+/** Link "Save The Date" → Google Calendar. */
+export function calendarLink(inv: Pick<Invitation, 'groom_name' | 'bride_name'>, ev: InvitationEvent): string | null {
+  if (!ev.date) return null
+  const d = ev.date.replace(/-/g, '')
+  const start = (ev.time_start ?? '08:00').replace(':', '') + '00'
+  const end = (ev.time_end ?? ev.time_start ?? '10:00').replace(':', '') + '00'
+  const p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Pernikahan ${inv.groom_name} & ${inv.bride_name}`,
+    dates: `${d}T${start}/${d}T${end}`,
+    details: `Undangan pernikahan ${inv.groom_name} & ${inv.bride_name}`,
+    location: [ev.venue, ev.address].filter(Boolean).join(', '),
+    ctz: 'Asia/Jakarta',
+  })
+  return `https://calendar.google.com/calendar/render?${p.toString()}`
+}
 
 export function normalizeEvents(raw: unknown): InvitationEvent[] {
   if (!Array.isArray(raw)) return []

@@ -5,6 +5,7 @@ import type {
   Expense,
   Guest,
   Invitation,
+  InvitationWish,
   Payment,
   PersonalityResult,
   RundownItem,
@@ -608,4 +609,33 @@ export function findDemoInvitationBySlug(slug: string): Invitation | null {
     if (inv && inv.slug === slug) return inv
   }
   return null
+}
+
+// ---------------------------------------------------------------------------
+// UCAPAN & DOA UNDANGAN
+// Kunci per undangan (bukan per akun) karena ditulis "tamu" dari halaman publik.
+// ---------------------------------------------------------------------------
+const keyWishes = (invitationId: string) => `serasi:demo_wishes_${invitationId}`
+
+export function getDemoWishes(invitationId: string): InvitationWish[] {
+  return getStored<InvitationWish[]>(keyWishes(invitationId), [])
+}
+
+export function addDemoWish(invitationId: string, data: Pick<InvitationWish, 'name' | 'attendance' | 'message'>): InvitationWish {
+  const wish: InvitationWish = {
+    id: crypto.randomUUID(),
+    invitation_id: invitationId,
+    created_at: new Date().toISOString(),
+    ...data,
+  }
+  const list = [wish, ...getDemoWishes(invitationId)].slice(0, 100)
+  setStored(keyWishes(invitationId), list)
+  return wish
+}
+
+export function deleteDemoWish(invitationId: string, wishId: string) {
+  setStored(
+    keyWishes(invitationId),
+    getDemoWishes(invitationId).filter((w) => w.id !== wishId),
+  )
 }

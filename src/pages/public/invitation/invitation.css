@@ -1,0 +1,125 @@
+/* Tema undangan "vintage Jawa" — hanya dipakai halaman /u/:slug */
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Pinyon+Script&family=Poppins:wght@400;500;600&display=swap');
+
+.inv-root {
+  --inv-paper: #f4edda;
+  --inv-paper-deep: #ece2c8;
+  --inv-ink: #4a3b2a;
+  --inv-ink-soft: #6d5c44;
+  --inv-brown: #6b5a47;
+  --inv-brown-deep: #51432f;
+  --inv-gold: #b08d57;
+  --inv-gold-soft: #d9bc8a;
+  --inv-maroon: #76251f;
+  --inv-cream: #f7f1e1;
+  font-family: 'EB Garamond', 'Times New Roman', serif;
+  color: var(--inv-ink);
+  background-color: var(--inv-paper);
+}
+
+.inv-smallcaps {
+  font-family: 'Cormorant SC', serif;
+  letter-spacing: 0.08em;
+}
+
+.inv-script {
+  font-family: 'Pinyon Script', cursive;
+  font-weight: 400;
+}
+
+.inv-sans {
+  font-family: Poppins, system-ui, sans-serif;
+}
+
+/* Tombol pil emas (Buka Undangan, Google Maps, Instagram, Kirim) */
+.inv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #c6a06a, #a9854f);
+  color: #fdf8ec;
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 0.62rem 1.5rem;
+  border: 1px solid #8f6d3e;
+  box-shadow: 0 2px 10px rgb(94 72 39 / 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.inv-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgb(94 72 39 / 0.45);
+}
+
+/* Kartu kertas dengan bingkai garis ganda marun & sudut bertakik */
+.inv-frame {
+  position: relative;
+  border: 1.5px solid var(--inv-maroon);
+  outline: 1.5px solid var(--inv-maroon);
+  outline-offset: 6px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(255 252 242 / 0.65), transparent 60%),
+    var(--inv-paper);
+}
+
+/* Panel cokelat solid (Save the Date, Gallery, Doa & Ucapan) */
+.inv-panel {
+  background:
+    radial-gradient(130% 100% at 50% 0%, rgb(255 244 215 / 0.08), transparent 55%),
+    var(--inv-brown);
+  color: #f3e9d2;
+}
+
+/* Input form ucapan */
+.inv-input {
+  width: 100%;
+  border-radius: 0.6rem;
+  border: 1px solid #d8c9a6;
+  background: #fbf7ec;
+  color: var(--inv-ink);
+  font-family: 'EB Garamond', serif;
+  font-size: 1rem;
+  padding: 0.7rem 0.9rem;
+}
+.inv-input:focus {
+  outline: 2px solid var(--inv-gold);
+  outline-offset: 1px;
+}
+
+/* Kartu rekening "Wedding Gift" */
+.inv-giftcard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #eef2ee 0%, #dde7e3 45%, #cfdcd9 100%);
+  box-shadow: 0 10px 24px -14px rgb(58 46 28 / 0.55);
+}
+.inv-giftcard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%);
+  pointer-events: none;
+}
+
+/* Foto oval mempelai */
+.inv-oval {
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #7c5a40;
+  box-shadow: 0 14px 30px -16px rgb(58 46 28 / 0.6);
+}
+
+/* Animasi panah gulir di hero */
+@keyframes inv-scroll-dot {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(14px); opacity: 0.2; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+.inv-scroll-dot {
+  animation: inv-scroll-dot 1.8s ease-in-out infinite;
+}

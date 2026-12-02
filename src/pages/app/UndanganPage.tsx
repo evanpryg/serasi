@@ -2,7 +2,7 @@
  * Menu "Undangan digital": kelola isi undangan publik (/u/:slug) dan
  * bagikan teks undangan via WhatsApp per tamu, lengkap dengan ?to=Nama.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -12,15 +12,17 @@ import {
   Eye,
   EyeOff,
   Globe,
+  ImagePlus,
   Link2,
   MailOpen,
   MessageCircle,
   Plus,
   Send,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useWedding } from '@/auth/WorkspaceProvider'
-import { useInvitationData, SlugTakenError } from '@/hooks/useInvitation'
+import { useInvitationData, useInvitationWishes, SlugTakenError } from '@/hooks/useInvitation'
 import { useGuestsData } from '@/hooks/usePlanningData'
 import { Badge, Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -40,7 +42,18 @@ import {
 } from '@/lib/invitation'
 import { GUEST_SIDE_LABEL } from '@/lib/guests'
 import { cn } from '@/lib/cn'
-import type { Guest, Invitation } from '@/lib/database.types'
+import { invitationPhotoUrl, removeInvitationPhoto, uploadInvitationPhoto } from '@/lib/invitationPhoto'
+import { validateItemPhoto } from '@/lib/itemPhoto'
+import type { Guest, Invitation, InvitationPhotos } from '@/lib/database.types'
+
+/** Slot foto undangan beserta keterangan letaknya di halaman publik. */
+const PHOTO_SLOTS: { key: keyof InvitationPhotos; label: string; hint: string }[] = [
+  { key: 'cover', label: 'Foto sampul', hint: 'Oval kecil di sampul undangan' },
+  { key: 'groom', label: 'Foto mempelai pria', hint: 'Bagian The Groom & Bride' },
+  { key: 'bride', label: 'Foto mempelai wanita', hint: 'Bagian The Groom & Bride' },
+  { key: 'couple', label: 'Foto berdua', hint: 'Foto lebar + bagian Love Story' },
+  { key: 'closing', label: 'Foto penutup', hint: 'Foto lebar sebelum Save the Date & penutup' },
+]
 
 export function UndanganPage() {
   const wedding = useWedding()
@@ -81,13 +94,43 @@ function UndanganBody({
     resolver: zodResolver(invitationSchema),
     defaultValues: invitation ? invitationToFormInput(invitation) : defaultInvitationInput(wedding),
   })
-  const { register, handleSubmit, control, formState, setValue, getValues } = form
+  const { register, handleSubmit, control, formState, setValue, getValues, watch } = form
   const events = useFieldArray({ control, name: 'events' })
+  const story = useFieldArray({ control, name: 'story' })
+  const gifts = useFieldArray({ control, name: 'gifts' })
+
+  // Foto: file baru menunggu unggah saat disimpan; path lama yang diganti/dihapus
+  // baru dibersihkan dari storage setelah simpan berhasil.
+  const [pendingPhotos, setPendingPhotos] = useState<Partial<Record<keyof InvitationPhotos, File>>>({})
+  const [pendingGallery, setPendingGallery] = useState<File[]>([])
+  const [toDelete, setToDelete] = useState<string[]>([])
+  const photosValue = watch('photos')
+  const galleryValue = watch('gallery')
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
     try {
-      await save(values)
+      const cleanup = [...toDelete]
+      const photos = { ...values.photos }
+      for (const { key } of PHOTO_SLOTS) {
+        const file = pendingPhotos[key]
+        if (!file) continue
+        const path = await uploadInvitationPhoto(wedding.id, file)
+        if (photos[key]) cleanup.push(photos[key])
+        photos[key] = path
+      }
+      const gallery = [...values.gallery]
+      for (const file of pendingGallery) {
+        if (gallery.length >= 12) break
+        gallery.push(await uploadInvitationPhoto(wedding.id, file))
+      }
+      await save({ ...values, photos, gallery })
+      setValue('photos', photos)
+      setValue('gallery', gallery)
+      setPendingPhotos({})
+      setPendingGallery([])
+      setToDelete([])
+      for (const p of cleanup) void removeInvitationPhoto(p)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (e) {
@@ -210,9 +253,10 @@ function UndanganBody({
                   label="Nama orang tua"
                   optional
                   error={formState.errors.groom_parents?.message}
-                  placeholder="Putra dari Bapak … & Ibu …"
+                  placeholder="Anak Pertama Dari Bapak … & Ibu …"
                   {...register('groom_parents')}
                 />
+                <TextField label="Instagram" optional error={formState.errors.groom_instagram?.message} placeholder="tanpa @, contoh: wahid.nur" {...register('groom_instagram')} />
               </div>
               <div className="space-y-4 rounded-2xl border border-border p-4">
                 <p className="text-sm font-bold text-partner">Mempelai wanita</p>
@@ -222,11 +266,53 @@ function UndanganBody({
                   label="Nama orang tua"
                   optional
                   error={formState.errors.bride_parents?.message}
-                  placeholder="Putri dari Bapak … & Ibu …"
+                  placeholder="Anak Kedua Dari Bapak … & Ibu …"
                   {...register('bride_parents')}
                 />
+                <TextField label="Instagram" optional error={formState.errors.bride_instagram?.message} placeholder="tanpa @, contoh: mifta.widya" {...register('bride_instagram')} />
               </div>
             </div>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="Foto undangan" description="Ganti foto-foto di undangan. Kosongkan yang tidak ingin ditampilkan." />
+          <CardBody className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {PHOTO_SLOTS.map(({ key, label, hint }) => (
+                <PhotoSlot
+                  key={key}
+                  label={label}
+                  hint={hint}
+                  savedPath={photosValue?.[key] ?? ''}
+                  file={pendingPhotos[key] ?? null}
+                  onPick={(file) => setPendingPhotos((p) => ({ ...p, [key]: file }))}
+                  onClear={() => {
+                    const curr = getValues(`photos.${key}`)
+                    if (curr) {
+                      setToDelete((d) => [...d, curr])
+                      setValue(`photos.${key}`, '', { shouldDirty: true })
+                    }
+                    setPendingPhotos((p) => {
+                      const { [key]: _drop, ...rest } = p
+                      return rest
+                    })
+                  }}
+                />
+              ))}
+            </div>
+            <GalleryField
+              saved={galleryValue ?? []}
+              pending={pendingGallery}
+              onAdd={(files) => setPendingGallery((p) => [...p, ...files].slice(0, 12 - (galleryValue?.length ?? 0)))}
+              onRemoveSaved={(i) => {
+                const list = getValues('gallery')
+                const removed = list[i]
+                if (removed) setToDelete((d) => [...d, removed])
+                setValue('gallery', list.filter((_, idx) => idx !== i), { shouldDirty: true })
+              }}
+              onRemovePending={(i) => setPendingGallery((p) => p.filter((_, idx) => idx !== i))}
+            />
           </CardBody>
         </Card>
 
@@ -281,6 +367,81 @@ function UndanganBody({
         </Card>
 
         <Card>
+          <CardHeader
+            title="Love Story"
+            description="Babak perjalanan cinta kalian — tampil berurutan di undangan."
+            action={
+              story.fields.length < 6 && (
+                <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => story.append({ title: '', text: '' })}>
+                  Tambah babak
+                </Button>
+              )
+            }
+          />
+          <CardBody className="space-y-5">
+            {story.fields.length === 0 && <p className="text-sm text-ink-subtle">Opsional. Tanpa babak, bagian Love Story tidak ditampilkan.</p>}
+            {story.fields.map((field, i) => (
+              <fieldset key={field.id} className="space-y-4 rounded-2xl border border-border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <legend className="float-left text-sm font-bold text-ink">Babak {i + 1}</legend>
+                  <IconButton label={`Hapus babak ${i + 1}`} tone="danger" onClick={() => story.remove(i)}>
+                    <Trash2 className="size-4" aria-hidden />
+                  </IconButton>
+                </div>
+                <TextField
+                  label="Judul"
+                  error={formState.errors.story?.[i]?.title?.message}
+                  placeholder="Awal Bertemu - Juli 2017"
+                  {...register(`story.${i}.title`)}
+                />
+                <FieldShell id={`story-text-${i}`} label="Cerita" error={formState.errors.story?.[i]?.text?.message}>
+                  <textarea id={`story-text-${i}`} rows={3} className={cn(inputClass, 'h-auto py-2.5')} {...register(`story.${i}.text`)} />
+                </FieldShell>
+              </fieldset>
+            ))}
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Wedding Gift"
+            description="Rekening / e-wallet untuk tamu yang ingin mengirim tanda kasih, plus alamat kirim kado."
+            action={
+              gifts.fields.length < 4 && (
+                <Button variant="secondary" size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={() => gifts.append({ bank: '', number: '', holder: '' })}>
+                  Tambah rekening
+                </Button>
+              )
+            }
+          />
+          <CardBody className="space-y-5">
+            {gifts.fields.length === 0 && <p className="text-sm text-ink-subtle">Opsional. Tanpa rekening & alamat, bagian Wedding Gift tidak ditampilkan.</p>}
+            {gifts.fields.map((field, i) => (
+              <fieldset key={field.id} className="space-y-4 rounded-2xl border border-border p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <legend className="float-left text-sm font-bold text-ink">Rekening {i + 1}</legend>
+                  <IconButton label={`Hapus rekening ${i + 1}`} tone="danger" onClick={() => gifts.remove(i)}>
+                    <Trash2 className="size-4" aria-hidden />
+                  </IconButton>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <TextField label="Bank / e-wallet" error={formState.errors.gifts?.[i]?.bank?.message} placeholder="BCA / DANA / …" {...register(`gifts.${i}.bank`)} />
+                  <TextField label="Nomor rekening" inputMode="numeric" error={formState.errors.gifts?.[i]?.number?.message} placeholder="1234567890" {...register(`gifts.${i}.number`)} />
+                  <TextField label="Atas nama" error={formState.errors.gifts?.[i]?.holder?.message} placeholder="Nama pemilik" {...register(`gifts.${i}.holder`)} />
+                </div>
+              </fieldset>
+            ))}
+            <TextField
+              label="Alamat kirim kado"
+              optional
+              error={formState.errors.gift_address?.message}
+              placeholder="Jl. …, RT/RW …, Kota …"
+              {...register('gift_address')}
+            />
+          </CardBody>
+        </Card>
+
+        <Card>
           <CardHeader title="Kutipan & konfirmasi kehadiran" description="Kutipan tampil setelah sampul dibuka. Nomor WhatsApp dipakai tamu untuk konfirmasi hadir." />
           <CardBody className="space-y-5">
             <FieldShell id="quote-text" label="Kutipan / ayat" optional error={formState.errors.quote_text?.message}>
@@ -298,6 +459,14 @@ function UndanganBody({
                 {...register('rsvp_whatsapp')}
               />
             </div>
+            <TextField
+              label="Musik latar (link audio)"
+              optional
+              error={formState.errors.music_url?.message}
+              hint="Link file audio (mp3) yang boleh dipakai. Kosongkan jika tanpa musik."
+              placeholder="https://…/lagu.mp3"
+              {...register('music_url')}
+            />
           </CardBody>
         </Card>
 
@@ -315,8 +484,219 @@ function UndanganBody({
         </div>
       </form>
 
+      {invitation && <WishesModeration invitation={invitation} />}
       {invitation && <ShareSection invitation={invitation} />}
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Foto undangan
+// ---------------------------------------------------------------------------
+
+/** Pratinjau + pilih satu slot foto undangan. */
+function PhotoSlot({
+  label,
+  hint,
+  savedPath,
+  file,
+  onPick,
+  onClear,
+}: {
+  label: string
+  hint: string
+  savedPath: string
+  file: File | null
+  onPick: (file: File) => void
+  onClear: () => void
+}) {
+  const inputId = `inv-photo-${label.replace(/\s+/g, '-')}`
+  const [error, setError] = useState<string | null>(null)
+  const fileUrl = useObjectUrl(file)
+  const preview = fileUrl ?? invitationPhotoUrl(savedPath)
+  const has = Boolean(file || savedPath)
+
+  return (
+    <div className="rounded-2xl border border-border p-3">
+      <p className="text-sm font-semibold text-ink">{label}</p>
+      <p className="text-xs text-ink-subtle">{hint}</p>
+      <div className="mt-2 flex items-center gap-2">
+        <label
+          htmlFor={inputId}
+          className={cn(
+            'flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl border px-1.5 text-sm font-semibold transition-colors',
+            has ? 'border-border bg-surface text-ink hover:border-border-strong' : 'border-dashed border-border-strong text-primary hover:bg-primary-soft/50',
+          )}
+        >
+          {preview ? (
+            <img src={preview} alt="" className="size-8 shrink-0 rounded-lg object-cover" />
+          ) : (
+            <span className="flex size-8 shrink-0 items-center justify-center">
+              <ImagePlus className="size-4.5" aria-hidden />
+            </span>
+          )}
+          <span className="truncate">{has ? 'Ganti foto' : 'Pilih foto'}</span>
+          <input
+            id={inputId}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              const picked = e.target.files?.[0]
+              e.target.value = ''
+              if (!picked) return
+              const invalid = validateItemPhoto(picked)
+              setError(invalid)
+              if (!invalid) onPick(picked)
+            }}
+          />
+        </label>
+        {has && (
+          <button
+            type="button"
+            onClick={onClear}
+            aria-label={`Hapus ${label.toLowerCase()}`}
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-subtle hover:bg-danger-soft hover:text-danger"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Galeri: foto tersimpan + foto baru yang menunggu unggah. */
+function GalleryField({
+  saved,
+  pending,
+  onAdd,
+  onRemoveSaved,
+  onRemovePending,
+}: {
+  saved: string[]
+  pending: File[]
+  onAdd: (files: File[]) => void
+  onRemoveSaved: (index: number) => void
+  onRemovePending: (index: number) => void
+}) {
+  const total = saved.length + pending.length
+  return (
+    <div className="rounded-2xl border border-border p-3">
+      <p className="text-sm font-semibold text-ink">
+        Galeri <span className="text-xs font-normal text-ink-subtle">({total}/12 foto, bagian Our Gallery)</span>
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {saved.map((p, i) => (
+          <GalleryThumb key={`s-${p}`} src={invitationPhotoUrl(p)} onRemove={() => onRemoveSaved(i)} />
+        ))}
+        {pending.map((f, i) => (
+          <PendingThumb key={`p-${i}-${f.name}`} file={f} onRemove={() => onRemovePending(i)} />
+        ))}
+        {total < 12 && (
+          <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong text-xs font-semibold text-primary hover:bg-primary-soft/50">
+            <ImagePlus className="size-5" aria-hidden />
+            Tambah
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="sr-only"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []).filter((f) => !validateItemPhoto(f))
+                e.target.value = ''
+                if (files.length) onAdd(files)
+              }}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function GalleryThumb({ src, onRemove }: { src: string | null; onRemove: () => void }) {
+  return (
+    <div className="relative size-20 overflow-hidden rounded-xl bg-surface-muted">
+      {src && <img src={src} alt="" className="size-full object-cover" />}
+      <RemoveThumbButton onRemove={onRemove} />
+    </div>
+  )
+}
+
+function PendingThumb({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const url = useObjectUrl(file)
+  return (
+    <div className="relative size-20 overflow-hidden rounded-xl bg-surface-muted">
+      {url && <img src={url} alt="" className="size-full object-cover" />}
+      <span className="absolute inset-x-0 bottom-0 bg-ink/60 py-0.5 text-center text-[10px] font-semibold text-white">baru</span>
+      <RemoveThumbButton onRemove={onRemove} />
+    </div>
+  )
+}
+
+function RemoveThumbButton({ onRemove }: { onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label="Hapus foto"
+      className="absolute right-1 top-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-ink/60 text-white hover:bg-danger"
+    >
+      <X className="size-3.5" aria-hidden />
+    </button>
+  )
+}
+
+function useObjectUrl(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!file) {
+      setUrl(null)
+      return
+    }
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  return url
+}
+
+// ---------------------------------------------------------------------------
+// Moderasi ucapan tamu
+// ---------------------------------------------------------------------------
+
+const WISH_ATTENDANCE_LABEL = { hadir: 'Hadir', tidak_hadir: 'Tidak Hadir', ragu: 'Masih Ragu' } as const
+
+function WishesModeration({ invitation }: { invitation: Invitation }) {
+  const { state, remove } = useInvitationWishes(invitation.id)
+  if (state.status !== 'ready' || state.data.length === 0) return null
+  return (
+    <Card>
+      <CardHeader title="Ucapan & doa tamu" description="Ucapan yang masuk dari halaman undangan. Hapus yang tidak pantas." />
+      <CardBody>
+        <ul className="divide-y divide-border">
+          {state.data.map((w) => (
+            <li key={w.id} className="flex items-start gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-ink">
+                  {w.name} <Badge tone={w.attendance === 'hadir' ? 'success' : 'neutral'}>{WISH_ATTENDANCE_LABEL[w.attendance] ?? 'Hadir'}</Badge>
+                </p>
+                <p className="mt-0.5 text-sm text-ink-muted">{w.message}</p>
+              </div>
+              <IconButton label={`Hapus ucapan dari ${w.name}`} tone="danger" onClick={() => void remove(w.id)}>
+                <Trash2 className="size-4" aria-hidden />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
   )
 }
 
