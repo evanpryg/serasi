@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   ArrowLeft,
+  ArrowRight,
   Ban,
   Brain,
   Check,
@@ -25,6 +26,7 @@ import { useInView } from 'motion/react'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Card'
 import { Alert, ErrorState, Skeleton } from '@/components/ui/Feedback'
+import { PageHeader } from '@/components/ui/PageKit'
 import { MemberAvatar } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { PremiumBadge, premiumHref } from '@/components/premium/Premium'
@@ -72,20 +74,17 @@ export function PersonalityPage() {
   const partnerDone = partner ? state.data.completedBy.includes(partner.userId) : false
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Link to="/app/kita" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
-            <ArrowLeft className="size-4" aria-hidden /> Kita
-          </Link>
-          <h1 className="font-display text-[2.4rem] font-semibold leading-tight sm:text-5xl">Tes kepribadian</h1>
-          <p className="mt-1 max-w-2xl text-ink-muted">
-            Kenali karakter mendalam, antisipasi potensi konflik rumah tangga, dan pelajari cara terbaik menghadapi pasangan saat beda pendapat.
-          </p>
-        </div>
-
-        {mine && mode === 'view' && isPremium && <PremiumBadge label="Analisis lengkap" className="self-start text-sm sm:self-end" />}
-      </header>
+    <div className="space-y-5 lg:space-y-8">
+      <div>
+        <Link to="/app/kita" className="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-meta font-medium text-ink-muted hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden /> Kita
+        </Link>
+        <PageHeader
+          title="Tes kepribadian"
+          description="Kenali karakter masing-masing, antisipasi konflik, dan cara terbaik menghadapi pasangan saat beda pendapat."
+          actions={mine && mode === 'view' && isPremium ? <PremiumBadge label="Analisis lengkap" /> : undefined}
+        />
+      </div>
 
       <AnimatePresence mode="wait">
         {mode === 'quiz' || !mine ? (
@@ -108,11 +107,11 @@ export function PersonalityPage() {
             </m.div>
           )
         ) : (
-          <m.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="space-y-10">
+          <m.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} className="space-y-8">
             {!isPremium && (
-              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-gold/40 bg-gradient-to-r from-amber-50 via-surface to-gold-soft/30 p-4 sm:flex-row sm:items-center sm:p-5">
+              <div className="flex flex-col items-start justify-between gap-3 rounded-card border border-gold/40 bg-gold-soft/40 p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-800">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-gold-text">
                     <Crown className="size-5" aria-hidden />
                   </span>
                   <div>
@@ -120,7 +119,7 @@ export function PersonalityPage() {
                     <p className="text-xs text-ink-muted">Perkiraan konflik rumah tangga, panduan saat marah, dan strategi menghadapi mertua ada di Premium.</p>
                   </div>
                 </div>
-                <Button size="sm" className="w-full sm:w-auto" onClick={unlock} icon={<Crown className="size-3.5" aria-hidden />}>
+                <Button className="w-full sm:w-auto" onClick={unlock} icon={<Crown className="size-4" aria-hidden />}>
                   Lihat Premium
                 </Button>
               </div>
@@ -158,28 +157,24 @@ export function PersonalityPage() {
 
 function Intro({ partner, partnerDone, onStart }: { partner: Member | null; partnerDone: boolean; onStart: () => void }) {
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] bg-primary p-6 text-on-primary sm:p-10">
-      <svg aria-hidden className="absolute -right-24 -top-24 size-[28rem] opacity-20" viewBox="0 0 200 200">
-        <circle cx="80" cy="100" r="60" fill="none" stroke="var(--color-gold)" strokeWidth="0.8" />
-        <circle cx="120" cy="100" r="60" fill="none" stroke="var(--color-partner-light)" strokeWidth="0.8" />
-      </svg>
+    <div className="relative overflow-hidden rounded-card bg-primary p-5 text-on-primary lg:p-8">
       <div className="relative max-w-xl">
-        <Brain className="size-8 text-gold-on-dark" aria-hidden />
-        <h2 className="mt-5 font-display text-4xl font-semibold leading-tight">{QUESTIONS.length} pernyataan kontekstual pernikahan, sekitar 6–8 menit.</h2>
-        <p className="mt-3 text-on-primary/80">
+        <Brain className="size-6 text-gold-on-dark" aria-hidden />
+        <h2 className="mt-3 font-display text-[1.375rem] font-semibold leading-tight lg:text-[1.75rem]">{QUESTIONS.length} pernyataan seputar pernikahan, sekitar 6 sampai 8 menit.</h2>
+        <p className="mt-2 text-body text-on-primary/80">
           Jawab sesuai kecenderunganmu sehari-hari secara jujur, bukan yang ideal. Hasil ini akan membantu kalian berdua memahami potensi permasalahan rumah tangga kelak serta cara menyelesaikannya secara elegan.
         </p>
         {partner && (
-          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm">
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-meta">
             {partnerDone ? <Check className="size-4 text-gold-on-dark" aria-hidden /> : <Clock className="size-4 text-gold-on-dark" aria-hidden />}
             {partnerDone ? `${firstName(partner.name)} sudah menyelesaikan tesnya` : `${firstName(partner.name)} belum mengerjakan`}
           </p>
         )}
-        <div className="mt-8">
+        <div className="mt-6">
           <button
             type="button"
             onClick={onStart}
-            className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-canvas px-6 font-semibold text-primary shadow-sm transition-transform hover:-translate-y-0.5 active:translate-y-0"
+            className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-canvas px-5 text-body font-semibold text-primary shadow-sm active:scale-[0.98]"
           >
             <Sparkles className="size-4" aria-hidden /> Mulai tes sekarang
           </button>
@@ -286,7 +281,7 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
         <button type="button" onClick={onCancel} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden /> Simpan & keluar
         </button>
-        <p className="tabular text-sm font-semibold text-ink-muted" aria-live="polite">
+        <p className="tabular text-meta font-semibold text-ink-muted" aria-live="polite">
           {index + 1} / {QUESTIONS.length}
         </p>
       </div>
@@ -294,7 +289,7 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
         <m.div className="h-full origin-left rounded-full bg-gradient-to-r from-primary to-partner" animate={{ scaleX: pct / 100 }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
       </div>
 
-      <div className="relative mt-10 min-h-[25rem]">
+      <div className="relative mt-6 min-h-[22rem]">
         <AnimatePresence mode="wait" custom={direction} initial={false}>
           <m.div
             key={q.id}
@@ -303,13 +298,13 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
             animate={{ opacity: 1, x: 0, transition: { duration: 0.4, ease: EASE_OUT } }}
             exit={{ opacity: 0, x: direction * -30, transition: { duration: 0.18 } }}
           >
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+            <p className="text-xs font-semibold text-ink-muted">
               Pertanyaan {index + 1}
             </p>
-            <h2 id="quiz-question" ref={headingRef} className="mt-2 text-balance font-display text-[1.9rem] font-semibold leading-snug text-ink sm:text-[2.3rem]">
+            <h2 id="quiz-question" ref={headingRef} className="mt-2 text-balance font-display text-[1.375rem] font-semibold leading-snug text-ink lg:text-[1.75rem]">
               {q.text}
             </h2>
-            <fieldset className="mt-8">
+            <fieldset className="mt-6">
               <legend className="sr-only">Seberapa sesuai pernyataan ini denganmu?</legend>
               <div className="grid gap-2.5 sm:grid-cols-5 sm:gap-2">
                 {LIKERT.map((opt) => {
@@ -375,7 +370,7 @@ function TypeLetters({ code, tone }: { code: TypeCode; tone: 'primary' | 'partne
         <StaggerItem
           key={i}
           className={cn(
-            'flex size-14 items-center justify-center rounded-2xl font-display text-4xl font-semibold sm:size-[4.5rem] sm:text-5xl shadow-sm',
+            'flex size-12 items-center justify-center rounded-xl font-num text-2xl font-semibold shadow-sm lg:size-14 lg:text-3xl',
             tone === 'primary' ? 'bg-primary text-on-primary' : 'bg-partner text-white',
           )}
         >
@@ -453,16 +448,16 @@ function ResultCard({
   const tone = member.isMe ? 'primary' : 'partner'
 
   return (
-    <section className="overflow-hidden rounded-[1.75rem] border border-border bg-surface shadow-card">
+    <section className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
       {/* Header Kartu Kepribadian */}
-      <div className={cn('grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]', tone === 'primary' ? 'bg-gradient-to-br from-primary-soft/70 to-surface' : 'bg-gradient-to-br from-partner-soft to-surface')}>
+      <div className={cn('grid gap-6 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8 lg:p-8', tone === 'primary' ? 'bg-gradient-to-br from-primary-soft/70 to-surface' : 'bg-gradient-to-br from-partner-soft to-surface')}>
         <div>
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
+            <p className="flex items-center gap-2 text-meta font-semibold text-ink-muted">
               <MemberAvatar member={member} size="sm" /> {title}
             </p>
             {onRetake && (
-              <button type="button" onClick={onRetake} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
+              <button type="button" onClick={onRetake} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-meta font-medium text-ink-muted hover:text-ink">
                 <RotateCcw className="size-4" aria-hidden /> Ulangi tes
               </button>
             )}
@@ -474,24 +469,24 @@ function ResultCard({
             <span className="rounded-md bg-gold-soft px-2.5 py-1 text-xs font-semibold text-gold-text">
               {profile.roleName} · {profile.roleGroup}
             </span>
-            <m.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: EASE_OUT }} className="mt-2 font-display text-4xl font-semibold text-ink">
+            <m.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: EASE_OUT }} className="mt-2 font-display text-[1.375rem] font-semibold text-ink lg:text-[1.75rem]">
               {profile.nickname}
             </m.h2>
           </div>
-          <p className="mt-3 text-ink-muted">{profile.summary}</p>
+          <p className="mt-2 text-body text-ink-muted">{profile.summary}</p>
         </div>
         <DimensionBars scores={result.scores} tone={tone} />
       </div>
 
       {/* Kekuatan & Hal yang Perlu Diperhatikan */}
-      <div className="grid gap-6 border-t border-border p-6 sm:grid-cols-2 sm:p-8">
+      <div className="grid gap-6 border-t border-border p-4 sm:grid-cols-2 lg:p-8">
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
             <ThumbsUp className="size-4 text-success" aria-hidden /> Kekuatan dalam hubungan
           </p>
           <ul className="mt-3 space-y-2">
             {(isPremium ? profile.strengths : profile.strengths.slice(0, 2)).map((s) => (
-              <li key={s} className="flex gap-2.5 text-[0.95rem] text-ink-muted">
+              <li key={s} className="flex gap-2.5 text-body text-ink-muted">
                 <span className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
                 {s}
               </li>
@@ -506,11 +501,11 @@ function ResultCard({
 
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <TriangleAlert className="size-4 text-warning" aria-hidden /> Perlu diperhatikan / Titik buta
+            <TriangleAlert className="size-4 text-warning" aria-hidden /> Perlu diperhatikan
           </p>
           <ul className="mt-3 space-y-2">
             {(isPremium ? profile.watchouts : profile.watchouts.slice(0, 1)).map((s) => (
-              <li key={s} className="flex gap-2.5 text-[0.95rem] text-ink-muted">
+              <li key={s} className="flex gap-2.5 text-body text-ink-muted">
                 <span className="mt-2 size-1.5 shrink-0 rounded-full bg-partner" aria-hidden />
                 {s}
               </li>
@@ -525,40 +520,40 @@ function ResultCard({
       </div>
 
       {/* Kebutuhan Cinta Utama */}
-      <div className="border-t border-border bg-surface-muted/30 p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gold-text">Bahasa Cinta Utama</p>
-        <p className="mt-1 font-display text-2xl font-semibold text-ink sm:text-3xl">{profile.feelsLoved}</p>
+      <div className="border-t border-border bg-surface-muted/30 p-4 lg:p-8">
+        <p className="text-xs font-semibold text-gold-text">Bahasa cinta utama</p>
+        <p className="mt-1 text-title font-semibold text-ink lg:text-lg">{profile.feelsLoved}</p>
       </div>
 
       {/* SEKSI MENDALAM RUMAH TANGGA: GRATIS vs PREMIUM */}
       {isPremium ? (
-        <div className="space-y-8 border-t border-border p-6 sm:p-8">
+        <div className="space-y-6 border-t border-border p-4 lg:p-8">
           {/* 1. Perkiraan Permasalahan Rumah Tangga & Solusi */}
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
-                <ShieldAlert className="size-5 text-partner" aria-hidden /> Perkiraan Permasalahan Rumah Tangga & Solusinya
+              <h3 className="flex items-center gap-2 text-section font-semibold text-ink lg:text-base">
+                <ShieldAlert className="size-5 text-partner" aria-hidden /> Perkiraan masalah rumah tangga dan solusinya
               </h3>
-              <Badge tone="gold">Analisis Karakter</Badge>
+              <Badge tone="gold">Analisis karakter</Badge>
             </div>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 text-meta text-ink-muted">
               Berdasarkan tipe {code}, berikut potensi gesekan yang sering timbul setelah menikah dan panduan menyelesaikannya:
             </p>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {profile.maritalFrictions.map((f, i) => (
-                <div key={i} className="flex flex-col justify-between rounded-2xl border border-border bg-canvas/60 p-5 shadow-sm">
+                <div key={i} className="flex flex-col justify-between rounded-xl border border-border bg-canvas/60 p-4">
                   <div>
                     <span className="inline-block rounded-lg bg-partner-soft px-2 py-0.5 text-xs font-semibold text-partner">
                       Isu #{i + 1}
                     </span>
-                    <h4 className="mt-2 text-[0.95rem] font-bold text-ink">{f.issue}</h4>
+                    <h4 className="mt-2 text-body font-semibold text-ink">{f.issue}</h4>
                     <p className="mt-2 text-xs text-ink-muted">
                       <strong className="text-ink">Penyebab:</strong> {f.cause}
                     </p>
                   </div>
                   <div className="mt-4 border-t border-border/80 pt-3">
                     <p className="text-xs text-success">
-                      <strong className="text-ink">Solusi Konkret:</strong> {f.solution}
+                      <strong className="text-ink">Solusi konkret:</strong> {f.solution}
                     </p>
                   </div>
                 </div>
@@ -567,21 +562,21 @@ function ResultCard({
           </div>
 
           {/* 2. Protokol Saat Sedang Marah & Menyelesaikan Konflik */}
-          <div className="rounded-2xl border border-border bg-gradient-to-br from-surface to-partner-soft/20 p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
-              <Flame className="size-5 text-amber-600" aria-hidden /> Panduan Saat Sedang Marah / Berkonflik
+          <div className="rounded-xl border border-border p-4 lg:p-6">
+            <h3 className="flex items-center gap-2 text-section font-semibold text-ink lg:text-base">
+              <Flame className="size-5 text-warning" aria-hidden /> Panduan saat sedang marah atau berkonflik
             </h3>
-            <div className="mt-4 grid gap-5 sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-border/60 bg-surface p-4">
-                <p className="text-xs font-bold uppercase text-ink-subtle">Respon Khas Saat Tertekan</p>
+                <p className="text-xs font-semibold text-ink-muted">Respons khas saat tertekan</p>
                 <p className="mt-2 text-sm text-ink-muted">{profile.whenAngry.behavior}</p>
               </div>
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-800"><Check className="size-3.5" aria-hidden /> Yang harus dilakukan pasangan</p>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800"><Check className="size-3.5" aria-hidden /> Yang harus dilakukan pasangan</p>
                 <p className="mt-2 text-sm text-emerald-950">{profile.whenAngry.doThis}</p>
               </div>
               <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase text-partner"><Ban className="size-3.5" aria-hidden /> Pantangan / jangan dilakukan</p>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-partner"><Ban className="size-3.5" aria-hidden /> Pantangan, jangan dilakukan</p>
                 <p className="mt-2 text-sm text-rose-950">{profile.whenAngry.dontDoThis}</p>
               </div>
             </div>
@@ -589,50 +584,50 @@ function ResultCard({
 
           {/* 3. Menghadapi Mertua, Finansial & Domestik */}
           <div className="grid gap-5 md:grid-cols-2">
-            <div className="rounded-2xl border border-border bg-canvas/40 p-5">
+            <div className="rounded-xl border border-border bg-canvas/40 p-4">
               <h4 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Users className="size-4 text-primary" aria-hidden /> Menghadapi Orang Lain & Keluarga Mertua
+                <Users className="size-4 text-primary" aria-hidden /> Menghadapi orang lain dan keluarga mertua
               </h4>
               <p className="mt-2 text-xs text-ink-muted">
-                <strong className="text-ink">Karakter Sosial:</strong> {profile.socialAndInLaws.style}
+                <strong className="text-ink">Karakter sosial:</strong> {profile.socialAndInLaws.style}
               </p>
               <p className="mt-2 text-xs text-ink-muted">
-                <strong className="text-ink">Strategi Bersama:</strong> {profile.socialAndInLaws.advice}
+                <strong className="text-ink">Strategi bersama:</strong> {profile.socialAndInLaws.advice}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-border bg-canvas/40 p-5">
+            <div className="rounded-xl border border-border bg-canvas/40 p-4">
               <h4 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Wallet className="size-4 text-gold-text" aria-hidden /> Finansial & Gaya Hidup Domestik
+                <Wallet className="size-4 text-gold-text" aria-hidden /> Keuangan dan gaya hidup di rumah
               </h4>
               <p className="mt-2 text-xs text-ink-muted">
-                <strong className="text-ink">Komunikasi Harian:</strong> {profile.domesticLifestyle.commStyle}
+                <strong className="text-ink">Komunikasi harian:</strong> {profile.domesticLifestyle.commStyle}
               </p>
               <p className="mt-2 text-xs text-ink-muted">
-                <strong className="text-ink">Pola Keuangan:</strong> {profile.domesticLifestyle.financialTendency}
+                <strong className="text-ink">Pola keuangan:</strong> {profile.domesticLifestyle.financialTendency}
               </p>
               <p className="mt-2 text-xs text-ink-muted">
-                <strong className="text-ink">Ruang & Rumah:</strong> {profile.domesticLifestyle.spaceAndHabit}
+                <strong className="text-ink">Ruang dan rumah:</strong> {profile.domesticLifestyle.spaceAndHabit}
               </p>
             </div>
           </div>
         </div>
       ) : (
         /* TAMPILAN TERKUNCI (VERSI GRATIS) */
-        <div className="relative overflow-hidden border-t border-border bg-surface-muted/20 p-6 sm:p-10 text-center">
+        <div className="relative overflow-hidden border-t border-border bg-surface-muted/20 p-5 text-center lg:p-10">
           <div className="mx-auto max-w-lg">
-            <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-amber-500/15 text-gold-text shadow-sm">
-              <Lock className="size-6" aria-hidden />
+            <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-gold-soft text-gold-text">
+              <Lock className="size-5" aria-hidden />
             </span>
-            <h3 className="mt-4 font-display text-2xl font-bold text-ink sm:text-3xl">
-              Analisis Lengkap Rumah Tangga Terkunci
+            <h3 className="mt-3 font-display text-title font-semibold text-ink lg:text-xl">
+              Analisis lengkap rumah tangga ada di Premium
             </h3>
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-1.5 text-meta text-ink-muted">
               Dapatkan perkiraan 3 potensi konflik rumah tangga, panduan respon saat pasangan marah (Do&apos;s &amp; Don&apos;ts), cara menghadapi mertua, serta kebiasaan finansial &amp; domestik.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" onClick={onUnlock} icon={<Crown className="size-4 text-amber-300" aria-hidden />}>
-                Buka Analisis Lengkap (Premium)
+              <Button size="lg" onClick={onUnlock} icon={<Crown className="size-4" aria-hidden />}>
+                Buka analisis lengkap
               </Button>
             </div>
           </div>
@@ -677,16 +672,14 @@ function PartnerSection({
   const name = firstName(partner.name)
   if (!partnerDone || !partnerResult) {
     return (
-      <Reveal className="flex flex-col items-center rounded-[1.75rem] border border-dashed border-partner/30 bg-partner-soft/40 px-6 py-12 text-center">
+      <Reveal className="flex flex-col items-center rounded-card border border-dashed border-partner/30 bg-partner-soft/40 px-5 py-8 text-center">
         <m.span
-          className="flex size-14 items-center justify-center rounded-2xl bg-white text-partner shadow-sm"
-          animate={{ scale: [1, 1.08, 1] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          className="flex size-12 items-center justify-center rounded-xl bg-white text-partner shadow-sm"
         >
-          <Heart className="size-7" aria-hidden />
+          <Heart className="size-6" aria-hidden />
         </m.span>
-        <h2 className="mt-4 font-display text-3xl font-semibold">Menunggu {name}</h2>
-        <p className="mt-2 max-w-md text-ink-muted">
+        <h2 className="mt-3 font-display text-title font-semibold lg:text-xl">Menunggu {name}</h2>
+        <p className="mt-1.5 max-w-md text-meta text-ink-muted">
           Setelah {name} menyelesaikan tesnya, kamu akan melihat tipenya, cara terbaik menghadapinya, dan dinamika kalian berdua.
         </p>
       </Reveal>
@@ -700,7 +693,7 @@ function PartnerSection({
   const same = insights.filter((i) => i.same).length
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <ResultCard
         result={partnerResult}
         member={partner}
@@ -711,33 +704,32 @@ function PartnerSection({
 
       {/* Bagian Cara Menghadapi Pasangan */}
       <Reveal>
-        <section className="relative overflow-hidden rounded-[1.75rem] bg-ink p-6 text-white sm:p-10">
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_80%_at_0%_0%,color-mix(in_srgb,var(--color-primary)_90%,transparent),transparent),radial-gradient(60%_80%_at_100%_100%,color-mix(in_srgb,var(--color-partner)_85%,transparent),transparent)]" />
+        <section className="relative overflow-hidden rounded-card bg-primary-deep p-5 text-white lg:p-8">
           <div className="relative">
-            <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-gold-on-dark">
+            <p className="flex items-center gap-2 text-xs font-semibold text-gold-on-dark">
               <HeartHandshake className="size-4" aria-hidden /> Cara terbaik menghadapi {name}
             </p>
-            <h2 className="mt-3 max-w-2xl font-display text-3xl font-semibold leading-tight sm:text-4xl">{profile.feelsLoved}</h2>
-            
-            <Stagger as="ul" className="mt-8 grid gap-3 sm:grid-cols-3">
+            <h2 className="mt-2 max-w-2xl text-title font-semibold leading-snug lg:text-xl">{profile.feelsLoved}</h2>
+
+            <Stagger as="ul" className="mt-5 grid gap-3 sm:grid-cols-3">
               {(isPremium ? profile.approach : profile.approach.slice(0, 1)).map((t, i) => (
-                <StaggerItem as="li" key={t} className="rounded-2xl bg-white/10 p-5 backdrop-blur">
-                  <span className="font-display text-3xl font-semibold text-gold-on-dark">0{i + 1}</span>
-                  <p className="mt-2 text-[0.95rem] text-white/90">{t}</p>
+                <StaggerItem as="li" key={t} className="rounded-xl bg-white/10 p-4">
+                  <span className="font-num text-lg font-semibold text-gold-on-dark tabular">0{i + 1}</span>
+                  <p className="mt-1 text-body text-white/90">{t}</p>
                 </StaggerItem>
               ))}
 
               {!isPremium && (
-                <li className="flex flex-col justify-center rounded-2xl border border-white/20 bg-white/5 p-5 text-center backdrop-blur sm:col-span-2">
-                  <Lock className="mx-auto size-6 text-gold-on-dark" aria-hidden />
-                  <p className="mt-2 text-sm font-semibold text-white">2 Panduan Pendekatan Lainnya Terkunci</p>
+                <li className="flex flex-col justify-center rounded-xl border border-white/20 bg-white/5 p-4 text-center sm:col-span-2">
+                  <Lock className="mx-auto size-5 text-gold-on-dark" aria-hidden />
+                  <p className="mt-2 text-sm font-semibold text-white">2 panduan pendekatan lainnya ada di Premium</p>
                   <p className="text-xs text-white/70">Tersedia pada paket analisis lengkap (Premium).</p>
                   <button
                     type="button"
                     onClick={onUnlock}
-                    className="mt-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-gold-on-dark underline hover:text-white"
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 text-meta font-semibold text-gold-on-dark underline hover:text-white"
                   >
-                    Buka Panduan Lengkap
+                    Buka panduan lengkap
                   </button>
                 </li>
               )}
@@ -751,28 +743,28 @@ function PartnerSection({
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-gold-text">Dinamika kalian</p>
-              <h2 className="mt-2 font-display text-4xl font-semibold">
+              <p className="text-xs font-semibold text-ink-muted">Dinamika kalian</p>
+              <h2 className="mt-1 font-num text-2xl font-semibold tabular">
                 {a} <span className="text-gold">&amp;</span> {b}
               </h2>
             </div>
-            <Badge tone="gold" className="px-3 py-1 text-sm">
+            <Badge tone="gold">
               Sama di {same} dari 4 dimensi
             </Badge>
           </div>
-          <p className="mt-2 max-w-2xl text-ink-muted">
+          <p className="mt-2 max-w-2xl text-meta text-ink-muted">
             Ini bukan sekadar ramalan kecocokan. Kesamaan mempermudah koordinasi, perbedaan karakter memperkaya jika dipahami cara berkomunikasinya.
           </p>
         </Reveal>
 
-        <Stagger className="mt-6 grid gap-4 sm:grid-cols-2">
+        <Stagger className="mt-4 grid gap-3 sm:grid-cols-2">
           {(isPremium ? insights : insights.slice(0, 2)).map((ins) => (
-            <StaggerItem key={ins.dimension} className="rounded-card border border-border bg-surface p-5 shadow-card">
+            <StaggerItem key={ins.dimension} className="rounded-card border border-border bg-surface p-4 shadow-card lg:p-5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold text-ink">{ins.title}</h3>
                 <Badge tone={ins.same ? 'primary' : 'gold'}>{ins.same ? 'Sama' : 'Berbeda'}</Badge>
               </div>
-              <p className="mt-2 text-[0.95rem] text-ink-muted">{ins.text}</p>
+              <p className="mt-2 text-body text-ink-muted">{ins.text}</p>
               <p className="mt-3 flex gap-2 rounded-xl bg-canvas p-3 text-sm text-ink">
                 <Sparkles className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
                 {ins.tip}
@@ -782,20 +774,20 @@ function PartnerSection({
         </Stagger>
 
         {!isPremium && (
-          <div className="mt-4 flex flex-col items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-surface-muted/40 p-5 text-center sm:flex-row sm:text-left">
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 rounded-card border border-dashed border-border-strong p-4 text-center sm:flex-row sm:text-left">
             <div>
-              <p className="text-sm font-semibold text-ink">2 Wawasan Dimensi Pasangan Lainnya Terkunci</p>
+              <p className="text-sm font-semibold text-ink">2 dimensi lainnya ada di Premium</p>
               <p className="text-xs text-ink-muted">Pelajari dinamika cara kalian berdua mengambil keputusan &amp; gaya hidup bersama.</p>
             </div>
-            <Button size="sm" onClick={onUnlock} icon={<Crown className="size-3.5" aria-hidden />}>
-              Buka Semua Dimensi
+            <Button onClick={onUnlock} icon={<Crown className="size-4" aria-hidden />}>
+              Buka semua dimensi
             </Button>
           </div>
         )}
 
         <Reveal className="mt-6 text-center">
-          <Link to="/app/kita/deeptalk" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline">
-            Lanjutkan dengan deep talk →
+          <Link to="/app/kita/deeptalk" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            Lanjutkan dengan deep talk <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Reveal>
       </section>
@@ -805,9 +797,9 @@ function PartnerSection({
 
 function PageSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true">
-      <Skeleton className="h-14 w-72" />
-      <Skeleton className="h-80 rounded-[1.75rem]" />
+    <div className="space-y-5" aria-busy="true">
+      <Skeleton className="h-8 w-52" />
+      <Skeleton className="h-80 rounded-card" />
     </div>
   )
 }

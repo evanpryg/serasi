@@ -8,7 +8,8 @@ export function SoundToggle({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 flex items-center group',
+        // Hanya tampil di halaman publik (lihat router.tsx), jadi tidak perlu menghindari bottom nav aplikasi.
+        'group fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center sm:bottom-6 sm:right-6',
         className,
       )}
     >

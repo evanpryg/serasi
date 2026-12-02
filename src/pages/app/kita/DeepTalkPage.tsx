@@ -5,6 +5,7 @@ import { AnimatePresence, EASE_OUT, Reveal, SPRING, m } from '@/components/motio
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Card'
 import { Alert, ErrorState, Skeleton } from '@/components/ui/Feedback'
+import { PageHeader } from '@/components/ui/PageKit'
 import { MemberAvatar } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { LockedPanel } from '@/components/premium/Premium'
@@ -69,8 +70,8 @@ export function DeepTalkPage() {
   if (!me) return null
   if (state.status === 'loading')
     return (
-      <div className="space-y-6" aria-busy="true">
-        <Skeleton className="h-14 w-60" />
+      <div className="space-y-5" aria-busy="true">
+        <Skeleton className="h-8 w-40" />
         <Skeleton className="h-28 rounded-card" />
         <Skeleton className="h-96 rounded-card" />
       </div>
@@ -84,21 +85,22 @@ export function DeepTalkPage() {
   const topic = TOPICS.find((t) => t.id === topicId)!
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <Link to="/app/kita" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-muted hover:text-ink">
-            <ArrowLeft className="size-4" aria-hidden /> Kita
-          </Link>
-          <h1 className="font-display text-[2.4rem] font-semibold leading-tight sm:text-5xl">Deep talk</h1>
-          <p className="mt-1 max-w-2xl text-ink-muted">
-            Pertanyaan tentang visi, misi, dan nilai kalian. Jawaban pasangan terbuka setelah kamu menjawab pertanyaan yang sama.
-          </p>
-        </div>
-        <Button variant="gold" onClick={() => setDeckOpen(true)} icon={<Layers className="size-4" aria-hidden />}>
-          Mode kartu
-        </Button>
-      </header>
+    <div className="space-y-5 lg:space-y-8">
+      <div>
+        <Link to="/app/kita" className="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-meta font-medium text-ink-muted hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden /> Kita
+        </Link>
+        <PageHeader
+          title="Deep talk"
+          meta="Jawaban pasangan terbuka setelah kamu menjawab."
+          description="Pertanyaan tentang visi, misi, dan nilai kalian."
+          actions={
+            <Button variant="gold" onClick={() => setDeckOpen(true)} icon={<Layers className="size-4" aria-hidden />}>
+              Mode kartu
+            </Button>
+          }
+        />
+      </div>
 
       {!partner && <PartnerInvite />}
 
@@ -154,10 +156,10 @@ export function DeepTalkPage() {
           exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
           aria-labelledby="topic-title"
         >
-          <h2 id="topic-title" className="font-display text-3xl font-semibold">
+          <h2 id="topic-title" className="text-title font-semibold text-ink lg:text-lg">
             {topic.title}
           </h2>
-          <p className="text-ink-muted">{topic.description}</p>
+          <p className="mt-0.5 text-meta text-ink-muted">{topic.description}</p>
           {!canUse(topic.id) ? (
             <LockedPanel
               className="mt-5"
@@ -175,7 +177,7 @@ export function DeepTalkPage() {
               </ul>
             </LockedPanel>
           ) : (
-            <ul className="mt-5 space-y-3">
+            <ul className="mt-4 space-y-3">
               {topic.questions.map((q, i) => (
                 <m.li key={q.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.4, ease: EASE_OUT }}>
                   <QuestionCard
@@ -214,7 +216,7 @@ function SummaryTile({ label, value, tone }: { label: string; value: number | st
   return (
     <div className="rounded-card border border-border bg-surface p-4 shadow-card">
       <p className="text-xs font-semibold text-ink-muted">{label}</p>
-      <p className={cn('tabular mt-1 font-num text-3xl font-semibold', color)}>{value}</p>
+      <p className={cn('tabular mt-1 font-num text-xl font-semibold lg:text-2xl', color)}>{value}</p>
     </div>
   )
 }
@@ -279,10 +281,10 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex w-full cursor-pointer items-start gap-4 p-5 text-left sm:p-6"
+          className="flex w-full cursor-pointer items-start gap-3 p-4 text-left lg:p-6"
         >
           <span className="flex-1">
-            <span className="block text-[1.05rem] font-semibold leading-snug text-ink">{question.text}</span>
+            <span className="block text-body font-semibold leading-snug text-ink">{question.text}</span>
             <span className="mt-2 inline-block">
               <Badge tone={statusTone[status]}>{STATUS_LABEL[status]}</Badge>
             </span>
@@ -302,11 +304,11 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
             exit={{ height: 0, opacity: 0, transition: { duration: 0.2 } }}
             className="overflow-hidden"
           >
-            <div className="space-y-5 border-t border-border px-5 pb-6 pt-5 sm:px-6">
-              {question.hint && <p className="text-sm text-ink-muted">Petunjuk: {question.hint}</p>}
+            <div className="space-y-5 border-t border-border px-4 pb-5 pt-4 lg:px-6">
+              {question.hint && <p className="text-meta text-ink-muted">Petunjuk: {question.hint}</p>}
 
               <div>
-                <label htmlFor={`ans-${question.id}`} className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <label htmlFor={`ans-${question.id}`} className="flex items-center gap-2 text-meta font-semibold text-ink">
                   <MemberAvatar member={me} size="sm" /> Jawabanmu
                 </label>
                 <textarea
@@ -316,11 +318,11 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
                   rows={4}
                   maxLength={2000}
                   placeholder="Tulis dengan jujur, ini ruang aman kalian berdua."
-                  className="mt-2 block w-full resize-y rounded-xl border border-border bg-canvas px-3.5 py-3 text-[0.95rem] text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
+                  className="mt-2 block w-full resize-y rounded-xl border border-border bg-canvas px-3.5 py-3 text-base text-ink placeholder:text-ink-subtle lg:text-[0.9375rem] focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
                 />
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <span className="tabular text-xs text-ink-subtle">{draft.length}/2000</span>
-                  <Button size="sm" onClick={() => void save()} loading={saving} disabled={!dirty} icon={<Save className="size-4" aria-hidden />}>
+                  <Button onClick={() => void save()} loading={saving} disabled={!dirty} icon={<Save className="size-4" aria-hidden />}>
                     {mineRow ? 'Perbarui' : 'Simpan & buka jawaban'}
                   </Button>
                 </div>
@@ -328,7 +330,7 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
 
               {partner && (
                 <div>
-                  <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <p className="flex items-center gap-2 text-meta font-semibold text-ink">
                     <MemberAvatar member={partner} size="sm" /> Jawaban {firstName(partner.name)}
                   </p>
                   <AnimatePresence mode="wait" initial={false}>
@@ -338,12 +340,12 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
                         initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
                         animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                         transition={{ duration: 0.6, ease: EASE_OUT }}
-                        className="mt-2 whitespace-pre-line rounded-xl rounded-tl-sm border border-partner/20 bg-partner-soft/70 px-4 py-3 text-[0.95rem] text-ink"
+                        className="mt-2 whitespace-pre-line rounded-xl rounded-tl-sm border border-partner/20 bg-partner-soft/70 px-4 py-3 text-body text-ink"
                       >
                         {partnerRow.answer}
                       </m.blockquote>
                     ) : (
-                      <m.p key="locked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-3 text-sm text-ink-muted">
+                      <m.p key="locked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-2 flex items-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-3 text-meta text-ink-muted">
                         <Lock className="size-4 shrink-0" aria-hidden />
                         {status === 'pasangan_menunggu'
                           ? `${firstName(partner.name)} sudah menjawab. Simpan jawabanmu untuk membukanya.`
@@ -356,7 +358,7 @@ function QuestionCard({ question, ctx, weddingId, open, onToggle, onSaved }: { q
 
               {mineRow && partnerRow && (
                 <m.fieldset initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                  <legend className="text-sm font-semibold text-ink">Menurutmu, pandangan kalian…</legend>
+                  <legend className="text-meta font-semibold text-ink">Menurutmu, pandangan kalian…</legend>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {ALIGNMENT_OPTIONS.map((opt) => {
                       const selected = mineRow.alignment === opt.value
@@ -458,7 +460,7 @@ function CardDeck({ questions, open, onClose, onAnswer }: { questions: typeof AL
               <circle cx="118" cy="100" r="56" fill="none" stroke="var(--color-partner-light)" strokeWidth="0.7" />
             </svg>
             <MessageCircleHeart className="relative size-10 text-gold-on-dark" aria-hidden />
-            <span className="relative mt-4 font-display text-4xl font-semibold">Deep talk</span>
+            <span className="relative mt-4 font-display text-[1.75rem] font-semibold">Deep talk</span>
             <span className="relative mt-2 text-sm text-on-primary/75">Ketuk untuk membuka kartu</span>
           </span>
           {/* Belakang */}
@@ -467,9 +469,9 @@ function CardDeck({ questions, open, onClose, onAnswer }: { questions: typeof AL
             style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
             aria-live="polite"
           >
-            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-text">{topic.title}</span>
-            <span className="font-display text-[1.75rem] font-semibold leading-snug text-ink">{q.text}</span>
-            <span className="text-sm text-ink-muted">Bergantian menjawab. Dengarkan sampai selesai sebelum menanggapi.</span>
+            <span className="text-xs font-semibold text-gold-text">{topic.title}</span>
+            <span className="font-display text-[1.375rem] font-semibold leading-snug text-ink">{q.text}</span>
+            <span className="text-meta text-ink-muted">Bergantian menjawab. Dengarkan sampai selesai sebelum menanggapi.</span>
           </span>
         </m.button>
       </div>

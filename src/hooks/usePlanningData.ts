@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { db } from '@/lib/supabase'
 import { getCurrentDemoAccount } from '@/lib/demoData'
 import { toDateOnly } from '@/lib/format'
@@ -11,20 +11,26 @@ import {
   updateDemoEvent,
   addDemoExpense,
   addDemoGuest,
+  addDemoPayment,
   addDemoRundownItem,
   addDemoVendor,
   deleteDemoCategory,
   deleteDemoExpense,
   deleteDemoGuest,
+  deleteDemoPayment,
   deleteDemoRundownItem,
   deleteDemoVendor,
   getDemoBudget,
   getDemoGuests,
   getDemoRundown,
+  getDemoTasksKey,
   getDemoVendors,
   saveDemoGuests,
   updateDemoCategory,
   updateDemoExpense,
+  updateDemoPayment,
+  updateDemoRundownItem,
+  updateDemoVendor,
   updateDemoVendorStatus,
 } from '@/lib/demoStore'
 import type {
@@ -81,6 +87,116 @@ export type CategoryInput = { name: string; planned_amount: number; notes?: stri
 export type EventInput = { name: string; icon: string; event_date?: string | null }
 
 const todayStr = () => toDateOnly(new Date())
+
+/** Jadwal bayar vendor (tabel `payments`). Lunas wajib bertanggal (constraint payments_paid_has_date). */
+export type PaymentInput = {
+  wedding_vendor_id: string | null
+  payment_type: 'dp' | 'termin' | 'pelunasan' | 'lainnya'
+  amount: number
+  status: 'scheduled' | 'paid'
+  due_date?: string | null
+  payment_date?: string | null
+  notes?: string | null
+}
+
+/**
+ * Mutasi jadwal bayar yang dipakai bersama oleh useBudgetData dan useVendorsData.
+ * Pola sama dengan mutasi lain: ubah state lokal dulu (terasa instan), lalu simpan; gagal = muat ulang + lempar error.
+ */
+function usePaymentMutations<D extends { payments: Payment[] }>(
+  weddingId: string,
+  state: Load<D>,
+  setState: Dispatch<SetStateAction<Load<D>>>,
+  load: () => Promise<void>,
+) {
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  const patchPayments = useCallback(
+    (fn: (list: Payment[]) => Payment[]) => {
+      setState((s) => (s.status === 'ready' ? { status: 'ready', data: { ...s.data, payments: fn(s.data.payments) } } : s))
+    },
+    [setState],
+  )
+
+  const createPayment = useCallback(
+    async (input: PaymentInput) => {
+      const row = {
+        wedding_id: weddingId,
+        wedding_vendor_id: input.wedding_vendor_id,
+        payment_type: input.payment_type,
+        amount: input.amount,
+        status: input.status,
+        due_date: input.due_date ?? null,
+        payment_date: input.status === 'paid' ? (input.payment_date ?? todayStr()) : (input.payment_date ?? null),
+        notes: input.notes ?? null,
+      }
+      const demo = getCurrentDemoAccount()
+      if (demo) {
+        addDemoPayment(demo.id, { ...row, fund_source: null, proof_path: null })
+        void load()
+        return
+      }
+      const { error } = await db().from('payments').insert(row)
+      void load()
+      if (error) throw error
+    },
+    [weddingId, load],
+  )
+
+  const updatePayment = useCallback(
+    async (id: string, input: Partial<PaymentInput>) => {
+      const patch: Partial<Payment> = { ...input }
+      if (input.status === 'paid' && !input.payment_date) {
+        const s = stateRef.current
+        const current = s.status === 'ready' ? s.data.payments.find((p) => p.id === id) : undefined
+        patch.payment_date = current?.payment_date ?? todayStr()
+      }
+      patchPayments((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)))
+      const demo = getCurrentDemoAccount()
+      if (demo) {
+        updateDemoPayment(demo.id, id, patch)
+        return
+      }
+      const { error } = await db().from('payments').update(patch).eq('id', id)
+      if (error) {
+        void load()
+        throw error
+      }
+    },
+    [patchPayments, load],
+  )
+
+  const deletePayment = useCallback(
+    async (id: string) => {
+      patchPayments((list) => list.filter((p) => p.id !== id))
+      const demo = getCurrentDemoAccount()
+      if (demo) {
+        deleteDemoPayment(demo.id, id)
+        return
+      }
+      const { error } = await db().from('payments').delete().eq('id', id)
+      if (error) {
+        void load()
+        throw error
+      }
+    },
+    [patchPayments, load],
+  )
+
+  /** Tandai lunas: tanggal bayar default hari ini, nominal boleh disesuaikan. */
+  const markPaymentPaid = useCallback(
+    (id: string, opts: { amount?: number; payment_date?: string } = {}) =>
+      updatePayment(id, {
+        status: 'paid',
+        payment_date: opts.payment_date ?? todayStr(),
+        ...(opts.amount != null && { amount: opts.amount }),
+      }),
+    [updatePayment],
+  )
+
+  return { createPayment, updatePayment, deletePayment, markPaymentPaid }
+}
 
 export function useBudgetData(weddingId: string) {
   const [state, setState] = useState<Load<BudgetData>>({ status: 'loading' })
@@ -158,6 +274,8 @@ export function useBudgetData(weddingId: string) {
     },
     [weddingId, load],
   )
+
+  const paymentMutations = usePaymentMutations(weddingId, state, setState, load)
 
   const updateExpense = useCallback(
     async (id: string, input: Partial<ExpenseInput>) => {
@@ -329,6 +447,7 @@ export function useBudgetData(weddingId: string) {
     createEvent,
     updateEvent,
     deleteEvent,
+    ...paymentMutations,
   }
 }
 
@@ -338,7 +457,15 @@ export function useBudgetData(weddingId: string) {
 export type VendorsData = {
   vendors: WeddingVendor[]
   categories: BudgetCategory[]
+  /** Jadwal bayar semua vendor. */
+  payments: Payment[]
+  /** Acara (untuk pilihan "Hitung di anggaran": Wedding · Katering). Kosong bila migration 000012 belum ada. */
+  events: BudgetEvent[]
 }
+
+export type VendorPatch = Partial<
+  Pick<WeddingVendor, 'custom_name' | 'vendor_category' | 'category_id' | 'contract_amount' | 'quoted_amount' | 'status' | 'contact_note' | 'service_scope' | 'notes'>
+>
 
 export function useVendorsData(weddingId: string) {
   const [state, setState] = useState<Load<VendorsData>>({ status: 'loading' })
@@ -347,18 +474,21 @@ export function useVendorsData(weddingId: string) {
     const demo = getCurrentDemoAccount()
     if (demo) {
       const vendors = getDemoVendors(demo.id)
-      const { categories } = getDemoBudget(demo.id)
-      setState({ status: 'ready', data: { vendors, categories } })
+      const { categories, payments, events } = getDemoBudget(demo.id)
+      setState({ status: 'ready', data: { vendors, categories, payments, events } })
       return
     }
 
     const client = db()
-    const [vendors, cats] = await Promise.all([
+    const [vendors, cats, pays, evs] = await Promise.all([
       client.from('wedding_vendors').select('*').eq('wedding_id', weddingId).order('created_at'),
       client.from('budget_categories').select('*').eq('wedding_id', weddingId).order('sort_order'),
+      client.from('payments').select('*').eq('wedding_id', weddingId).order('due_date', { ascending: true }),
+      client.from('budget_events').select('*').eq('wedding_id', weddingId).order('sort_order'),
     ])
 
-    if (vendors.error || cats.error) {
+    // Acara opsional (seperti useBudgetData): tanpa migration 000012 halaman tetap jalan.
+    if (vendors.error || cats.error || pays.error) {
       setState({ status: 'error' })
       return
     }
@@ -368,6 +498,8 @@ export function useVendorsData(weddingId: string) {
       data: {
         vendors: vendors.data ?? [],
         categories: cats.data ?? [],
+        payments: pays.data ?? [],
+        events: evs.error ? [] : (evs.data ?? []),
       },
     })
   }, [weddingId])
@@ -409,8 +541,8 @@ export function useVendorsData(weddingId: string) {
         service_scope: input.service_scope ?? null,
         notes: input.notes ?? null,
       })
-      if (error) void load()
-      else void load()
+      void load()
+      if (error) throw error
     },
     [weddingId, load],
   )
@@ -424,8 +556,8 @@ export function useVendorsData(weddingId: string) {
         return
       }
       const { error } = await db().from('wedding_vendors').update({ status }).eq('id', vendorId)
-      if (error) void load()
-      else void load()
+      void load()
+      if (error) throw error
     },
     [load],
   )
@@ -439,19 +571,44 @@ export function useVendorsData(weddingId: string) {
         return
       }
       const { error } = await db().from('wedding_vendors').delete().eq('id', vendorId)
-      if (error) void load()
-      else void load()
+      void load()
+      if (error) throw error
     },
     [load],
   )
 
-  return { state, reload: load, createVendor, updateVendorStatus, deleteVendor }
+  const updateVendor = useCallback(
+    async (vendorId: string, patch: VendorPatch) => {
+      const now = new Date().toISOString()
+      setState((s) =>
+        s.status === 'ready'
+          ? { status: 'ready', data: { ...s.data, vendors: s.data.vendors.map((v) => (v.id === vendorId ? { ...v, ...patch, updated_at: now } : v)) } }
+          : s,
+      )
+      const demo = getCurrentDemoAccount()
+      if (demo) {
+        updateDemoVendor(demo.id, vendorId, patch)
+        return
+      }
+      const { error } = await db().from('wedding_vendors').update(patch).eq('id', vendorId)
+      if (error) {
+        void load()
+        throw error
+      }
+    },
+    [load],
+  )
+
+  const paymentMutations = usePaymentMutations(weddingId, state, setState, load)
+
+  return { state, reload: load, createVendor, updateVendorStatus, updateVendor, deleteVendor, ...paymentMutations }
 }
 
 // ---------------------------------------------------------------------------
 // 3. CHECKLIST / TASKS HOOK
 // ---------------------------------------------------------------------------
-const getDemoChecklistStorageKey = (demoId: string) => `serasi:checklist_${demoId}`
+// Sama dengan kunci di demoStore (versi dinaikkan saat seed tanggal demo berubah).
+const getDemoChecklistStorageKey = (demoId: string) => getDemoTasksKey(demoId)
 
 export function useChecklistData(weddingId: string, _weddingDateStr: string | null = null) {
   const [state, setState] = useState<Load<Task[]>>({ status: 'loading' })
@@ -923,8 +1080,8 @@ export function useRundownData(weddingId: string) {
         sort_order: nextSort,
         notes: input.notes ?? null,
       })
-      if (error) void load()
-      else void load()
+      void load()
+      if (error) throw error
     },
     [weddingId, state, load],
   )
@@ -938,11 +1095,35 @@ export function useRundownData(weddingId: string) {
         return
       }
       const { error } = await db().from('rundown_items').delete().eq('id', itemId)
-      if (error) void load()
-      else void load()
+      void load()
+      if (error) throw error
     },
     [load],
   )
 
-  return { state, reload: load, createRundownItem, deleteRundownItem }
+  const updateRundownItem = useCallback(
+    async (
+      itemId: string,
+      patch: Partial<Pick<RundownItem, 'title' | 'starts_at' | 'ends_at' | 'location' | 'person_in_charge' | 'notes' | 'sort_order'>>,
+    ) => {
+      setState((s) =>
+        s.status === 'ready'
+          ? { status: 'ready', data: s.data.map((r) => (r.id === itemId ? { ...r, ...patch } : r)).sort((a, b) => a.sort_order - b.sort_order) }
+          : s,
+      )
+      const demo = getCurrentDemoAccount()
+      if (demo) {
+        updateDemoRundownItem(demo.id, itemId, patch)
+        return
+      }
+      const { error } = await db().from('rundown_items').update(patch).eq('id', itemId)
+      if (error) {
+        void load()
+        throw error
+      }
+    },
+    [load],
+  )
+
+  return { state, reload: load, createRundownItem, updateRundownItem, deleteRundownItem }
 }

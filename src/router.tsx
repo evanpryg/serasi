@@ -42,8 +42,9 @@ const UndanganPage = named(() => import('@/pages/app/UndanganPage'), 'UndanganPa
 const InvitationPage = named(() => import('@/pages/public/invitation/InvitationPage'), 'InvitationPage')
 
 function Root() {
-  // Halaman curhat punya kolom ketik menempel di bawah; tombol musik melayang akan menutupinya.
-  const hideSound = useLocation().pathname.startsWith('/app/kita/curhat')
+  // Di dalam aplikasi musik diatur dari Menu/sidebar ("Musik latar"); tombol melayang hanya untuk
+  // landing dan halaman publik, agar pojok kanan bawah tidak menutupi angka dan chevron di daftar.
+  const hideSound = useLocation().pathname.startsWith('/app')
   return (
     <>
       <ScrollRestoration />
@@ -55,6 +56,11 @@ function Root() {
   )
 }
 
+/** /app/berkas lama → Berkas KUA di Checklist; hash (#cpp, #cpw, #joint) ikut dibawa. */
+function BerkasRedirect() {
+  const { hash } = useLocation()
+  return <Navigate to={`/app/checklist?tab=legalitas${hash}`} replace />
+}
 
 export const router = createBrowserRouter([
   {
@@ -110,7 +116,7 @@ export const router = createBrowserRouter([
                   { path: 'guests', element: <GuestsPage /> },
                   { path: 'rundown', element: <RundownPage /> },
                   { path: 'undangan', element: <UndanganPage /> },
-                  { path: 'berkas', element: <Navigate to="/app/checklist?tab=legalitas" replace /> },
+                  { path: 'berkas', element: <BerkasRedirect /> },
                   { path: 'kita', element: <KitaPage /> },
                   { path: 'kita/kepribadian', element: <PersonalityPage /> },
                   { path: 'kita/deeptalk', element: <DeepTalkPage /> },

@@ -14,6 +14,24 @@
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Fraunces', ui-serif, Georgia, serif;
 
+  /* Skala teks (mobile-first, lihat MASTER.md "Tipografi"). Lantai teks 12px = text-xs. */
+  --text-page: 1.5rem;
+  --text-page--line-height: 1.2;
+  --text-page-lg: 2.25rem;
+  --text-page-lg--line-height: 1.1;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.4;
+  --text-section: 0.875rem;
+  --text-section--line-height: 1.35;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.35;
+  --text-money: 1.75rem;
+  --text-money--line-height: 1;
+  --text-money-lg: 2.5rem;
+  --text-money-lg--line-height: 1;
+
   /* Warna tetap per peran — dipakai untuk label CPP/CPW apa pun tema yang aktif */
   --color-cpp: #1e3a6e;
   --color-cpp-soft: #e7ecf6;
@@ -102,8 +120,15 @@
   body {
     @apply bg-canvas text-ink font-sans antialiased;
     transition: background-color 400ms var(--ease-out-soft), color 400ms var(--ease-out-soft);
-    font-size: 1rem;
-    line-height: 1.55;
+    /* 15px di HP agar tenang dan padat; 16px di layar lebar. Input tetap 16px (text-base) agar iOS tidak zoom. */
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  @media (min-width: 64rem) {
+    body {
+      font-size: 1rem;
+      line-height: 1.55;
+    }
   }
   h1, h2, h3, h4 {
     text-wrap: balance;
@@ -145,9 +170,9 @@
 }
 
 /*
- * Latar aplikasi: dua cahaya lembut (warna peran + emas) dan pola titik tipis yang memudar ke bawah,
- * supaya halaman tidak terasa polos tanpa mengganggu keterbacaan angka. Workspace Premium mendapat
- * cahaya emas lebih kuat + garis emas di tepi atas (lihat [data-premium]).
+ * Latar aplikasi: satu cahaya lembut warna peran di atas kanvas. Pola titik hanya di layar lebar (>=64rem),
+ * supaya di HP latar tetap tenang dan angka mudah dibaca. Workspace Premium mendapat cahaya emas
+ * (maksimal dua radial) + garis emas tipis di tepi atas (lihat [data-premium]).
  */
 .app-backdrop {
   position: fixed;
@@ -155,25 +180,24 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(56rem 34rem at 108% -8%, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 62%),
-    radial-gradient(44rem 30rem at -12% 104%, color-mix(in srgb, var(--color-gold) 18%, transparent), transparent 60%),
-    radial-gradient(30rem 22rem at 40% 40%, color-mix(in srgb, var(--color-partner) 5%, transparent), transparent 70%),
+    radial-gradient(56rem 34rem at 108% -8%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 62%),
     var(--color-canvas);
 }
-.app-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 9%, transparent) 1px, transparent 1.2px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, black, transparent 55%);
-  -webkit-mask-image: linear-gradient(to bottom, black, transparent 55%);
+@media (min-width: 64rem) {
+  .app-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 7%, transparent) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(to bottom, black, transparent 45%);
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 45%);
+  }
 }
 [data-premium] .app-backdrop {
   background:
-    radial-gradient(56rem 34rem at 108% -8%, color-mix(in srgb, var(--color-gold) 26%, transparent), transparent 62%),
-    radial-gradient(44rem 30rem at -12% 104%, color-mix(in srgb, var(--color-gold) 24%, transparent), transparent 60%),
-    radial-gradient(40rem 26rem at 30% 20%, color-mix(in srgb, var(--color-primary) 8%, transparent), transparent 70%),
+    radial-gradient(56rem 34rem at 108% -8%, color-mix(in srgb, var(--color-gold) 20%, transparent), transparent 62%),
+    radial-gradient(40rem 26rem at -12% 104%, color-mix(in srgb, var(--color-gold) 14%, transparent), transparent 60%),
     var(--color-canvas);
 }
 [data-premium] .app-backdrop::before {
@@ -230,6 +254,7 @@
   0%, 100% { height: 4px; }
   50% { height: 14px; }
 }
-.animate-fade-up { animation: fade-up 320ms var(--ease-out-soft) both; }
-.animate-sheet-up { animation: sheet-up 260ms var(--ease-out-soft) both; }
+/* fill-mode backwards: setelah selesai tidak menyisakan transform, jadi elemen fixed di dalamnya tetap relatif ke viewport. */
+.animate-fade-up { animation: fade-up 320ms var(--ease-out-soft) backwards; }
+.animate-sheet-up { animation: sheet-up 260ms var(--ease-out-soft) backwards; }
 

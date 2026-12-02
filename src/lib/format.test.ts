@@ -39,7 +39,7 @@ describe('tanggal', () => {
   it('format Indonesia', () => {
     expect(formatDate('2026-10-13')).toBe('13 Oktober 2026')
     expect(formatDateShort('2026-08-01')).toBe('1 Agu 2026')
-    expect(formatDate(null)).toBe('—')
+    expect(formatDate(null)).toBe('-')
   })
   it('toDateOnly memakai tanggal lokal', () => {
     expect(toDateOnly(new Date(2026, 0, 5))).toBe('2026-01-05')

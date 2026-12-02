@@ -168,6 +168,107 @@ describe('calculateFinance', () => {
   })
 })
 
+describe('Sisa anggaran (freeBudget) dan belum dibayar', () => {
+  const sumLeft = (s: ReturnType<typeof calculateFinance>) => s.categories.reduce((acc, c) => acc + c.left, 0)
+
+  it('workspace baru: sisa anggaran = total anggaran, belum dibayar nol', () => {
+    const s = calculateFinance(base())
+    expect(s.unpaid).toBe(0)
+    expect(s.freeBudget).toBe(100_000_000)
+    expect(s.uncategorizedUnpaid).toBe(0)
+    expect(s.uncategorizedPaid).toBe(0)
+    expect(sumLeft(s)).toBe(100_000_000)
+  })
+
+  it('belum dibayar = sisa tagihan vendor + rincian yang belum dibayar', () => {
+    const s = calculateFinance(
+      base({
+        expenses: [
+          { category_id: 'katering', amount: 2_000_000, status: 'paid' },
+          { category_id: 'katering', amount: 1_500_000, status: 'planned' },
+        ],
+        vendors: [{ id: 'v1', category_id: 'venue', status: 'dipilih', contract_amount: 30_000_000 }],
+        payments: [{ id: 'p1', wedding_vendor_id: 'v1', amount: 10_000_000, status: 'paid', due_date: null }],
+      }),
+    )
+    expect(s.unpaid).toBe(21_500_000)
+    // 100 jt − 12 jt dibayar − 21,5 jt belum dibayar
+    expect(s.freeBudget).toBe(66_500_000)
+    expect(s.uncategorizedUnpaid).toBe(0)
+    // Semua uang masuk kebutuhan: jumlah "sisa" per kebutuhan sama persis dengan Sisa anggaran.
+    expect(sumLeft(s)).toBe(s.freeBudget)
+  })
+
+  it('per kebutuhan: belum dibayar = committed − actual, sisa = planned − committed', () => {
+    const s = calculateFinance(
+      base({
+        expenses: [
+          { category_id: 'venue', amount: 1_000_000, actual_amount: 900_000, status: 'paid' },
+          { category_id: 'venue', amount: 400_000, status: 'planned' },
+        ],
+        vendors: [{ id: 'v1', category_id: 'venue', status: 'dipilih', contract_amount: 35_000_000 }],
+        payments: [{ id: 'p1', wedding_vendor_id: 'v1', amount: 5_000_000, status: 'paid', due_date: null }],
+      }),
+    )
+    const venue = s.categories.find((c) => c.id === 'venue')!
+    expect(venue.actual).toBe(5_900_000)
+    expect(venue.committed).toBe(5_900_000 + 30_000_000 + 400_000)
+    expect(venue.unpaid).toBe(30_400_000)
+    expect(venue.left).toBe(30_000_000 - 36_300_000)
+    expect(venue.left).toBeLessThan(0)
+    expect(venue.isOverBudget).toBe(true)
+    const katering = s.categories.find((c) => c.id === 'katering')!
+    expect(katering.unpaid).toBe(0)
+    expect(katering.left).toBe(50_000_000)
+  })
+
+  it('tagihan di luar kebutuhan: vendor tanpa kebutuhan, jadwal tanpa vendor, rincian kebutuhan diarsipkan', () => {
+    const s = calculateFinance(
+      base({
+        categories: [
+          { id: 'venue', name: 'Venue', planned_amount: 30_000_000, is_archived: false, is_reserve: false },
+          { id: 'lama', name: 'Lama', planned_amount: 5_000_000, is_archived: true, is_reserve: false },
+        ],
+        expenses: [
+          { category_id: 'lama', amount: 700_000, status: 'planned' },
+          { category_id: 'lama', amount: 300_000, status: 'paid' },
+          { category_id: 'venue', amount: 1_000_000, status: 'planned' },
+        ],
+        vendors: [
+          { id: 'wo', category_id: null, status: 'dipilih', contract_amount: 11_000_000 },
+          { id: 'gone', category_id: 'dihapus', status: 'dipertimbangkan', contract_amount: null },
+          { id: 'v1', category_id: 'venue', status: 'dipilih', contract_amount: 20_000_000 },
+        ],
+        payments: [
+          { id: 'p1', wedding_vendor_id: 'wo', amount: 3_000_000, status: 'paid', due_date: null },
+          { id: 'p2', wedding_vendor_id: 'gone', amount: 2_000_000, status: 'scheduled', due_date: null },
+          { id: 'p3', wedding_vendor_id: null, amount: 500_000, status: 'scheduled', due_date: null },
+          { id: 'p4', wedding_vendor_id: 'v1', amount: 4_000_000, status: 'paid', due_date: null },
+        ],
+      }),
+    )
+    // WO 8 jt + jadwal vendor tanpa kebutuhan aktif 2 jt + jadwal tanpa vendor 0,5 jt + rincian kebutuhan arsip 0,7 jt
+    expect(s.uncategorizedUnpaid).toBe(11_200_000)
+    // DP WO 3 jt + rincian lunas di kebutuhan arsip 0,3 jt
+    expect(s.uncategorizedPaid).toBe(3_300_000)
+    expect(s.unpaid).toBe(8_000_000 + 2_000_000 + 500_000 + 16_000_000 + 700_000 + 1_000_000)
+    expect(s.freeBudget).toBe(s.totalBudget - s.actualSpent - s.unpaid)
+    // Identitas: Sisa anggaran = Σ sisa kebutuhan − dibayar di luar kebutuhan − tagihan di luar kebutuhan.
+    expect(s.freeBudget).toBe(sumLeft(s) - s.uncategorizedPaid - s.uncategorizedUnpaid)
+  })
+
+  it('sisa anggaran negatif saat belum dibayar melebihi anggaran', () => {
+    const s = calculateFinance(
+      base({
+        categories: [{ id: 'venue', name: 'Venue', planned_amount: 10_000_000, is_archived: false, is_reserve: false }],
+        vendors: [{ id: 'v1', category_id: 'venue', status: 'dipilih', contract_amount: 25_000_000 }],
+      }),
+    )
+    expect(s.freeBudget).toBe(-15_000_000)
+    expect(s.remainingBudget).toBe(10_000_000)
+  })
+})
+
 describe('upcomingPayments', () => {
   const today = new Date(2026, 9, 13)
   it('mengurutkan dan memfilter jatuh tempo', () => {

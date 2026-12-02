@@ -19,6 +19,7 @@ import { m } from '@/components/motion'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Alert, Skeleton } from '@/components/ui/Feedback'
+import { PageHeader } from '@/components/ui/PageKit'
 import { PremiumBadge } from '@/components/premium/Premium'
 import { QrCode, qrPngBlob } from '@/components/premium/QrCode'
 import { firstName, useWorkspace } from '@/auth/WorkspaceProvider'
@@ -55,21 +56,20 @@ export function PremiumPage() {
 
   if (premium.loading) {
     return (
-      <div className="space-y-6" aria-busy="true">
-        <Skeleton className="h-12 w-48" />
+      <div className="space-y-5" aria-busy="true">
+        <Skeleton className="h-8 w-40" />
         <Skeleton className="h-72 rounded-card" />
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <header>
-        <h1 className="flex flex-wrap items-center gap-3 font-display text-[2.2rem] font-semibold leading-tight sm:text-[2.75rem]">
-          Premium {premium.isPremium && <PremiumBadge label="Aktif" className="text-sm" />}
-        </h1>
-        <p className="mt-1 max-w-2xl text-ink-muted">Sekali bayar untuk berdua. Tanpa langganan, tanpa tagihan bulanan.</p>
-      </header>
+    <div className="space-y-5 lg:space-y-8">
+      <PageHeader
+        title="Premium"
+        meta="Sekali bayar untuk berdua, tanpa langganan."
+        actions={premium.isPremium ? <PremiumBadge label="Aktif" /> : undefined}
+      />
 
       {premium.isPremium ? (
         <ActiveState />
@@ -84,7 +84,7 @@ export function PremiumPage() {
       {premium.isAdmin && (
         <Link
           to="/app/admin/pembayaran"
-          className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-dashed border-border-strong bg-surface px-5 text-sm font-semibold text-ink hover:bg-surface-muted"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
         >
           <span className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" aria-hidden /> Verifikasi pembayaran (admin)
@@ -118,7 +118,7 @@ function OfferState({ reason }: { reason: string | null }) {
   return (
     <>
       {reason && (
-        <p className="flex items-center gap-2 rounded-xl border border-gold/40 bg-gold-soft/60 px-4 py-3 text-sm font-medium text-ink">
+        <p className="flex items-center gap-2 rounded-xl bg-gold-soft/60 px-4 py-3 text-meta font-medium text-ink">
           <Crown className="size-4 shrink-0 text-gold-text" aria-hidden /> {reason}
         </p>
       )}
@@ -129,16 +129,16 @@ function OfferState({ reason }: { reason: string | null }) {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        {/* Kartu harga — paling atas di mobile */}
+        {/* Kartu harga: paling atas di mobile */}
         <Card className="overflow-hidden lg:order-2 lg:sticky lg:top-6">
-          <div className="bg-primary px-5 py-6 text-on-primary sm:px-6">
+          <div className="bg-primary p-4 text-on-primary lg:p-6">
             <p className="flex items-center gap-2 text-sm font-semibold text-gold-on-dark">
               <Crown className="size-4" aria-hidden /> Serasi Premium
             </p>
-            <p className="mt-2 font-num text-[2.6rem] font-bold leading-none tabular">{formatRupiah(price)}</p>
-            <p className="mt-2 text-sm text-on-primary/80">Sekali bayar · untuk berdua · aktif selamanya</p>
+            <p className="mt-2 font-num text-money font-semibold tabular lg:text-money-lg">{formatRupiah(price)}</p>
+            <p className="mt-2 text-meta text-on-primary/80">Sekali bayar · untuk berdua · aktif selamanya</p>
           </div>
-          <div className="space-y-4 p-5 sm:p-6">
+          <div className="space-y-4 p-4 lg:p-6">
             <ul className="space-y-2.5">
               {PREMIUM_HIGHLIGHTS.map((h) => (
                 <li key={h.title} className="flex gap-2.5 text-sm">
@@ -204,7 +204,7 @@ function ComparisonTable() {
       <table className="w-full table-fixed text-left">
         <caption className="sr-only">Perbandingan paket Gratis dan Premium</caption>
         <thead>
-          <tr className="border-b border-border bg-surface-muted/60 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <tr className="border-b border-border bg-surface-muted/60 text-xs font-semibold text-ink-muted">
             <th scope="col" className="w-[46%] px-4 py-3 sm:px-5">
               Fitur
             </th>
@@ -324,17 +324,17 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
         ))}
       </ol>
 
-      <div className="space-y-5 p-5 sm:p-6">
+      <div className="space-y-5 p-4 lg:p-6">
         <div className="text-center">
-          <p className="text-sm text-ink-muted">Total bayar</p>
+          <p className="text-meta text-ink-muted">Total bayar</p>
           <div className="mt-1 flex items-center justify-center gap-2">
-            <p className="font-num text-[2.4rem] font-bold leading-none text-ink tabular">{formatRupiah(order.amount)}</p>
+            <p className="font-num text-money font-semibold text-ink tabular lg:text-money-lg">{formatRupiah(order.amount)}</p>
             <button
               type="button"
               onClick={() => void copyAmount()}
               aria-label="Salin nominal"
               title="Salin nominal"
-              className="flex size-10 cursor-pointer items-center justify-center rounded-xl text-ink-subtle hover:bg-surface-muted hover:text-ink"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-ink-subtle hover:bg-surface-muted hover:text-ink"
             >
               {copied ? <Check className="size-4 text-success" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             </button>
@@ -350,24 +350,24 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
         <div className="mx-auto w-full max-w-[17rem] rounded-2xl border border-border bg-white p-2 shadow-card">
           <QrCode value={payload} label={`Kode QRIS untuk membayar ${formatRupiah(order.amount)}`} className="aspect-square w-full" />
         </div>
-        <p className="text-center text-sm text-ink-muted">
+        <p className="text-center text-meta text-ink-muted">
           Nominal sudah terisi otomatis. Nama merchant yang muncul: <strong className="text-ink">{MERCHANT}</strong>.
         </p>
 
-        <div className="flex gap-3 rounded-xl bg-surface-muted/70 p-3.5 text-sm text-ink-muted">
+        <div className="flex gap-3 rounded-xl bg-surface-muted/70 p-3.5 text-meta text-ink-muted">
           <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
             <p>
               <strong className="text-ink">Bayar dari HP ini?</strong> Simpan gambar QR, lalu di aplikasi pembayaran pilih <em>Scan</em> → <em>Galeri</em>.
             </p>
-            <Button variant="secondary" size="sm" className="mt-2" onClick={() => void saveQr()} icon={<Download className="size-4" aria-hidden />}>
+            <Button variant="secondary" className="mt-2" onClick={() => void saveQr()} icon={<Download className="size-4" aria-hidden />}>
               Simpan gambar QR
             </Button>
           </div>
         </div>
 
         <div className="border-t border-border pt-5">
-          <label htmlFor={nameId} className="text-sm font-semibold text-ink">
+          <label htmlFor={nameId} className="text-meta font-semibold text-ink">
             Nama di aplikasi pembayaranmu <span className="font-normal text-ink-subtle">(opsional)</span>
           </label>
           <input
@@ -377,7 +377,7 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
             maxLength={80}
             autoComplete="name"
             placeholder="Contoh: ANDI WIJAYA"
-            className="mt-1.5 h-11 w-full rounded-xl border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            className="mt-1.5 h-11 w-full rounded-xl border border-border bg-canvas px-3.5 text-base text-ink lg:text-sm placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
           <p className="mt-1 text-xs text-ink-subtle">Membantu kami mencocokkan pembayaran lebih cepat.</p>
         </div>
@@ -396,7 +396,7 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
               type="button"
               disabled={busy !== null}
               onClick={() => void run('cancel')}
-              className="min-h-10 cursor-pointer rounded-lg px-2 font-semibold text-ink-muted hover:text-ink disabled:opacity-50"
+              className="min-h-11 cursor-pointer rounded-lg px-2 font-semibold text-ink-muted hover:text-ink disabled:opacity-50"
             >
               Batalkan
             </button>
@@ -421,17 +421,17 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
     : null
 
   return (
-    <Card className="mx-auto max-w-xl p-6 text-center sm:p-8">
+    <Card className="mx-auto max-w-xl p-5 text-center lg:p-8">
       <m.span
-        className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gold-soft text-gold-text"
+        className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-text"
         animate={{ rotate: [0, 180, 180, 360] }}
         transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', times: [0, 0.4, 0.6, 1] }}
       >
-        <Hourglass className="size-7" aria-hidden />
+        <Hourglass className="size-6" aria-hidden />
       </m.span>
       <div role="status">
-        <h2 className="mt-4 font-display text-3xl font-semibold">Pembayaran sedang diverifikasi</h2>
-        <p className="mt-2 text-ink-muted">
+        <h2 className="mt-4 font-display text-title font-semibold lg:text-xl">Pembayaran sedang diverifikasi</h2>
+        <p className="mt-2 text-body text-ink-muted">
           Premium otomatis aktif di akun kalian berdua setelah dana kami terima, biasanya kurang dari 1×24 jam. Halaman ini memeriksa sendiri.
         </p>
       </div>
@@ -465,7 +465,7 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
           Cek status
         </Button>
         {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-success px-5 text-[0.95rem] font-semibold text-white hover:brightness-110">
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-success px-4 text-sm font-semibold text-white hover:brightness-110">
             <MessageCircle className="size-4" aria-hidden /> Kirim bukti via WhatsApp
           </a>
         )}
@@ -491,16 +491,12 @@ function ActiveState() {
       <m.div
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative overflow-hidden rounded-[1.75rem] bg-primary p-6 text-on-primary sm:p-8"
+        className="relative overflow-hidden rounded-card bg-primary p-5 text-on-primary lg:p-6"
       >
-        <svg aria-hidden className="absolute -right-20 -top-20 size-80 opacity-20" viewBox="0 0 200 200">
-          <circle cx="80" cy="100" r="60" fill="none" stroke="var(--color-gold)" strokeWidth="0.8" />
-          <circle cx="120" cy="100" r="60" fill="none" stroke="var(--color-partner-light)" strokeWidth="0.8" />
-        </svg>
         <div className="relative">
-          <Crown className="size-8 text-gold-on-dark" aria-hidden />
-          <h2 className="mt-4 font-display text-3xl font-semibold sm:text-4xl">Premium aktif{names ? ` untuk ${names}` : ''}</h2>
-          <p className="mt-2 text-on-primary/80">
+          <Crown className="size-6 text-gold-on-dark" aria-hidden />
+          <h2 className="mt-3 font-display text-[1.375rem] font-semibold leading-tight lg:text-[1.75rem]">Premium aktif{names ? ` untuk ${names}` : ''}</h2>
+          <p className="mt-1.5 text-meta text-on-primary/80">
             {isDemo
               ? 'Akun demo Premium: semua fitur terbuka untuk dicoba.'
               : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))} · berlaku selamanya.`}
@@ -509,7 +505,7 @@ function ActiveState() {
       </m.div>
       <Card className="divide-y divide-border">
         {links.map((l) => (
-          <Link key={l.to} to={l.to} className="flex min-h-14 items-center justify-between gap-3 px-5 text-sm font-semibold text-ink hover:bg-surface-muted/60">
+          <Link key={l.to} to={l.to} className="flex min-h-14 items-center justify-between gap-3 px-4 text-body font-medium text-ink hover:bg-surface-muted/60">
             <span className="flex items-center gap-2.5">
               <Check className="size-4 text-success" aria-hidden />
               {l.label}

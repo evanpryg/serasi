@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from 'react'
-import { ChevronDown, Link2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { MoneyField, TextField } from '@/components/ui/Field'
+import { InlineSuccess } from '@/components/ui/PageKit'
 import { cn } from '@/lib/cn'
 import { formatRupiah } from '@/lib/format'
 import type { Expense } from '@/lib/database.types'
@@ -10,8 +11,8 @@ import { normalizeLink } from './links'
 import { PhotoPicker } from './ItemPhoto'
 
 /**
- * Patch realisasi: `actual_amount` hanya dikirim bila berbeda dari harga (atau perlu dikosongkan),
- * sehingga item tetap bisa disimpan sebelum migration 000012 dijalankan.
+ * Patch nominal dibayar: `actual_amount` hanya dikirim bila berbeda dari harga (atau perlu dikosongkan),
+ * sehingga rincian tetap bisa disimpan sebelum migration 000012 dijalankan.
  */
 export function actualPatch(item: Pick<Expense, 'actual_amount'>, amount: number, actual: number | null): Pick<ExpenseInput, 'actual_amount'> {
   if (actual != null && actual !== amount) return { actual_amount: actual }
@@ -19,9 +20,9 @@ export function actualPatch(item: Pick<Expense, 'actual_amount'>, amount: number
 }
 
 type ItemFormProps = {
-  /** Item yang diubah; kosong = tambah item baru. */
+  /** Rincian yang diubah; kosong = tambah rincian baru. */
   initial?: Expense
-  /** Sisa jatah pos sebelum item ini dihitung, untuk pratinjau "sisa setelah ini". */
+  /** Sisa kebutuhan sebelum rincian ini dihitung, untuk pratinjau "sisa setelah ini". */
   remainingBefore: number
   onSubmit: (input: ExpenseInput) => Promise<void>
   /** Unggah foto dan kembalikan path-nya (lib/itemPhoto). */
@@ -31,9 +32,10 @@ type ItemFormProps = {
 }
 
 /**
- * Form item anggaran. Nama + harga cukup untuk menyimpan (Enter); foto, link toko, dan catatan
- * opsional. Mode tambah: setelah tersimpan form dikosongkan dan fokus kembali ke nama
- * agar bisa langsung menulis item berikutnya. "Selesai" menutup form.
+ * Form rincian. Nama barang + harga cukup untuk menyimpan (Enter); link toko dan catatan dilipat.
+ * Mode tambah: setelah tersimpan form dikosongkan, baris "tersimpan" muncul, fokus kembali ke nama
+ * agar bisa langsung menulis rincian berikutnya. "Selesai" menutup form.
+ * Foto ditambahkan dari detail rincian; di mode ubah foto bisa diganti atau dihapus di sini.
  */
 export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCancel, autoFocus }: ItemFormProps) {
   const isEdit = Boolean(initial)
@@ -49,7 +51,7 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
   const [showExtra, setShowExtra] = useState(Boolean(initial?.link_url || initial?.notes))
   const [errors, setErrors] = useState<{ title?: string; link?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
-  const [savedCount, setSavedCount] = useState(0)
+  const [saved, setSaved] = useState<string | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const extraId = useId()
 
@@ -82,12 +84,12 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
         ...(isPaid && initial && { ...actualPatch(initial, amount ?? 0, actual), ...(paidDate && { expense_date: paidDate }) }),
       })
       if (!isEdit) {
+        setSaved(`${cleanTitle}${amount ? ` ${formatRupiah(amount)}` : ''} tersimpan.`)
         setTitle('')
         setAmount(null)
         setLink('')
         setNotes('')
         setPhoto(null)
-        setSavedCount((n) => n + 1)
         titleRef.current?.focus()
       }
     } catch (err) {
@@ -102,37 +104,37 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
     <form
       onSubmit={handleSubmit}
       noValidate
-      aria-label={isEdit ? `Ubah ${initial?.title}` : 'Tambah item'}
-      className="animate-fade-up rounded-xl bg-surface-muted/70 p-3 sm:p-4"
+      aria-label={isEdit ? `Ubah ${initial?.title}` : 'Tambah rincian'}
+      className="animate-fade-up space-y-3 rounded-xl bg-surface-muted/70 p-3 sm:p-4"
     >
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <TextField
           ref={titleRef}
-          label="Nama barang / keperluan"
-          placeholder="Contoh: Skincare set"
+          label="Nama barang"
+          placeholder="Contoh: Souvenir pouch"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           error={errors.title}
           autoFocus={autoFocus}
           maxLength={120}
         />
-        <MoneyField label={isPaid ? 'Harga rencana' : 'Harga'} value={amount} onChange={setAmount} />
+        <MoneyField label="Harga" placeholder="Isi harga" value={amount} onChange={setAmount} />
       </div>
 
       {isPaid && (
-        <div className="mt-3 grid gap-3 rounded-xl border border-success/25 bg-success-soft/50 p-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
-          <MoneyField label="Dibayar (aktual)" hint="Nominal yang benar-benar keluar." value={actual} onChange={setActual} />
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+          <MoneyField label="Dibayar" hint="Nominal yang benar-benar keluar." value={actual} onChange={setActual} />
           <TextField label="Tanggal bayar" type="date" value={paidDate} onChange={(e) => setPaidDate(e.target.value)} />
         </div>
       )}
 
       {!isPaid && amount != null && amount > 0 && (
-        <p className={cn('mt-2 text-sm tabular', after < 0 ? 'font-semibold text-danger' : 'text-ink-muted')}>
-          {after < 0 ? `Pos ini akan lebih ${formatRupiah(-after)}` : `Sisa pos setelah ini: ${formatRupiah(after)}`}
+        <p className={cn('text-meta tabular', after < 0 ? 'font-semibold text-danger' : 'text-ink-muted')}>
+          {after < 0 ? `Kebutuhan ini akan lebih ${formatRupiah(-after)}` : `Sisa kebutuhan setelah ini: ${formatRupiah(after)}`}
         </p>
       )}
 
-      <div className="mt-3">
+      {isEdit && (
         <PhotoPicker
           current={initial?.proof_path ?? null}
           file={photo}
@@ -146,22 +148,21 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
             setPhotoRemoved(true)
           }}
         />
-      </div>
+      )}
 
-      <button
-        type="button"
-        onClick={() => setShowExtra((v) => !v)}
-        aria-expanded={showExtra}
-        aria-controls={extraId}
-        className="mt-2 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg text-sm font-semibold text-primary hover:underline"
-      >
-        <Link2 className="size-4" aria-hidden />
-        Link toko & catatan
-        <ChevronDown className={cn('size-4 transition-transform', showExtra && 'rotate-180')} aria-hidden />
-      </button>
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowExtra((v) => !v)}
+          aria-expanded={showExtra}
+          aria-controls={extraId}
+          className="-ml-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-primary hover:underline"
+        >
+          Tambah link toko atau catatan
+          <ChevronDown className={cn('size-4 transition-transform', showExtra && 'rotate-180')} aria-hidden />
+        </button>
 
-      {showExtra && (
-        <div id={extraId} className="mt-1 grid gap-3 sm:grid-cols-2">
+        <div id={extraId} hidden={!showExtra} className="mt-1 grid gap-3 sm:grid-cols-2">
           <TextField
             label="Link toko"
             optional
@@ -180,25 +181,22 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
             maxLength={2000}
           />
         </div>
-      )}
+      </div>
 
       {errors.form && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <p role="alert" className="text-meta text-danger">
           {errors.form}
         </p>
       )}
 
-      <div className="mt-3 flex items-center justify-end gap-2">
-        {!isEdit && savedCount > 0 && (
-          <p role="status" className="mr-auto text-sm text-success">
-            {savedCount} item tersimpan
-          </p>
-        )}
+      {saved && <InlineSuccess message={saved} onDone={() => setSaved(null)} />}
+
+      <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
-          {isEdit ? 'Batal' : savedCount > 0 ? 'Selesai' : 'Batal'}
+          {isEdit ? 'Batal' : 'Selesai'}
         </Button>
         <Button type="submit" loading={busy}>
-          {isEdit ? 'Simpan' : 'Simpan item'}
+          Simpan
         </Button>
       </div>
     </form>

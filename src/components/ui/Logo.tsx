@@ -15,7 +15,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ to = '/', light = false, className }: { to?: string; light?: boolean; className?: string }) {
   return (
-    <Link to={to} className={cn('inline-flex items-center gap-2.5 rounded-lg', className)} aria-label={`${APP_NAME} — beranda`}>
+    <Link to={to} className={cn('inline-flex items-center gap-2.5 rounded-lg', className)} aria-label={`${APP_NAME}, beranda`}>
       <LogoMark />
       <span className={cn('font-display text-[1.7rem] font-semibold italic leading-none tracking-tight', light ? 'text-canvas' : 'text-ink')}>{APP_NAME}</span>
     </Link>

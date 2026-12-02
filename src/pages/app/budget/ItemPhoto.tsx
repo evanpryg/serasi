@@ -40,23 +40,41 @@ export function PhotoImg({ src, alt, className }: { src: string | null; alt: str
   )
 }
 
-/** Foto layar penuh. Tutup dengan tombol, ketuk latar, atau Escape. */
-export function PhotoLightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+/**
+ * Foto layar penuh. Tutup dengan tombol, ketuk latar, atau Escape.
+ * `inline`: dirender di tempat (bukan portal ke body) agar tampil di atas <dialog> modal (Sheet) yang sedang terbuka.
+ */
+export function PhotoLightbox({ src, alt, onClose, inline }: { src: string; alt: string; onClose: () => void; inline?: boolean }) {
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // Escape hanya menutup foto, bukan lembar di belakangnya.
+      e.preventDefault()
+      e.stopPropagation()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
       document.body.style.overflow = prev
     }
   }, [onClose])
 
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={alt} className="animate-fade-up fixed inset-0 z-[60] flex items-center justify-center bg-ink/85 p-4" onClick={onClose}>
+  const view = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
+      className="animate-fade-up fixed inset-0 z-[60] flex items-center justify-center bg-ink/85 p-4"
+      onClick={(e) => {
+        e.stopPropagation()
+        onClose()
+      }}
+    >
       <img src={src} alt={alt} className="max-h-[85dvh] max-w-full rounded-2xl object-contain shadow-pop" onClick={(e) => e.stopPropagation()} />
       <button
         ref={closeRef}
@@ -67,9 +85,9 @@ export function PhotoLightbox({ src, alt, onClose }: { src: string; alt: string;
       >
         <X className="size-5" aria-hidden />
       </button>
-    </div>,
-    document.body,
+    </div>
   )
+  return inline ? view : createPortal(view, document.body)
 }
 
 /**
@@ -112,11 +130,11 @@ export function PhotoPicker({
   if (!isPremium && !file) {
     return (
       <div>
-        <span className="text-sm font-semibold text-ink">
+        <span className="text-meta font-semibold text-ink">
           Foto <span className="text-xs font-normal text-ink-subtle">(opsional)</span>
         </span>
         <div className="mt-1.5 flex items-center gap-2">
-          {has && <PhotoImg src={preview} alt="Foto item" className="size-11 shrink-0 rounded-xl" />}
+          {has && <PhotoImg src={preview} alt="Foto rincian" className="size-11 shrink-0 rounded-xl" />}
           <Link
             to={premiumHref('foto')}
             className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-dashed border-border-strong px-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-gold-soft/40"
@@ -142,7 +160,7 @@ export function PhotoPicker({
 
   return (
     <div>
-      <span className="text-sm font-semibold text-ink">
+      <span className="text-meta font-semibold text-ink">
         Foto <span className="text-xs font-normal text-ink-subtle">(opsional)</span>
       </span>
       <div className="mt-1.5 flex items-center gap-2">
@@ -154,7 +172,7 @@ export function PhotoPicker({
           )}
         >
           {has ? (
-            <PhotoImg src={preview} alt="Pratinjau foto item" className="size-8 shrink-0 rounded-lg" />
+            <PhotoImg src={preview} alt="Pratinjau foto rincian" className="size-8 shrink-0 rounded-lg" />
           ) : (
             <span className="flex size-8 shrink-0 items-center justify-center">
               <ImagePlus className="size-4.5" aria-hidden />
@@ -188,7 +206,7 @@ export function PhotoPicker({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-danger">
+        <p role="alert" className="mt-1 text-meta text-danger">
           {error}
         </p>
       )}

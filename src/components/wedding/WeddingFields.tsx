@@ -120,8 +120,8 @@ export function BudgetFields({ form }: { form: WeddingForm }) {
         name="budgetTarget"
         render={({ field, fieldState }) => (
           <MoneyField
-            label="Target anggaran"
-            hint="Batas total biaya yang ingin kamu habiskan. Bisa diubah kapan saja."
+            label="Target tabungan"
+            hint="Jumlah yang ingin kalian kumpulkan berdua. Bisa diubah kapan saja."
             value={field.value ?? null}
             onChange={(v) => field.onChange(v)}
             onBlur={field.onBlur}
@@ -134,8 +134,8 @@ export function BudgetFields({ form }: { form: WeddingForm }) {
         name="availableFunds"
         render={({ field, fieldState }) => (
           <MoneyField
-            label="Dana yang sudah tersedia"
-            hint="Total uang yang sudah terkumpul untuk pernikahan, termasuk yang nanti kamu catat sebagai pembayaran. Isi 0 jika belum ada."
+            label="Uang terkumpul"
+            hint="Total uang untuk pernikahan yang sudah ada saat ini. Isi 0 jika belum ada."
             value={field.value ?? null}
             onChange={(v) => field.onChange(v)}
             onBlur={field.onBlur}

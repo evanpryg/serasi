@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
-import { CalendarDays, CheckCircle2, Pencil, PiggyBank, Plus, RotateCcw, Sparkles, Trash2, TrendingUp } from 'lucide-react'
 import { firstName, useWedding, useWorkspace, type Member } from '@/auth/WorkspaceProvider'
 import { useSavingsData, type SavingsInput } from '@/hooks/useSavingsData'
 import { MemberAvatar } from '@/components/couple/Cover'
@@ -8,17 +7,35 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { MoneyField, TextField } from '@/components/ui/Field'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { ChipGroup, ConfirmDialog, HowTo, IconButton, PageHeader, useConfirm } from '@/components/ui/PageKit'
-import { AnimatePresence, CountUp, EASE_OUT, m } from '@/components/motion'
-import { cn } from '@/lib/cn'
-import { SIDE_TONE, resolveSide } from '@/lib/side'
-import { formatDate, formatDateShort, formatRupiah, formatRupiahShort, toDateOnly } from '@/lib/format'
+import { Sheet } from '@/components/ui/Sheet'
+import {
+  ConfirmDialog,
+  InlineSuccess,
+  ListRow,
+  PageHeader,
+  ScrollChips,
+  SectionLabel,
+  SummaryCard,
+  useConfirm,
+  type StackSegment,
+} from '@/components/ui/PageKit'
+import { resolveSide } from '@/lib/side'
+import { formatDate, formatDateShort, formatRupiah, formatRupiahShort, parseDateOnly, toDateOnly } from '@/lib/format'
 import { groupSavingsByMonth, summarizeSavings, type SavingsSummary } from '@/lib/savings'
 import type { SavingsEntry } from '@/lib/database.types'
 
+// Beranda memakai /app/tabungan#catat: id ini harus tetap sama.
 const AMOUNT_FIELD_ID = 'tabungan-jumlah'
 const QUICK_AMOUNTS = [100_000, 500_000, 1_000_000, 5_000_000]
 const NOTE_MAX = 200
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+/** "2026-11-14" → "14 Nov" (tahun ditulis hanya bila bukan tahun ini). */
+function dayMonth(value: string, withYearIfOther = true): string {
+  const d = parseDateOnly(value)
+  const base = `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`
+  return withYearIfOther && d.getFullYear() !== new Date().getFullYear() ? `${base} ${d.getFullYear()}` : base
+}
 
 export function SavingsPage() {
   const wedding = useWedding()
@@ -33,11 +50,15 @@ export function SavingsPage() {
 
   if (state.status === 'loading') {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-12 w-64" />
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
-          <Skeleton className="h-64 rounded-card" />
-          <Skeleton className="h-80 rounded-card" />
+      <div className="space-y-5 lg:space-y-8">
+        <Skeleton className="h-8 w-40" />
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-8">
+          <div className="space-y-5">
+            <Skeleton className="h-36 rounded-card" />
+            <Skeleton className="hidden h-64 rounded-card xl:block" />
+          </div>
+          <Skeleton className="h-56 rounded-card" />
+          <Skeleton className="h-64 rounded-card xl:hidden" />
         </div>
       </div>
     )
@@ -49,40 +70,33 @@ export function SavingsPage() {
 
   const entries = state.data
   const summary = summarizeSavings(entries, wedding)
-  const lastMine = entries.filter((e) => e.user_id === me.userId).sort((a, b) => b.saved_on.localeCompare(a.saved_on) || b.created_at.localeCompare(a.created_at))[0]
+  const lastMine = entries
+    .filter((e) => e.user_id === me.userId)
+    .sort((a, b) => b.saved_on.localeCompare(a.saved_on) || b.created_at.localeCompare(a.created_at))[0]
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-5 lg:space-y-8">
       <PageHeader
-        title="Tabungan bersama"
-        description="Catat setiap kali kalian menabung untuk pernikahan. Dana terkumpul di Anggaran dan Dashboard ikut bertambah otomatis."
-        actions={
-          <Button className="xl:hidden" onClick={focusAmountField} icon={<Plus className="size-4" aria-hidden />}>
-            Catat tabungan
-          </Button>
-        }
-      />
-
-      <HowTo
-        id="savings"
-        steps={[
-          <>Isi <strong className="text-ink">jumlah</strong> yang baru kamu tabung. Tanggal otomatis hari ini, bisa diganti.</>,
-          <>Tekan <strong className="text-ink">Simpan</strong>. Pasanganmu mencatat tabungannya sendiri dari akunnya.</>,
-          <>Pantau <strong className="text-ink">progres menuju target</strong> dan siapa menabung berapa di riwayat.</>,
+        title="Tabungan"
+        description="Setiap setoran menambah uang terkumpul di Anggaran dan Beranda."
+        help={[
+          'Isi berapa yang ditabung, atau ketuk salah satu nominal cepat, lalu Simpan.',
+          'Tanggal otomatis hari ini. Ketuk Ubah tanggal/catatan untuk menggantinya.',
+          'Pasanganmu mencatat tabungannya sendiri dari akunnya.',
+          'Ketuk setoranmu di Riwayat untuk mengubah atau menghapusnya.',
         ]}
       />
 
-      {/* Satu form saja. Urutan DOM (ringkasan → form → riwayat) = urutan di ponsel;
-          layar lebar memindahkan form ke kolom kanan yang menempel saat digulir. */}
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+      {/* Urutan DOM (ringkasan → form → riwayat) = urutan di HP; layar lebar memindahkan form ke kolom kanan yang menempel. */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-8">
         <div className="min-w-0 xl:col-start-1 xl:row-start-1">
-          <SummaryCard summary={summary} members={members} weddingDate={wedding.wedding_date} />
+          <SavingsSummaryCard summary={summary} members={members} weddingDate={wedding.wedding_date} />
         </div>
-        <div className="xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:self-start">
+        <div className="min-w-0 xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:self-start">
           <QuickAddCard me={me} lastMine={lastMine} onAdd={addEntry} />
         </div>
         <div className="min-w-0 xl:col-start-1 xl:row-start-2">
-          <History entries={entries} members={members} me={me} onUpdate={updateEntry} onDelete={deleteEntry} />
+          <History entries={entries} members={members} me={me} summary={summary} onUpdate={updateEntry} onDelete={deleteEntry} />
         </div>
       </div>
     </div>
@@ -96,168 +110,83 @@ function focusAmountField() {
   field.focus({ preventScroll: true })
 }
 
+function memberLabel(member: Member) {
+  return member.isMe ? 'Punyaku' : firstName(member.name)
+}
+
 // ---------------------------------------------------------------------------
-// Ringkasan
+// Ringkasan: satu angka (uang terkumpul) + bar per sumber.
 // ---------------------------------------------------------------------------
-function SummaryCard({ summary, members, weddingDate }: { summary: SavingsSummary; members: Member[]; weddingDate: string | null }) {
-  // members sudah berurutan CPP lalu CPW; warna batang mengikuti peran masing-masing.
-  const [owner, partner] = members as [Member | undefined, Member | undefined]
-  const ownerTotal = owner ? (summary.byMember[owner.userId]?.total ?? 0) : 0
-  const partnerTotal = partner ? (summary.byMember[partner.userId]?.total ?? 0) : 0
-  const scale = Math.max(summary.target, summary.collected, 1)
+function SavingsSummaryCard({ summary, members, weddingDate }: { summary: SavingsSummary; members: Member[]; weddingDate: string | null }) {
+  // members sudah berurutan CPP lalu CPW (sortCouple); warna segmen mengikuti peran masing-masing.
+  const segments: StackSegment[] = [
+    { value: summary.initialFunds, tone: 'gold' as const, label: 'Dana awal' },
+    ...members.map((mb) => ({ value: summary.byMember[mb.userId]?.total ?? 0, tone: resolveSide(mb), label: memberLabel(mb) })),
+  ].filter((s) => s.value > 0)
 
-  // Lapisan bertumpuk memakai scaleX (bukan width): kumulatif, yang terpanjang di bawah.
-  const layers = [
-    { key: 'partner', value: summary.initialFunds + ownerTotal + partnerTotal, className: partner ? SIDE_TONE[resolveSide(partner)].bg : 'bg-partner' },
-    { key: 'owner', value: summary.initialFunds + ownerTotal, className: owner ? SIDE_TONE[resolveSide(owner)].bg : 'bg-primary' },
-    { key: 'initial', value: summary.initialFunds, className: 'bg-gold' },
-  ]
+  const sub =
+    summary.target <= 0 ? (
+      <Link to="/app/settings" className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">
+        Atur target tabungan
+      </Link>
+    ) : summary.reached ? (
+      <>Target tabungan {formatRupiahShort(summary.target)} tercapai.</>
+    ) : (
+      <>
+        {Math.round(summary.progress * 100)}% dari target tabungan {formatRupiahShort(summary.target)}
+      </>
+    )
+
+  const note =
+    summary.target > 0 && !summary.reached ? (
+      summary.monthlyNeeded != null && weddingDate ? (
+        <>
+          Sisihkan ± <strong className="font-semibold tabular">{formatRupiahShort(summary.monthlyNeeded)}/bulan</strong> berdua sampai {dayMonth(weddingDate)}.
+        </>
+      ) : (
+        <>
+          Kurang <strong className="font-semibold tabular">{formatRupiahShort(summary.remaining)}</strong> lagi menuju target tabungan.
+        </>
+      )
+    ) : undefined
 
   return (
-    <Card className="p-5 sm:p-6">
-      <div className="flex flex-col gap-1">
-        <div>
-          <p className="text-sm text-ink-muted">Dana terkumpul untuk pernikahan</p>
-          <CountUp value={summary.collected} format={formatRupiah} className="block whitespace-nowrap font-num text-4xl font-bold text-ink tabular sm:text-5xl" />
-        </div>
-        {summary.target > 0 ? (
-          <p className="text-sm text-ink-muted">
-            dari target <strong className="text-ink tabular">{formatRupiah(summary.target)}</strong>
-            <span className="ml-1.5 font-semibold text-primary tabular">({Math.round(summary.progress * 100)}%)</span>
-          </p>
-        ) : (
-          <Link to="/app/settings" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
-            Atur target anggaran
-          </Link>
-        )}
-      </div>
-
-      <div
-        role="img"
-        aria-label={`Dana awal ${formatRupiah(summary.initialFunds)}, tabungan ${owner?.name ?? ''} ${formatRupiah(ownerTotal)}, tabungan ${partner?.name ?? 'pasangan'} ${formatRupiah(partnerTotal)}, target ${formatRupiah(summary.target)}`}
-        className="relative mt-5 h-3.5 overflow-hidden rounded-full bg-surface-muted"
-      >
-        {layers.map((l) => (
-          <m.div
-            key={l.key}
-            className={cn('absolute inset-y-0 left-0 w-full origin-left rounded-full', l.className)}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: Math.min(1, l.value / scale) }}
-            transition={{ duration: 0.9, ease: EASE_OUT }}
-          />
-        ))}
-      </div>
-
-      <ul className="mt-4 divide-y divide-border">
-        <LegendItem dot="bg-gold" label="Dana awal" value={summary.initialFunds} hint="Sebelum mulai mencatat" />
-        {owner && <MemberLegend member={owner} stats={summary.byMember[owner.userId]} />}
-        {partner ? (
-          <MemberLegend member={partner} stats={summary.byMember[partner.userId]} />
-        ) : (
-          <li className="py-3 text-sm text-ink-muted">
-            Pasangan belum bergabung.{' '}
-            <Link to="/app/kita" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Undang sekarang
-            </Link>
-          </li>
-        )}
-      </ul>
-
-      <div className="mt-5 border-t border-border pt-4">
-        {summary.reached ? (
-          <p className="flex items-start gap-2 text-sm font-medium text-success">
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Target tercapai! Tabungan berikutnya menambah dana cadangan kalian.
-          </p>
-        ) : summary.monthlyNeeded != null && summary.monthsLeft != null ? (
-          <p className="flex items-start gap-2 text-sm text-ink-muted">
-            <TrendingUp className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
-            <span>
-              Kurang <strong className="text-ink tabular">{formatRupiah(summary.remaining)}</strong>. Sisihkan sekitar{' '}
-              <strong className="text-ink tabular">{formatRupiahShort(summary.monthlyNeeded)}/bulan</strong> berdua
-              {partner ? <> (±{formatRupiahShort(Math.ceil(summary.monthlyNeeded / 2))} per orang)</> : null} selama{' '}
-              {summary.monthsLeft} bulan sampai {formatDate(weddingDate)}.
-            </span>
-          </p>
-        ) : summary.target > 0 ? (
-          <p className="flex items-start gap-2 text-sm text-ink-muted">
-            <TrendingUp className="mt-0.5 size-4 shrink-0 text-gold-text" aria-hidden />
-            <span>
-              Kurang <strong className="text-ink tabular">{formatRupiah(summary.remaining)}</strong> lagi menuju target.
-            </span>
-          </p>
-        ) : null}
-        {summary.thisMonth > 0 && (
-          <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
-            <Sparkles className="size-4 shrink-0 text-gold-text" aria-hidden />
-            <span>
-              Bulan ini kalian sudah menabung <strong className="text-ink tabular">{formatRupiah(summary.thisMonth)}</strong>.
-            </span>
-          </p>
-        )}
-      </div>
-    </Card>
-  )
-}
-
-function LegendItem({ dot, label, value, hint }: { dot: string; label: string; value: number; hint: string }) {
-  return (
-    <li className="flex items-center gap-3 py-3">
-      <span className="flex size-8 shrink-0 items-center justify-center" aria-hidden>
-        <span className={cn('size-3 rounded-full', dot)} />
-      </span>
-      <LegendText label={label} hint={hint} value={value} />
-    </li>
-  )
-}
-
-function MemberLegend({ member, stats }: { member: Member; stats?: { total: number; count: number; lastDate: string | null } }) {
-  return (
-    <li className="flex items-center gap-3 py-3">
-      <MemberAvatar member={member} size="sm" />
-      <LegendText
-        label={member.isMe ? 'Tabunganmu' : `Tabungan ${firstName(member.name)}`}
-        hint={stats ? `${stats.count}× setor · terakhir ${formatDateShort(stats.lastDate)}` : 'Belum ada setoran'}
-        value={stats?.total ?? 0}
-      />
-    </li>
-  )
-}
-
-function LegendText({ label, hint, value }: { label: string; hint: string; value: number }) {
-  return (
-    <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-ink">{label}</p>
-        <p className="text-xs text-ink-subtle">{hint}</p>
-      </div>
-      <p className="shrink-0 font-semibold text-ink tabular">{formatRupiah(value)}</p>
-    </div>
+    <SummaryCard
+      label="Uang terkumpul"
+      value={<span className="tabular">{formatRupiah(summary.collected)}</span>}
+      sub={sub}
+      bar={
+        segments.length > 0
+          ? { segments, total: Math.max(summary.target, summary.collected, 1), label: 'Uang terkumpul menuju target tabungan' }
+          : undefined
+      }
+      note={note}
+    />
   )
 }
 
 // ---------------------------------------------------------------------------
-// Form cepat: jumlah → Simpan. Tanggal default hari ini, catatan opsional.
+// Catat cepat: nominal → Simpan. Tanggal default hari ini, catatan opsional.
 // ---------------------------------------------------------------------------
+const chipPill =
+  'flex h-8 items-center gap-1 whitespace-nowrap rounded-full bg-surface-muted px-3.5 text-meta font-semibold text-ink-muted tabular transition-colors ' +
+  'group-hover:text-ink group-active:scale-[0.97] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary'
+
 function QuickAddCard({ me, lastMine, onAdd }: { me: Member; lastMine?: SavingsEntry; onAdd: (input: SavingsInput) => Promise<SavingsEntry> }) {
   const today = toDateOnly(new Date())
   const [amount, setAmount] = useState<number | null>(null)
   const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
+  const [moreOpen, setMoreOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<{ amount: number; key: number } | null>(null)
-  const headingId = useId()
-
-  useEffect(() => {
-    if (!saved) return
-    const t = window.setTimeout(() => setSaved(null), 4000)
-    return () => window.clearTimeout(t)
-  }, [saved])
+  const formLabelId = useId()
+  const moreId = useId()
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!amount || amount <= 0) return setError('Isi jumlah yang ditabung.')
+    if (!amount || amount <= 0) return setError('Isi berapa yang ditabung.')
     if (!date) return setError('Pilih tanggal menabung.')
     setError(null)
     setSaving(true)
@@ -273,104 +202,99 @@ function QuickAddCard({ me, lastMine, onAdd }: { me: Member; lastMine?: SavingsE
     }
   }
 
+  const dateText = date === today ? 'Hari ini' : formatDateShort(date)
+
   return (
     <Card className="overflow-hidden">
-      <form onSubmit={(e) => void submit(e)} aria-labelledby={headingId} noValidate className="space-y-4 p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-gold-soft text-gold-text">
-            <PiggyBank className="size-5" aria-hidden />
+      <form onSubmit={(e) => void submit(e)} aria-labelledby={formLabelId} noValidate className="space-y-3 p-4 lg:p-6">
+        <h2 id={formLabelId} className="sr-only">
+          Catat tabungan
+        </h2>
+        <MoneyField
+          id={AMOUNT_FIELD_ID}
+          label="Berapa yang ditabung?"
+          value={amount}
+          onChange={(v) => {
+            setAmount(v)
+            setError(null)
+          }}
+          error={error && !amount ? error : undefined}
+        />
+
+        {/* Satu baris nominal cepat, bisa digeser; tidak membungkus. */}
+        <div
+          role="group"
+          aria-label="Nominal cepat"
+          className="-mx-4 -mt-1 flex items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-6 lg:px-6 [&::-webkit-scrollbar]:hidden"
+        >
+          {QUICK_AMOUNTS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              aria-label={`Tambah ${formatRupiahShort(q)}`}
+              onClick={() => {
+                setAmount((a) => (a ?? 0) + q)
+                setError(null)
+              }}
+              className="group flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
+            >
+              <span className={chipPill}>+{formatRupiahShort(q).replace('Rp ', '')}</span>
+            </button>
+          ))}
+          {lastMine && (
+            <button
+              type="button"
+              onClick={() => {
+                setAmount(lastMine.amount)
+                setNote(lastMine.note ?? '')
+                setError(null)
+              }}
+              className="group flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
+            >
+              <span className={chipPill}>Ulangi {formatRupiahShort(lastMine.amount)}</span>
+            </button>
+          )}
+          <span className="w-1 shrink-0" aria-hidden />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 text-meta text-ink-muted">
+          <span className="min-w-0">
+            {dateText}, atas nama {firstName(me.name)}
           </span>
-          <div className="min-w-0">
-            <h2 id={headingId} className="font-semibold text-ink">
-              Catat tabungan
-            </h2>
-            <p className="flex items-center gap-1.5 text-sm text-ink-muted">
-              atas nama <MemberAvatar member={me} size="sm" className="size-5 text-[0.6rem] ring-1" /> {firstName(me.name)}
-            </p>
-          </div>
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-controls={moreId}
+            onClick={() => setMoreOpen((o) => !o)}
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center font-semibold text-primary underline-offset-2 hover:underline"
+          >
+            {moreOpen ? 'Tutup' : 'Ubah tanggal/catatan'}
+          </button>
         </div>
 
-        <div>
-          <MoneyField
-            id={AMOUNT_FIELD_ID}
-            label="Jumlah ditabung"
-            value={amount}
-            onChange={(v) => {
-              setAmount(v)
-              setError(null)
-            }}
-            error={error && !amount ? error : undefined}
-          />
-          <div className="mt-2 flex flex-wrap gap-2" aria-label="Tambah cepat">
-            {QUICK_AMOUNTS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => { setAmount((a) => (a ?? 0) + q); setError(null) }}
-                className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-border bg-surface px-3.5 text-sm font-semibold text-ink-muted transition-colors hover:border-primary hover:text-primary active:scale-[0.97]"
-              >
-                +{formatRupiahShort(q).replace('Rp ', '')}
-              </button>
-            ))}
-            {lastMine && (
-              <button
-                type="button"
-                onClick={() => { setAmount(lastMine.amount); setNote(lastMine.note ?? ''); setError(null) }}
-                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-gold/50 bg-gold-soft/60 px-3.5 text-sm font-semibold text-gold-text transition-colors hover:bg-gold-soft active:scale-[0.97]"
-              >
-                <RotateCcw className="size-3.5" aria-hidden />
-                Sama seperti terakhir ({formatRupiahShort(lastMine.amount)})
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          <TextField
-            label="Tanggal menabung"
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => setDate(e.target.value)}
-            hint={date === today ? 'Hari ini' : formatDate(date)}
-          />
+        <div id={moreId} hidden={!moreOpen} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+          <TextField label="Tanggal menabung" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
           <TextField
             label="Catatan"
             optional
             value={note}
             maxLength={NOTE_MAX}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Contoh: Gaji Oktober"
+            placeholder="Contoh: Gaji Desember"
           />
         </div>
 
         {error && amount ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-meta text-danger">
             {error}
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" loading={saving} className="w-full" icon={<Plus className="size-4" aria-hidden />}>
+        <Button type="submit" size="lg" loading={saving} className="w-full">
           {amount ? `Simpan ${formatRupiah(amount)}` : 'Simpan tabungan'}
         </Button>
 
-        <div aria-live="polite" className="min-h-0">
-          <AnimatePresence>
-            {saved && (
-              <m.p
-                key={saved.key}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                transition={{ duration: 0.3, ease: EASE_OUT }}
-                className="flex items-center gap-2 rounded-xl bg-success-soft px-3.5 py-2.5 text-sm font-medium text-success"
-              >
-                <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-                {formatRupiah(saved.amount)} tersimpan. Terus semangat!
-              </m.p>
-            )}
-          </AnimatePresence>
-        </div>
+        {saved && <InlineSuccess key={saved.key} message={`${formatRupiah(saved.amount)} tersimpan.`} onDone={() => setSaved(null)} />}
       </form>
     </Card>
   )
@@ -383,12 +307,14 @@ function History({
   entries,
   members,
   me,
+  summary,
   onUpdate,
   onDelete,
 }: {
   entries: SavingsEntry[]
   members: Member[]
   me: Member
+  summary: SavingsSummary
   onUpdate: (id: string, input: SavingsInput) => Promise<void>
   onDelete: (id: string) => Promise<void>
 }) {
@@ -399,113 +325,101 @@ function History({
   const filtered = useMemo(() => (who === 'all' ? entries : entries.filter((e) => e.user_id === who)), [entries, who])
   const months = useMemo(() => groupSavingsByMonth(filtered), [filtered])
   const memberOf = (userId: string) => members.find((mb) => mb.userId === userId)
+  const editing = editingId ? entries.find((e) => e.id === editingId) : undefined
 
   if (entries.length === 0) {
     return (
-      <EmptyState
-        icon={<PiggyBank className="size-7" aria-hidden />}
-        title="Belum ada catatan tabungan"
-        description="Mulai dari setoran pertamamu hari ini, sekecil apa pun. Pasanganmu bisa ikut mencatat dari akunnya."
-      />
+      <section aria-labelledby="riwayat-tabungan">
+        <SectionLabel id="riwayat-tabungan">Riwayat</SectionLabel>
+        <EmptyState title="Belum ada setoran" description="Setoran pertamamu akan muncul di sini. Pasanganmu bisa ikut mencatat dari akunnya." />
+      </section>
     )
   }
 
   const options = [
-    { value: 'all', label: 'Semua', count: entries.length },
+    { value: 'all', label: 'Semua' },
     ...members.map((mb) => ({
       value: mb.userId,
-      label: mb.isMe ? 'Punyaku' : firstName(mb.name),
-      count: entries.filter((e) => e.user_id === mb.userId).length,
+      label: `${memberLabel(mb)} ${formatRupiahShort(summary.byMember[mb.userId]?.total ?? 0)}`,
     })),
   ]
 
   return (
-    <section aria-labelledby="riwayat-tabungan" className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 id="riwayat-tabungan" className="font-display text-2xl font-semibold text-ink">
-          Riwayat tabungan
-        </h2>
-        {members.length > 1 && <ChipGroup label="Tampilkan tabungan milik" options={options} value={who} onChange={setWho} />}
-      </div>
+    <section aria-labelledby="riwayat-tabungan">
+      <SectionLabel id="riwayat-tabungan">Riwayat</SectionLabel>
+      {members.length > 1 && <ScrollChips label="Tampilkan tabungan milik" options={options} value={who} onChange={setWho} className="mb-2" />}
 
-      {months.map((month) => (
-        <Card key={month.key} className="overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-muted/50 px-5 py-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <CalendarDays className="size-4 text-ink-subtle" aria-hidden />
-              {month.label}
-            </h3>
-            <p className="text-sm font-semibold text-primary tabular">+{formatRupiah(month.total)}</p>
-          </div>
-          <ul className="divide-y divide-border">
-            <AnimatePresence initial={false}>
-              {month.entries.map((entry) => {
-                const owner = memberOf(entry.user_id)
-                const mine = entry.user_id === me.userId
-                return (
-                  <m.li
-                    key={entry.id}
-                    layout="position"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                    transition={{ duration: 0.3, ease: EASE_OUT }}
-                    className="px-5 py-3.5"
-                  >
-                    {editingId === entry.id ? (
-                      <EditRow
-                        entry={entry}
-                        onCancel={() => setEditingId(null)}
-                        onSave={async (input) => {
-                          await onUpdate(entry.id, input)
-                          setEditingId(null)
-                        }}
+      {months.length === 0 ? (
+        <p className="rounded-card border border-dashed border-border-strong px-5 py-8 text-center text-meta text-ink-muted">Belum ada setoran untuk pilihan ini.</p>
+      ) : (
+        <Card className="overflow-hidden">
+          {months.map((month) => (
+            <section key={month.key} aria-label={month.label} className="border-b border-border last:border-b-0">
+              <h3 className="flex h-9 items-center justify-between gap-3 border-b border-border bg-surface-muted/60 px-4 text-meta">
+                <span className="font-semibold text-ink">{month.label}</span>
+                <span className="font-semibold text-ink-muted tabular">+{formatRupiahShort(month.total)}</span>
+              </h3>
+              <ul className="divide-y divide-border">
+                {month.entries.map((entry) => {
+                  const owner = memberOf(entry.user_id)
+                  const mine = entry.user_id === me.userId
+                  const ownerName = owner ? (owner.isMe ? 'Kamu' : firstName(owner.name)) : 'Mantan anggota'
+                  const when = dayMonth(entry.saved_on, false)
+                  return (
+                    <li key={entry.id}>
+                      <ListRow
+                        leading={
+                          owner ? (
+                            <MemberAvatar member={owner} size="sm" className="size-7! ring-0!" />
+                          ) : (
+                            <span className="size-7 shrink-0 rounded-full bg-surface-muted" aria-hidden />
+                          )
+                        }
+                        title={<span className="font-semibold tabular">{formatRupiah(entry.amount)}</span>}
+                        meta={
+                          <>
+                            <span className="sr-only">{ownerName}, </span>
+                            {entry.note ? `${when} · ${entry.note}` : when}
+                          </>
+                        }
+                        onClick={mine ? () => setEditingId(entry.id) : undefined}
+                        aria-label={mine ? `Ubah setoran ${formatRupiah(entry.amount)}, ${formatDate(entry.saved_on)}` : undefined}
                       />
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        {owner ? <MemberAvatar member={owner} size="sm" /> : <span className="size-8 shrink-0 rounded-full bg-surface-muted" aria-hidden />}
-                        <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-ink tabular">{formatRupiah(entry.amount)}</p>
-                          <p className="truncate text-sm text-ink-muted">{entry.note || 'Tanpa catatan'}</p>
-                          <p className="text-xs text-ink-subtle">
-                            {owner ? (owner.isMe ? 'Kamu' : firstName(owner.name)) : 'Mantan anggota'} · {formatDateShort(entry.saved_on)}
-                          </p>
-                        </div>
-                        {mine && (
-                          <div className="flex shrink-0 items-center">
-                            <IconButton label={`Ubah tabungan ${formatRupiah(entry.amount)}`} onClick={() => setEditingId(entry.id)}>
-                              <Pencil className="size-4" aria-hidden />
-                            </IconButton>
-                            <IconButton label={`Hapus tabungan ${formatRupiah(entry.amount)}`} tone="danger" onClick={() => confirm.ask(entry)}>
-                              <Trash2 className="size-4" aria-hidden />
-                            </IconButton>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </m.li>
-                )
-              })}
-            </AnimatePresence>
-          </ul>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
         </Card>
-      ))}
+      )}
 
-      {months.length === 0 && <p className="rounded-card border border-dashed border-border-strong p-6 text-center text-sm text-ink-muted">Belum ada setoran untuk pilihan ini.</p>}
+      <EditSheet
+        entry={editing}
+        onClose={() => setEditingId(null)}
+        onSave={async (input) => {
+          if (!editing) return
+          await onUpdate(editing.id, input)
+          setEditingId(null)
+        }}
+        onDelete={() => editing && confirm.ask(editing)}
+      />
 
       <ConfirmDialog
         open={confirm.target != null}
-        title="Hapus catatan tabungan?"
+        title="Hapus setoran ini?"
         message={
           confirm.target && (
             <>
               Setoran <strong className="text-ink">{formatRupiah(confirm.target.amount)}</strong> tanggal {formatDate(confirm.target.saved_on)} akan dihapus,
-              dan dana terkumpul ikut berkurang.
+              dan uang terkumpul ikut berkurang.
             </>
           )
         }
         onConfirm={async () => {
-          if (confirm.target) await onDelete(confirm.target.id)
+          if (!confirm.target) return
+          await onDelete(confirm.target.id)
+          setEditingId(null)
         }}
         onClose={confirm.close}
       />
@@ -513,18 +427,69 @@ function History({
   )
 }
 
-function EditRow({ entry, onCancel, onSave }: { entry: SavingsEntry; onCancel: () => void; onSave: (input: SavingsInput) => Promise<void> }) {
+function EditSheet({
+  entry,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  entry?: SavingsEntry
+  onClose: () => void
+  onSave: (input: SavingsInput) => Promise<void>
+  onDelete: () => void
+}) {
+  const formId = useId()
+  const [saving, setSaving] = useState(false)
+  return (
+    <Sheet
+      open={entry != null}
+      onClose={onClose}
+      title="Ubah setoran"
+      description={entry ? formatDate(entry.saved_on) : undefined}
+      footer={
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={onDelete} disabled={saving} className="mr-auto px-3! text-danger! hover:bg-danger-soft">
+            Hapus
+          </Button>
+          <Button type="submit" form={formId} loading={saving}>
+            Simpan
+          </Button>
+        </div>
+      }
+    >
+      {entry && <EditForm key={entry.id} formId={formId} entry={entry} saving={saving} setSaving={setSaving} onSave={onSave} />}
+    </Sheet>
+  )
+}
+
+function EditForm({
+  formId,
+  entry,
+  saving,
+  setSaving,
+  onSave,
+}: {
+  formId: string
+  entry: SavingsEntry
+  saving: boolean
+  setSaving: (v: boolean) => void
+  onSave: (input: SavingsInput) => Promise<void>
+}) {
   const today = toDateOnly(new Date())
   const [amount, setAmount] = useState<number | null>(entry.amount)
   const [date, setDate] = useState(entry.saved_on)
   const [note, setNote] = useState(entry.note ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+
+  // Lembar ditutup (berhasil) atau entri berganti: tombol Simpan kembali normal.
+  useEffect(() => () => setSaving(false), [setSaving])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (saving) return
     if (!amount || amount <= 0) return setError('Jumlah harus lebih dari 0.')
     if (!date) return setError('Pilih tanggal.')
+    setError(null)
     setSaving(true)
     try {
       await onSave({ amount, saved_on: date, note: note.trim() || null })
@@ -535,25 +500,15 @@ function EditRow({ entry, onCancel, onSave }: { entry: SavingsEntry; onCancel: (
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-3" onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <MoneyField label="Jumlah" value={amount} onChange={setAmount} autoFocus />
-        <TextField label="Tanggal" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-        <TextField label="Catatan" optional value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
-      </div>
+    <form id={formId} onSubmit={(e) => void submit(e)} noValidate aria-busy={saving || undefined} className="space-y-4">
+      <MoneyField label="Jumlah" value={amount} onChange={setAmount} />
+      <TextField label="Tanggal" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+      <TextField label="Catatan" optional value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-meta text-danger">
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onCancel} disabled={saving}>
-          Batal
-        </Button>
-        <Button type="submit" loading={saving}>
-          Simpan
-        </Button>
-      </div>
     </form>
   )
 }

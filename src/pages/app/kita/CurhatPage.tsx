@@ -147,16 +147,17 @@ export function CurhatPage() {
         >
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
-        <SeraAvatar className="size-12" />
+        <SeraAvatar className="size-10" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[1.9rem] font-semibold leading-tight sm:text-4xl">Teman curhat</h1>
-          <p className="truncate text-sm text-ink-muted">Sera · siap dengerin, tanpa menghakimi</p>
+          <h1 className="font-display text-page font-semibold text-ink lg:text-page-lg">Teman curhat</h1>
+          <p className="truncate text-meta text-ink-muted">Sera · siap dengerin, tanpa menghakimi</p>
         </div>
         {chat.status === 'ready' && (
           <button
             type="button"
             onClick={() => setBlurred((b) => !b)}
             aria-pressed={blurred}
+            aria-label={blurred ? 'Tampilkan obrolan' : 'Samarkan obrolan'}
             title={blurred ? 'Tampilkan obrolan' : 'Samarkan obrolan (kalau ada yang ikut lihat layar)'}
             className={cn(
               'flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors',
@@ -170,7 +171,7 @@ export function CurhatPage() {
       </header>
 
       {/* Jaminan privasi */}
-      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-success/20 bg-success-soft px-3.5 py-3 text-sm">
+      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-success/20 bg-success-soft px-3.5 py-3 text-meta">
         <Lock className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <p className="text-ink">
           <span className="font-semibold">Privat, cuma kamu yang bisa baca.</span>{' '}
@@ -182,7 +183,7 @@ export function CurhatPage() {
       </div>
 
       {/* Isi obrolan */}
-      <section aria-label="Obrolan dengan Sera" className="mt-6 flex-1">
+      <section aria-label="Obrolan dengan Sera" className="mt-5 flex-1">
         {chat.status === 'loading' && (
           <div className="space-y-4" aria-busy="true">
             <Skeleton className="h-16 w-2/3 rounded-2xl" />
@@ -200,10 +201,10 @@ export function CurhatPage() {
         )}
 
         {chat.status === 'demo' && (
-          <div className="rounded-card border border-border bg-surface p-6 text-center shadow-card">
-            <SeraAvatar className="mx-auto size-14" />
-            <h2 className="mt-4 font-display text-2xl font-semibold">Teman curhat butuh akun asli</h2>
-            <p className="mx-auto mt-2 max-w-md text-ink-muted">
+          <div className="rounded-card border border-border bg-surface p-5 text-center shadow-card lg:p-6">
+            <SeraAvatar className="mx-auto size-12" />
+            <h2 className="mt-3 font-display text-title font-semibold lg:text-xl">Teman curhat butuh akun asli</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-meta text-ink-muted">
               Supaya riwayat ceritamu tersimpan privat dan hanya bisa kamu baca, fitur ini hanya tersedia untuk akun terdaftar.
             </p>
             <ButtonLink to="/register" className="mt-5">
@@ -220,7 +221,7 @@ export function CurhatPage() {
                   type="button"
                   onClick={() => void loadOlder()}
                   disabled={chat.loadingOlder}
-                  className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-sm font-semibold text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
                 >
                   <ChevronUp className="size-4" aria-hidden />
                   {chat.loadingOlder ? 'Memuat…' : 'Lihat obrolan sebelumnya'}
@@ -255,7 +256,7 @@ export function CurhatPage() {
                 className="mb-2 flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-sm text-ink shadow-card"
               >
                 <p className="flex-1">{chat.error}</p>
-                <button type="button" onClick={() => chat.setError(null)} aria-label="Tutup pesan galat" className="-m-1 flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:text-ink">
+                <button type="button" onClick={() => chat.setError(null)} aria-label="Tutup pesan galat" className="-m-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-muted hover:text-ink">
                   <X className="size-4" aria-hidden />
                 </button>
               </m.div>
@@ -314,7 +315,7 @@ function EmptyChat({ name, suggestions, onPick, disabled }: { name: string; sugg
           Hai {name}! Aku Sera. Lagi ada yang ganjel soal hubungan atau persiapan nikah? Cerita aja di sini, santai. Obrolan kita cuma kamu yang bisa baca.
         </div>
       </div>
-      <p className="mt-6 text-sm font-semibold text-ink-muted">Bingung mulai dari mana?</p>
+      <p className="mt-5 text-meta font-semibold text-ink-muted">Bingung mulai dari mana?</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {suggestions.map((s) => (
           <button
@@ -328,7 +329,7 @@ function EmptyChat({ name, suggestions, onPick, disabled }: { name: string; sugg
           </button>
         ))}
       </div>
-      <div className="mt-6 grid gap-2 text-sm text-ink-muted sm:grid-cols-2">
+      <div className="mt-5 grid gap-2 text-meta text-ink-muted sm:grid-cols-2">
         <p className="flex items-center gap-2">
           <Brain className="size-4 shrink-0 text-primary" aria-hidden />
           Hasil tes kepribadian kalian ikut jadi bahan pertimbangan.
@@ -386,7 +387,7 @@ function MessageRow({ msg, prev }: { msg: ChatMessage; prev?: ChatMessage }) {
             <TypingDots />
           )}
           {!msg.streaming && (
-            <p className={cn('mt-1 text-right text-[0.7rem] tabular-nums', mine ? 'text-on-primary/70' : 'text-ink-subtle')}>{timeLabel(msg.created_at)}</p>
+            <p className={cn('mt-1 text-right text-xs tabular-nums', mine ? 'text-on-primary/70' : 'text-ink-subtle')}>{timeLabel(msg.created_at)}</p>
           )}
         </div>
       </m.div>

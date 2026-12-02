@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, Minus, Plus, Trash2, X } from 'lucide-react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Check, Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/Field'
+import { Sheet } from '@/components/ui/Sheet'
+import { Disclosure, InlineSuccess, Segmented } from '@/components/ui/PageKit'
 import { cn } from '@/lib/cn'
 import type { Guest, MemberSide } from '@/lib/database.types'
 import { GUEST_CATEGORIES, GUEST_SIDE_LABEL } from '@/lib/guests'
@@ -11,29 +12,40 @@ import type { GuestDraft } from '@/hooks/usePlanningData'
 
 type Rsvp = Guest['rsvp_status']
 
-export const RSVP_META: Record<Rsvp, { label: string; short: string; active: string; badge: string }> = {
-  menunggu: { label: 'Belum jawab', short: 'Belum', active: 'bg-gold-soft text-gold-text border-gold', badge: 'bg-gold-soft text-gold-text' },
-  hadir: { label: 'Hadir', short: 'Hadir', active: 'bg-success text-white border-success', badge: 'bg-success-soft text-success' },
-  tidak_hadir: { label: 'Tidak hadir', short: 'Tidak', active: 'bg-danger-soft text-danger border-danger/40', badge: 'bg-danger-soft text-danger' },
+/** Kata baku jawaban tamu (glosarium): Belum jawab / Hadir / Tidak datang. `text` = warna teks status di baris. */
+export const RSVP_META: Record<Rsvp, { label: string; short: string; text: string }> = {
+  menunggu: { label: 'Belum jawab', short: 'Belum', text: 'text-ink-subtle' },
+  hadir: { label: 'Hadir', short: 'Hadir', text: 'text-success' },
+  tidak_hadir: { label: 'Tidak datang', short: 'Tidak', text: 'text-ink-muted' },
 }
-const RSVP_ORDER: Rsvp[] = ['menunggu', 'hadir', 'tidak_hadir']
+export const RSVP_ORDER: Rsvp[] = ['menunggu', 'hadir', 'tidak_hadir']
 const SIDES: MemberSide[] = ['cpp', 'cpw']
 
-/**
- * Lembar bawah tamu. Tanpa `guest` = tambah (tetap terbuka setelah simpan untuk tamu berikutnya,
- * pihak & kategori diingat). Dengan `guest` = ubah + status undangan/jawaban yang langsung tersimpan.
- */
-export function GuestSheet({
-  guest,
-  defaults,
-  categories,
-  onClose,
-  onCreate,
-  onUpdate,
-  onRsvp,
-  onInvite,
-  onDelete,
-}: {
+/** Baris sakelar (role="switch") setinggi 48px. */
+export function SwitchRow({ label, hint, checked, onChange }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <span className="min-w-0">
+        <span className="block text-body font-medium text-ink">{label}</span>
+        {hint && <span className="block text-meta text-ink-muted">{hint}</span>}
+      </span>
+      <span
+        aria-hidden
+        className={cn('relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors', checked ? 'bg-primary' : 'bg-border-strong')}
+      >
+        <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform', checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
+      </span>
+    </button>
+  )
+}
+
+type Props = {
   guest?: Guest
   defaults: { side: MemberSide; category: string }
   categories: string[]
@@ -43,7 +55,113 @@ export function GuestSheet({
   onRsvp: (id: string, rsvp: Rsvp) => void
   onInvite: (id: string, status: Guest['invitation_status']) => void
   onDelete: (guest: Guest) => void
-}) {
+}
+
+/**
+ * Lembar tamu (Sheet bersama). Tanpa `guest` = tambah: tetap terbuka setelah simpan untuk tamu berikutnya,
+ * pihak & kategori diingat. Dengan `guest` = jawaban dan status undangan langsung tersimpan,
+ * data tamu diubah di bagian "Ubah data tamu". Lembar terbuka selama komponen terpasang.
+ */
+export function GuestSheet(props: Props) {
+  const { guest, onClose } = props
+  const formId = useId()
+  const [busy, setBusy] = useState(false)
+
+  if (guest) {
+    const desc = [`Pihak ${GUEST_SIDE_LABEL[guest.side].toLowerCase()}`, guest.group_name || 'Lainnya', `${guest.guest_count} orang`].join(' · ')
+    return (
+      <Sheet open onClose={onClose} title={guest.name} description={desc}>
+        <EditBody {...props} guest={guest} formId={formId} busy={busy} setBusy={setBusy} />
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Tambah tamu"
+      footer={
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={onClose} className="mr-auto">
+            Selesai
+          </Button>
+          <Button type="submit" form={formId} loading={busy}>
+            Simpan tamu
+          </Button>
+        </div>
+      }
+    >
+      <GuestForm {...props} formId={formId} busy={busy} setBusy={setBusy} />
+    </Sheet>
+  )
+}
+
+/** Mode ubah: jawaban + undangan (simpan langsung), lalu data tamu di Disclosure, lalu hapus. */
+function EditBody(props: Props & { guest: Guest; formId: string; busy: boolean; setBusy: (v: boolean) => void }) {
+  const { guest, onRsvp, onInvite, onDelete } = props
+  const [tick, setTick] = useState<number | null>(null)
+  const savedNow = () => setTick(Date.now())
+
+  return (
+    <>
+      <div className="space-y-2">
+        <div className="flex min-h-6 items-center justify-between gap-3">
+          <p className="text-meta font-semibold text-ink">Jawaban</p>
+          {tick != null && <InlineSuccess key={tick} message="Tersimpan" onDone={() => setTick(null)} />}
+        </div>
+        <Segmented
+          label="Jawaban tamu"
+          options={RSVP_ORDER.map((value) => ({ value, label: RSVP_META[value].label }))}
+          value={guest.rsvp_status}
+          onChange={(value) => {
+            if (value === guest.rsvp_status) return
+            onRsvp(guest.id, value)
+            savedNow()
+          }}
+        />
+        <SwitchRow
+          label="Undangan terkirim"
+          checked={guest.invitation_status === 'terkirim'}
+          onChange={(on) => {
+            onInvite(guest.id, on ? 'terkirim' : 'belum')
+            savedNow()
+          }}
+        />
+      </div>
+
+      <Disclosure summary="Ubah data tamu" className="-mx-5 border-y border-border" buttonClassName="px-5">
+        <div className="space-y-4 px-5 pb-5 pt-1">
+          <GuestForm {...props} />
+          <Button type="submit" form={props.formId} loading={props.busy} className="w-full">
+            Simpan perubahan
+          </Button>
+        </div>
+      </Disclosure>
+
+      <button
+        type="button"
+        onClick={() => onDelete(guest)}
+        className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-danger underline-offset-2 hover:underline"
+      >
+        Hapus tamu
+      </button>
+    </>
+  )
+}
+
+/** Isian data tamu (dipakai mode tambah dan ubah). Tombol kirimnya di luar form lewat atribut `form`. */
+function GuestForm({
+  guest,
+  defaults,
+  categories,
+  onClose,
+  onCreate,
+  onUpdate,
+  formId,
+  busy,
+  setBusy,
+}: Props & { formId: string; busy: boolean; setBusy: (v: boolean) => void }) {
   const editing = guest != null
   const [name, setName] = useState(guest?.name ?? '')
   const [side, setSide] = useState<MemberSide>(guest?.side ?? defaults.side)
@@ -52,34 +170,15 @@ export function GuestSheet({
   const [count, setCount] = useState(guest?.guest_count ?? 2)
   const [notes, setNotes] = useState(guest?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [saved, setSaved] = useState<string | null>(null)
-  const titleId = useId()
+  const [saved, setSaved] = useState<{ name: string; key: number } | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    ;(editing ? closeRef : nameRef).current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
-    }
-  }, [editing, onClose])
-
-  useEffect(() => {
-    if (!saved) return
-    const t = window.setTimeout(() => setSaved(null), 4000)
-    return () => window.clearTimeout(t)
-  }, [saved])
+  const countLabelId = useId()
 
   const allCategories = Array.from(new Set([...GUEST_CATEGORIES, ...categories, category].filter(Boolean)))
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    if (busy) return
     const cleanName = name.trim()
     const finalCategory = (custom ?? category).trim()
     if (!cleanName) {
@@ -93,11 +192,12 @@ export function GuestSheet({
     try {
       if (guest) {
         await onUpdate(guest.id, draft)
+        setBusy(false)
         onClose()
         return
       }
       await onCreate(draft)
-      setSaved(cleanName)
+      setSaved({ name: cleanName, key: Date.now() })
       setName('')
       setNotes('')
       if (custom != null) {
@@ -112,193 +212,124 @@ export function GuestSheet({
     }
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onSubmit={handleSubmit}
-        noValidate
-        onClick={(e) => e.stopPropagation()}
-        className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface shadow-pop sm:animate-fade-up sm:rounded-3xl"
-      >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-surface px-5 pb-2 pt-3">
-          <span aria-hidden className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border sm:hidden" />
-          <h2 id={titleId} className="min-w-0 truncate pt-2 font-display text-xl font-semibold text-ink">
-            {editing ? guest.name : 'Tambah tamu'}
-          </h2>
+  return (
+    <form id={formId} onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
+      {saved && <InlineSuccess key={saved.key} message={`${saved.name} tersimpan. Lanjut tamu berikutnya.`} onDone={() => setSaved(null)} />}
+
+      <TextField
+        ref={nameRef}
+        label="Nama tamu"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="Contoh: Bpk. Bambang & keluarga"
+        error={error ?? undefined}
+        maxLength={160}
+        autoComplete="off"
+        autoFocus={!editing}
+      />
+
+      <fieldset>
+        <legend className="text-meta font-semibold text-ink">Tamu dari pihak</legend>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          {SIDES.map((s) => {
+            const active = side === s
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSide(s)}
+                className={cn(
+                  'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors',
+                  active ? cn(SIDE_TONE[s].bg, 'border-transparent text-white') : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
+                )}
+              >
+                {active && <Check className="size-4" aria-hidden />}
+                {GUEST_SIDE_LABEL[s]}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-meta font-semibold text-ink">Kategori</legend>
+        <div className="mt-1.5 flex flex-wrap gap-x-1.5">
+          {allCategories.map((c) => {
+            const active = custom == null && category === c
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setCategory(c)
+                  setCustom(null)
+                }}
+                className="group flex min-h-11 cursor-pointer items-center focus-visible:outline-none"
+              >
+                <span
+                  className={cn(
+                    'flex h-8 items-center rounded-full border px-3 text-meta font-medium transition-colors',
+                    'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
+                    active ? 'border-primary bg-primary-soft text-primary' : 'border-border text-ink-muted group-hover:border-border-strong group-hover:text-ink',
+                  )}
+                >
+                  {c}
+                </span>
+              </button>
+            )
+          })}
+          {custom == null && (
+            <button type="button" onClick={() => setCustom('')} className="group flex min-h-11 cursor-pointer items-center focus-visible:outline-none">
+              <span className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-border-strong px-3 text-meta font-medium text-ink-muted group-hover:text-ink group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary">
+                <Plus className="size-3.5" aria-hidden />
+                Kategori lain
+              </span>
+            </button>
+          )}
+        </div>
+        {custom != null && (
+          <TextField
+            label="Nama kategori baru"
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            placeholder="Contoh: Jamaah masjid"
+            maxLength={80}
+            autoFocus
+            wrapperClassName="mt-2"
+          />
+        )}
+      </fieldset>
+
+      <div className="flex items-center justify-between gap-3">
+        <span id={countLabelId} className="text-meta font-semibold text-ink">
+          Jumlah orang yang datang
+        </span>
+        <div role="group" aria-labelledby={countLabelId} className="flex items-center rounded-xl border border-border">
           <button
-            ref={closeRef}
             type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="mt-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-subtle hover:bg-surface-muted hover:text-ink"
+            aria-label="Kurangi"
+            onClick={() => setCount((n) => Math.max(1, n - 1))}
+            className="flex size-11 cursor-pointer items-center justify-center text-ink-muted hover:text-ink"
           >
-            <X className="size-5" aria-hidden />
+            <Minus className="size-4" aria-hidden />
+          </button>
+          <span aria-live="polite" className="w-8 text-center font-num text-base font-semibold text-ink tabular">
+            {count}
+          </span>
+          <button
+            type="button"
+            aria-label="Tambah"
+            onClick={() => setCount((n) => Math.min(50, n + 1))}
+            className="flex size-11 cursor-pointer items-center justify-center text-ink-muted hover:text-ink"
+          >
+            <Plus className="size-4" aria-hidden />
           </button>
         </div>
+      </div>
 
-        <div className="space-y-4 px-5 pb-5">
-          {guest && (
-            <div className="space-y-3 rounded-2xl bg-surface-muted p-3">
-              <div role="radiogroup" aria-label="Jawaban tamu" className="flex rounded-xl border border-border bg-surface p-0.5">
-                {RSVP_ORDER.map((value) => {
-                  const active = guest.rsvp_status === value
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => !active && onRsvp(guest.id, value)}
-                      className={cn(
-                        'h-10 flex-1 cursor-pointer rounded-[0.6rem] border text-sm font-semibold transition-colors',
-                        active ? RSVP_META[value].active : 'border-transparent text-ink-muted hover:text-ink',
-                      )}
-                    >
-                      {RSVP_META[value].label}
-                    </button>
-                  )
-                })}
-              </div>
-              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-1 text-sm font-medium text-ink">
-                Undangan sudah dikirim
-                <input
-                  type="checkbox"
-                  checked={guest.invitation_status === 'terkirim'}
-                  onChange={(e) => onInvite(guest.id, e.target.checked ? 'terkirim' : 'belum')}
-                  className="size-5 cursor-pointer accent-primary"
-                />
-              </label>
-            </div>
-          )}
-
-          {saved && (
-            <p role="status" className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2 text-sm font-medium text-success">
-              <Check className="size-4 shrink-0" aria-hidden />
-              <span className="min-w-0 truncate">{saved} tersimpan. Lanjut tamu berikutnya.</span>
-            </p>
-          )}
-
-          <TextField
-            ref={nameRef}
-            label="Nama tamu"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Contoh: Bpk. Bambang & keluarga"
-            error={error ?? undefined}
-            maxLength={160}
-            autoComplete="off"
-          />
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-ink">Tamu dari pihak</legend>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {SIDES.map((s) => {
-                const active = side === s
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSide(s)}
-                    className={cn(
-                      'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors',
-                      active ? cn(SIDE_TONE[s].bg, 'border-transparent text-white') : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
-                    )}
-                  >
-                    {active && <Check className="size-4" aria-hidden />}
-                    {GUEST_SIDE_LABEL[s]}
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-ink">Kategori</legend>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {allCategories.map((c) => {
-                const active = custom == null && category === c
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setCategory(c)
-                      setCustom(null)
-                    }}
-                    className={cn(
-                      'min-h-10 cursor-pointer rounded-full border px-3.5 text-sm font-medium transition-colors',
-                      active ? 'border-primary bg-primary-soft text-primary' : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
-                    )}
-                  >
-                    {c}
-                  </button>
-                )
-              })}
-              {custom == null && (
-                <button
-                  type="button"
-                  onClick={() => setCustom('')}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-full border border-dashed border-border-strong px-3.5 text-sm font-medium text-ink-muted hover:text-ink"
-                >
-                  <Plus className="size-4" aria-hidden />
-                  Kategori lain
-                </button>
-              )}
-            </div>
-            {custom != null && (
-              <TextField
-                label="Nama kategori baru"
-                value={custom}
-                onChange={(e) => setCustom(e.target.value)}
-                placeholder="Contoh: Jamaah masjid"
-                maxLength={80}
-                autoFocus
-                wrapperClassName="mt-3"
-              />
-            )}
-          </fieldset>
-
-          <div className="flex items-center justify-between gap-3">
-            <span id={`${titleId}-count`} className="text-sm font-semibold text-ink">
-              Jumlah orang yang datang
-            </span>
-            <div role="group" aria-labelledby={`${titleId}-count`} className="flex items-center rounded-xl border border-border">
-              <button type="button" aria-label="Kurangi" onClick={() => setCount((n) => Math.max(1, n - 1))} className="flex size-11 cursor-pointer items-center justify-center text-ink-muted hover:text-ink">
-                <Minus className="size-4" aria-hidden />
-              </button>
-              <span aria-live="polite" className="w-8 text-center font-num text-lg font-semibold text-ink">
-                {count}
-              </span>
-              <button type="button" aria-label="Tambah" onClick={() => setCount((n) => Math.min(50, n + 1))} className="flex size-11 cursor-pointer items-center justify-center text-ink-muted hover:text-ink">
-                <Plus className="size-4" aria-hidden />
-              </button>
-            </div>
-          </div>
-
-          <TextField label="Catatan" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Contoh: no. WA, meja VIP" maxLength={1000} />
-
-          <div className="flex items-center gap-2 pt-1">
-            {guest ? (
-              <Button variant="ghost" onClick={() => onDelete(guest)} icon={<Trash2 className="size-4" aria-hidden />} className="mr-auto px-3! hover:bg-danger-soft hover:text-danger">
-                Hapus
-              </Button>
-            ) : (
-              <Button variant="ghost" onClick={onClose} className="mr-auto">
-                Selesai
-              </Button>
-            )}
-            <Button type="submit" loading={busy}>
-              {editing ? 'Simpan' : 'Simpan tamu'}
-            </Button>
-          </div>
-        </div>
-      </form>
-    </div>,
-    document.body,
+      <TextField label="Catatan" optional value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Contoh: no. WA, meja VIP" maxLength={1000} />
+    </form>
   )
 }

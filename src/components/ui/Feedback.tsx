@@ -51,14 +51,14 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function ErrorState({ title = 'Data gagal dimuat', message, onRetry }: { title?: string; message?: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 rounded-card border border-danger/20 bg-danger-soft/50 px-6 py-10 text-center">
-      <XCircle className="size-8 text-danger" aria-hidden />
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-card border border-danger/20 bg-danger-soft/50 px-5 py-8 text-center">
+      <XCircle className="size-6 text-danger" aria-hidden />
       <div>
-        <p className="font-semibold text-ink">{title}</p>
-        <p className="mt-1 text-sm text-ink-muted">{message ?? 'Periksa koneksi internetmu, lalu coba lagi.'}</p>
+        <p className="text-body font-semibold text-ink">{title}</p>
+        <p className="mt-1 text-meta text-ink-muted">{message ?? 'Periksa koneksi internetmu, lalu coba lagi.'}</p>
       </div>
       {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry} icon={<RefreshCw className="size-4" aria-hidden />}>
+        <Button variant="secondary" size="md" onClick={onRetry} icon={<RefreshCw className="size-4" aria-hidden />}>
           Coba lagi
         </Button>
       )}
@@ -66,6 +66,7 @@ export function ErrorState({ title = 'Data gagal dimuat', message, onRetry }: { 
   )
 }
 
+/** Keadaan kosong: judul Fraunces kecil, satu kalimat, satu aksi. Ikon opsional dan tenang (tanpa kotak emas). */
 export function EmptyState({
   icon,
   title,
@@ -73,18 +74,18 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: ReactNode
+  icon?: ReactNode
   title: string
   description: string
   action?: ReactNode
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center rounded-card border border-dashed border-border-strong bg-surface/60 px-6 py-12 text-center', className)}>
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-gold-soft text-gold-text">{icon}</div>
-      <h3 className="font-display text-2xl font-semibold text-ink">{title}</h3>
-      <p className="mt-2 max-w-md text-[0.95rem] text-ink-muted">{description}</p>
-      {action && <div className="mt-6">{action}</div>}
+    <div className={cn('flex flex-col items-center rounded-card border border-dashed border-border-strong px-5 py-8 text-center', className)}>
+      {icon && <div className="mb-3 flex text-ink-subtle [&>svg]:size-6">{icon}</div>}
+      <h3 className="font-display text-title font-semibold text-ink">{title}</h3>
+      <p className="mt-1 max-w-sm text-meta text-ink-muted">{description}</p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   )
 }

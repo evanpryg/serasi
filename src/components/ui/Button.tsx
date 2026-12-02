@@ -3,7 +3,7 @@ import { Link, type LinkProps } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'link'
 type Size = 'sm' | 'md' | 'lg'
 
 const base =
@@ -18,17 +18,21 @@ const variants: Record<Variant, string> = {
   ghost: 'text-ink-muted hover:text-ink hover:bg-surface-muted',
   danger: 'bg-danger text-white hover:bg-[#931c13]',
   gold: 'bg-gold-soft text-gold-text border border-gold/40 hover:bg-[#efe1c4]',
+  // Teks tautan dengan area sentuh 44px; tanpa latar dan tanpa padding samping.
+  link: 'text-primary hover:underline underline-offset-2',
 }
 
-// Tinggi minimum 44px untuk target sentuh (md/lg); sm hanya untuk area padat desktop.
+// Tinggi minimum 44px untuk target sentuh (md/lg); sm hanya untuk toolbar padat di desktop.
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm',
-  md: 'h-11 px-5 text-[0.95rem]',
-  lg: 'h-12 px-6 text-base',
+  sm: 'h-9 px-3 text-meta',
+  md: 'h-11 px-4 text-sm',
+  lg: 'h-12 px-5 text-body',
 }
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'md', className?: string) {
-  return cn(base, variants[variant], sizes[size], className)
+  // Varian link selalu setinggi 44px tanpa padding samping, apa pun ukurannya.
+  const sizeClass = variant === 'link' ? cn('h-11 px-0', size === 'lg' ? 'text-body' : size === 'sm' ? 'text-meta' : 'text-sm') : sizes[size]
+  return cn(base, variants[variant], sizeClass, className)
 }
 
 type ButtonProps = ComponentProps<'button'> & {

@@ -1,8 +1,7 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { MoneyField, TextField } from '@/components/ui/Field'
-import { cn } from '@/lib/cn'
-import { POS_SUGGESTIONS, POS_SUGGESTIONS_DEFAULT, eventIcon, posIcon } from '@/lib/budgetIcons'
+import { ChipGroup, Disclosure } from '@/components/ui/PageKit'
 import type { BudgetCategory, BudgetEvent } from '@/lib/database.types'
 import type { CategoryInput } from '@/hooks/usePlanningData'
 
@@ -10,14 +9,15 @@ type CategoryFormProps = {
   initial?: BudgetCategory
   /** Acara yang tersedia; kosong = fitur acara belum aktif (pilihan disembunyikan). */
   events?: BudgetEvent[]
-  /** Acara terpilih untuk pos baru. */
+  /** Acara terpilih untuk kebutuhan baru. */
   defaultEventId?: string | null
-  /** Nama pos yang sudah ada di acara yang sama (untuk menyaring saran). */
+  /** Nama kebutuhan yang sudah ada per acara (untuk mencegah nama kembar). */
   existingNames?: (eventId: string | null) => string[]
   onSubmit: (input: CategoryInput) => Promise<void>
   onCancel: () => void
 }
 
+/** Form kebutuhan: nama, anggaran, acara, dan "Lainnya" (catatan, dana darurat). */
 export function CategoryForm({ initial, events = [], defaultEventId = null, existingNames, onSubmit, onCancel }: CategoryFormProps) {
   const isEdit = Boolean(initial)
   const [name, setName] = useState(initial?.name ?? '')
@@ -27,69 +27,38 @@ export function CategoryForm({ initial, events = [], defaultEventId = null, exis
   const [eventId, setEventId] = useState<string | null>(initial ? (initial.event_id ?? null) : defaultEventId)
   const [errors, setErrors] = useState<{ name?: string; amount?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
-  const amountId = useId()
-
-  const event = events.find((e) => e.id === eventId)
-  const taken = new Set((existingNames?.(eventId) ?? []).map((n) => n.toLowerCase()))
-  const pool = (event?.template_key && POS_SUGGESTIONS[event.template_key]) || POS_SUGGESTIONS_DEFAULT
-  const suggestions = pool.filter((s) => !taken.has(s.toLowerCase()))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    const clean = name.trim()
     const next: typeof errors = {}
-    if (!name.trim()) next.name = 'Beri nama pos, misalnya Make up.'
+    if (!clean) next.name = 'Beri nama kebutuhan, misalnya Make up.'
     if (amount == null) next.amount = 'Isi anggarannya. Boleh perkiraan dulu.'
+    const taken = (existingNames?.(eventId) ?? []).filter((n) => n.toLowerCase() !== initial?.name.toLowerCase())
+    if (clean && taken.some((n) => n.toLowerCase() === clean.toLowerCase())) next.name = `${clean} sudah ada di acara ini.`
     setErrors(next)
     if (next.name || next.amount) return
 
     setBusy(true)
     try {
       await onSubmit({
-        name: name.trim(),
+        name: clean,
         planned_amount: amount ?? 0,
         notes: notes.trim() || null,
         is_reserve: isReserve,
         ...(events.length > 0 && { event_id: eventId }),
       })
     } catch {
-      setErrors({ form: 'Gagal menyimpan pos. Periksa koneksi lalu coba lagi.' })
+      setErrors({ form: 'Gagal menyimpan kebutuhan. Periksa koneksi lalu coba lagi.' })
       setBusy(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-label={isEdit ? `Ubah pos ${initial?.name}` : 'Pos anggaran baru'} className="space-y-4">
-      {events.length > 0 && (
-        <fieldset>
-          <legend className="text-sm font-semibold text-ink">Untuk acara</legend>
-          <div role="radiogroup" aria-label="Acara" className="mt-2 flex flex-wrap gap-2">
-            {events.map((ev) => {
-              const Icon = eventIcon(ev.icon)
-              const active = ev.id === eventId
-              return (
-                <button
-                  key={ev.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setEventId(ev.id)}
-                  className={cn(
-                    'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
-                    active ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-ink-muted hover:border-border-strong hover:text-ink',
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden />
-                  {ev.name}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+    <form onSubmit={handleSubmit} noValidate aria-label={isEdit ? `Ubah kebutuhan ${initial?.name}` : 'Kebutuhan baru'} className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <TextField
-          label="Nama pos"
+          label="Untuk apa?"
           placeholder="Contoh: Make up"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -97,65 +66,54 @@ export function CategoryForm({ initial, events = [], defaultEventId = null, exis
           autoFocus
           maxLength={80}
         />
-        <MoneyField id={amountId} label="Anggaran" value={amount} onChange={setAmount} error={errors.amount} />
+        <MoneyField label="Anggaran" value={amount} onChange={setAmount} error={errors.amount} />
       </div>
 
-      {!isEdit && suggestions.length > 0 && (
-        <div>
-          <p className="text-sm text-ink-muted">{event ? `Yang umum untuk ${event.name}:` : 'Atau pilih yang umum:'}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {suggestions.map((s) => {
-              const Icon = posIcon(s)
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setName(s)
-                    if (/cadangan/i.test(s)) setIsReserve(true)
-                    document.getElementById(amountId)?.focus()
-                  }}
-                  aria-pressed={name === s}
-                  className={cn(
-                    'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
-                    name === s ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-ink-muted hover:border-border-strong hover:text-ink',
-                  )}
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {s}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+      {events.length > 0 && (
+        <fieldset>
+          <legend className="mb-1.5 text-meta font-semibold text-ink">Acara</legend>
+          <ChipGroup
+            label="Acara"
+            options={events.map((ev) => ({ value: ev.id, label: ev.name }))}
+            value={eventId ?? ''}
+            onChange={setEventId}
+          />
+        </fieldset>
       )}
 
-      <TextField
-        label="Catatan pos"
-        optional
-        placeholder="Contoh: 7 nampan, warna sage & emas"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        maxLength={2000}
-      />
-
-      <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm text-ink">
-        <input type="checkbox" checked={isReserve} onChange={(e) => setIsReserve(e.target.checked)} className="size-4 accent-primary" />
-        Ini dana cadangan untuk keperluan mendadak
-      </label>
+      <Disclosure
+        summary="Lainnya"
+        defaultOpen={Boolean(initial?.notes || initial?.is_reserve)}
+        className="overflow-hidden rounded-xl border border-border"
+      >
+        <div className="space-y-2 border-t border-border px-4 pb-3 pt-3">
+          <TextField
+            label="Catatan"
+            optional
+            placeholder="Contoh: 7 nampan, warna sage dan emas"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={2000}
+          />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-body text-ink">
+            <input type="checkbox" checked={isReserve} onChange={(e) => setIsReserve(e.target.checked)} className="size-4 accent-primary" />
+            Jadikan dana darurat
+          </label>
+        </div>
+      </Disclosure>
 
       {errors.form && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-meta text-danger">
           {errors.form}
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
           Batal
         </Button>
         <Button type="submit" loading={busy}>
-          {isEdit ? 'Simpan perubahan' : 'Buat pos'}
+          Simpan
         </Button>
       </div>
     </form>

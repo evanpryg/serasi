@@ -10,7 +10,7 @@ type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; 
 /** Slug sudah dipakai workspace lain (unique constraint `invitations_slug_unique`). */
 export class SlugTakenError extends Error {
   constructor() {
-    super('Alamat undangan ini sudah dipakai pasangan lain. Coba tambahkan angka atau kata lain.')
+    super('Link undangan ini sudah dipakai pasangan lain. Coba tambahkan angka atau kata lain.')
     this.name = 'SlugTakenError'
   }
 }

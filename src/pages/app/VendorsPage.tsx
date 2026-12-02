@@ -1,64 +1,98 @@
-import { useState } from 'react'
-import { ArrowRight, ChevronDown, Phone, Plus, Store, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
+import { ChevronRight, Plus, Search } from 'lucide-react'
 import { useWedding } from '@/auth/WorkspaceProvider'
 import { useVendorsData } from '@/hooks/usePlanningData'
-import { Card, Badge } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { ChipGroup, ConfirmDialog, HowTo, IconButton, PageHeader, SearchInput, SelectFilter, Stat, useConfirm } from '@/components/ui/PageKit'
-import { formatRupiah } from '@/lib/format'
-import type { WeddingVendor, WeddingVendorStatus } from '@/lib/database.types'
-import { VendorModal } from './vendors/VendorModal'
+import { Disclosure, IconButton, ListCard, ListRow, PageHeader, SearchInput, SectionLabel, SummaryCard } from '@/components/ui/PageKit'
+import { calculateFinance, upcomingPayments } from '@/lib/finance'
+import { PAYMENT_TYPE_LABEL, lateText } from '@/lib/financeLabels'
+import { formatRupiahShort } from '@/lib/format'
+import { cn } from '@/lib/cn'
+import type { Payment, WeddingVendor } from '@/lib/database.types'
+import { VendorCategoryIcon, VendorSheet, vendorCategoryLabel } from './vendors/VendorSheet'
 
-/** Urutan alur kerja vendor, dari kiri ke kanan. */
-const FLOW: WeddingVendorStatus[] = ['kandidat', 'dihubungi', 'dipertimbangkan', 'dipilih']
+type SheetState = { kind: 'add' } | { kind: 'vendor'; id: string } | null
 
-const STATUS: Record<WeddingVendorStatus, { label: string; tone: 'success' | 'gold' | 'primary' | 'neutral' | 'danger'; hint: string }> = {
-  kandidat: { label: 'Kandidat', tone: 'neutral', hint: 'Baru dicatat, belum dihubungi' },
-  dihubungi: { label: 'Sudah dihubungi', tone: 'primary', hint: 'Menunggu penawaran/balasan' },
-  dipertimbangkan: { label: 'Dipertimbangkan', tone: 'gold', hint: 'Sedang dibandingkan/nego' },
-  dipilih: { label: 'Deal', tone: 'success', hint: 'Sudah sepakat/kontrak' },
-  dibatalkan: { label: 'Dibatalkan', tone: 'danger', hint: 'Tidak jadi dipakai' },
+const SEARCH_THRESHOLD = 8
+
+/** Meta baris vendor: "Katering · penawaran" atau "Katering · DP lunas, belum Rp 12 jt". */
+function vendorMeta(v: WeddingVendor, payments: Payment[]): string {
+  const cat = vendorCategoryLabel(v.vendor_category)
+  if (v.status === 'dibatalkan') return cat
+  if (v.status !== 'dipilih') return v.quoted_amount != null ? `${cat} · penawaran` : `${cat} · belum ada harga`
+  if (v.contract_amount == null) return `${cat} · harga deal belum diisi`
+  const paid = payments.filter((p) => p.wedding_vendor_id === v.id && p.status === 'paid')
+  const paidSum = paid.reduce((s, p) => s + p.amount, 0)
+  const left = Math.max(v.contract_amount - paidSum, 0)
+  if (paid.length === 0) return `${cat} · belum dibayar`
+  if (left === 0) return `${cat} · lunas`
+  const only = paid.length === 1 ? paid[0] : undefined
+  const paidPart = only && only.payment_type !== 'lainnya' ? `${PAYMENT_TYPE_LABEL[only.payment_type]} lunas` : `dibayar ${formatRupiahShort(paidSum)}`
+  return `${cat} · ${paidPart}, belum ${formatRupiahShort(left)}`
 }
 
-const NEXT_STEP: Partial<Record<WeddingVendorStatus, { to: WeddingVendorStatus; label: string }>> = {
-  kandidat: { to: 'dihubungi', label: 'Tandai sudah dihubungi' },
-  dihubungi: { to: 'dipertimbangkan', label: 'Masukkan ke pertimbangan' },
-  dipertimbangkan: { to: 'dipilih', label: 'Jadikan deal' },
-  dibatalkan: { to: 'kandidat', label: 'Aktifkan lagi' },
+function vendorPrice(v: WeddingVendor): number | null {
+  return v.status === 'dipilih' ? (v.contract_amount ?? v.quoted_amount) : v.quoted_amount
 }
-
-const CATEGORY_NAMES: Record<string, string> = {
-  venue: 'Venue & gedung',
-  katering: 'Katering',
-  dekorasi: 'Dekorasi',
-  foto_video: 'Foto & video',
-  mua: 'MUA & busana',
-  undangan: 'Undangan & souvenir',
-  hiburan: 'Musik & hiburan',
-  wedding_organizer: 'Wedding organizer',
-  lainnya: 'Lainnya',
-}
-
-type Filter = 'all' | WeddingVendorStatus
 
 export function VendorsPage() {
   const wedding = useWedding()
-  const { state, reload, createVendor, updateVendorStatus, deleteVendor } = useVendorsData(wedding.id)
-  const [filter, setFilter] = useState<Filter>('all')
+  const location = useLocation()
+  const { state, reload, createVendor, updateVendor, deleteVendor, createPayment, updatePayment, deletePayment, markPaymentPaid } = useVendorsData(wedding.id)
+  const [sheet, setSheet] = useState<SheetState>(null)
+  const [sheetKey, setSheetKey] = useState(0)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [showVendorModal, setShowVendorModal] = useState(false)
-  const confirm = useConfirm<WeddingVendor>()
+  const handledKey = useRef<string | null>(null)
+  const ready = state.status === 'ready'
+
+  const baseUrl = `${location.pathname}${location.search}`
+  function setHash(hash: string) {
+    window.history.replaceState(window.history.state, '', `${baseUrl}${hash}`)
+  }
+  function openAdd() {
+    setSheetKey((k) => k + 1)
+    setSheet({ kind: 'add' })
+  }
+  function openVendor(id: string) {
+    setSheetKey((k) => k + 1)
+    setSheet({ kind: 'vendor', id })
+    setHash(`#vendor-${id}`)
+  }
+  function closeSheet() {
+    setSheet(null)
+    setHash('')
+  }
+
+  // Tautan dalam: #tambah membuka lembar tambah, #vendor-<id> membuka lembar vendor itu.
+  useEffect(() => {
+    if (!ready || handledKey.current === location.key) return
+    handledKey.current = location.key
+    const hash = location.hash
+    if (hash === '#tambah') {
+      setSheetKey((k) => k + 1)
+      setSheet({ kind: 'add' })
+    } else if (hash.startsWith('#vendor-')) {
+      const id = decodeURIComponent(hash.slice('#vendor-'.length))
+      if (state.data.vendors.some((v) => v.id === id)) {
+        setSheetKey((k) => k + 1)
+        setSheet({ kind: 'vendor', id })
+      }
+    }
+    // state.data sengaja tidak jadi dependensi: hanya dibaca sekali per navigasi.
+  },[ready, location.key, location.hash])
 
   if (state.status === 'loading') {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-12 w-56" />
-        <Skeleton className="h-28 rounded-card" />
-        <div className="grid gap-4 md:grid-cols-2">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-52 rounded-card" />
-          ))}
+      <div className="space-y-5 lg:space-y-8" aria-busy="true">
+        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-32 rounded-card" />
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-56 rounded-card" />
         </div>
       </div>
     )
@@ -68,187 +102,153 @@ export function VendorsPage() {
     return <ErrorState message="Gagal memuat daftar vendor." onRetry={() => void reload()} />
   }
 
-  const { vendors, categories } = state.data
-  const count = (s: WeddingVendorStatus) => vendors.filter((v) => v.status === s).length
+  const data = state.data
+  const { vendors, categories, payments } = data
+  const active = vendors.filter((v) => v.status !== 'dibatalkan')
   const deals = vendors.filter((v) => v.status === 'dipilih')
-  const totalContract = deals.reduce((sum, v) => sum + (v.contract_amount ?? v.quoted_amount ?? 0), 0)
+  // Sama dengan Anggaran: kontrak dan sisa tagihan dari calculateFinance (rincian tidak memengaruhi dua angka ini).
+  const finance = calculateFinance({ wedding, categories, expenses: [], vendors, payments })
+  const vendorById = new Map(vendors.map((v) => [v.id, v]))
+  const urgent = upcomingPayments(payments).find((p) => p.wedding_vendor_id && vendorById.has(p.wedding_vendor_id))
+  const urgentPayment = urgent ? payments.find((p) => p.id === urgent.id) : undefined
+  const urgentVendor = urgent?.wedding_vendor_id ? vendorById.get(urgent.wedding_vendor_id) : undefined
 
   const q = query.trim().toLowerCase()
-  const shown = vendors.filter((v) => {
-    if (filter !== 'all' && v.status !== filter) return false
-    if (!q) return true
-    return [v.custom_name, v.service_scope, v.notes, v.vendor_category && CATEGORY_NAMES[v.vendor_category]].some((f) => (f ?? '').toLowerCase().includes(q))
-  })
+  const matches = (v: WeddingVendor) =>
+    !q || [v.custom_name, v.service_scope, v.notes, vendorCategoryLabel(v.vendor_category)].some((f) => (f ?? '').toLowerCase().includes(q))
+  const shown = vendors.filter(matches)
+  const groups = [
+    { key: 'deal', label: 'Deal', items: shown.filter((v) => v.status === 'dipilih') },
+    { key: 'urus', label: 'Sedang diurus', items: shown.filter((v) => v.status === 'dihubungi' || v.status === 'dipertimbangkan') },
+    { key: 'lirik', label: 'Dilirik', items: shown.filter((v) => v.status === 'kandidat') },
+  ].filter((g) => g.items.length > 0)
+  const cancelled = shown.filter((v) => v.status === 'dibatalkan')
+  const canSearch = vendors.length > SEARCH_THRESHOLD
 
-  const filterOptions = [
-    { value: 'all' as Filter, label: 'Semua', count: vendors.length },
-    ...FLOW.map((s) => ({ value: s as Filter, label: STATUS[s].label, count: count(s) })),
-    ...(count('dibatalkan') > 0 ? [{ value: 'dibatalkan' as Filter, label: STATUS.dibatalkan.label, count: count('dibatalkan') }] : []),
-  ]
+  const row = (v: WeddingVendor) => {
+    const price = vendorPrice(v)
+    return (
+      <ListRow
+        key={v.id}
+        id={`vendor-row-${v.id}`}
+        leading={<VendorCategoryIcon category={v.vendor_category} />}
+        title={v.custom_name ?? 'Tanpa nama'}
+        meta={vendorMeta(v, payments)}
+        trailing={price != null ? formatRupiahShort(price) : null}
+        onClick={() => openVendor(v.id)}
+      />
+    )
+  }
+
+  const sheetVendor = sheet?.kind === 'vendor' ? vendorById.get(sheet.id) : undefined
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-5 lg:space-y-8">
       <PageHeader
         title="Vendor"
-        description="Catat semua calon vendor di satu tempat, lalu tandai progresnya sampai deal."
+        description="Vendor yang masih diurus dan yang belum dibayar."
+        help={[
+          'Catat vendor yang kamu lirik beserta harga penawarannya.',
+          'Ketuk vendor untuk menggeser tahapnya sampai Deal.',
+          'Catat DP dan pelunasan di Jadwal bayar. Angkanya ikut masuk ke Anggaran.',
+        ]}
         actions={
-          <Button onClick={() => setShowVendorModal(true)} icon={<Plus className="size-4" aria-hidden />}>
-            Tambah vendor
-          </Button>
+          <>
+            {canSearch && (
+              <IconButton label="Cari vendor" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+                <Search className="size-5" aria-hidden />
+              </IconButton>
+            )}
+            <Button size="md" onClick={openAdd} aria-label="Tambah vendor" icon={<Plus className="size-4" aria-hidden />}>
+              Vendor
+            </Button>
+          </>
         }
       />
 
-      <HowTo
-        id="vendors"
-        steps={[
-          <>Tambahkan vendor yang sedang kamu lirik beserta harga penawarannya.</>,
-          <>Tekan tombol langkah berikutnya: <strong className="text-ink">Kandidat → Dihubungi → Dipertimbangkan → Deal</strong>.</>,
-          <>Vendor berstatus <strong className="text-ink">Deal</strong> otomatis masuk ke total nilai kontrak.</>,
-        ]}
-      />
-
-      <Card className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
-        <Stat label="Sudah deal" value={`${deals.length} vendor`} hint={`dari ${vendors.length} vendor yang dicatat`} tone="success" />
-        <Stat label="Total nilai kontrak" value={formatRupiah(totalContract)} hint="Jumlah harga semua vendor yang deal" />
-        <Stat label="Masih dijajaki" value={`${count('dihubungi') + count('dipertimbangkan')} vendor`} hint="Sudah dihubungi atau sedang dipertimbangkan" />
-      </Card>
-
-      <div className="space-y-3">
-        <ChipGroup<Filter> label="Saring berdasarkan status" value={filter} onChange={setFilter} options={filterOptions} />
-        <SearchInput label="Cari vendor" value={query} onChange={setQuery} placeholder="Cari nama, kategori, atau layanan…" className="sm:max-w-sm" />
-      </div>
-
       {vendors.length === 0 ? (
         <EmptyState
-          icon={<Store className="size-7" aria-hidden />}
           title="Belum ada vendor"
           description="Mulai dari vendor yang paling penting dulu, misalnya venue dan katering."
           action={
-            <Button onClick={() => setShowVendorModal(true)} icon={<Plus className="size-4" aria-hidden />}>
+            <Button onClick={openAdd} icon={<Plus className="size-4" aria-hidden />}>
               Tambah vendor pertama
             </Button>
           }
         />
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon={<Store className="size-7" aria-hidden />}
-          title="Tidak ada vendor yang cocok"
-          description="Coba kata kunci lain atau pilih status Semua."
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setFilter('all')
-                setQuery('')
-              }}
-            >
-              Tampilkan semua
-            </Button>
-          }
-        />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {shown.map((vendor) => (
-            <VendorCard
-              key={vendor.id}
-              vendor={vendor}
-              onStatus={(s) => void updateVendorStatus(vendor.id, s)}
-              onDelete={() => confirm.ask(vendor)}
+        <>
+          <SummaryCard
+            label="Sudah deal"
+            value={`${deals.length} dari ${active.length} vendor`}
+            sub={`Kontrak ${formatRupiahShort(finance.contractTotal)} · belum dibayar ${formatRupiahShort(finance.outstandingBills)}`}
+            note={
+              urgent && urgentPayment && urgentVendor ? (
+                <button
+                  type="button"
+                  onClick={() => openVendor(urgentVendor.id)}
+                  className={cn(
+                    '-my-2 flex min-h-11 w-full cursor-pointer items-center gap-1 text-left font-semibold hover:underline',
+                    urgent.daysLeft < 0 ? 'text-danger' : 'text-primary',
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    {PAYMENT_TYPE_LABEL[urgentPayment.payment_type]} {urgentVendor.custom_name ?? vendorCategoryLabel(urgentVendor.vendor_category)}{' '}
+                    {urgent.daysLeft < 0 ? lateText(urgent.daysLeft) : `jatuh tempo ${lateText(urgent.daysLeft)}`}
+                  </span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden />
+                </button>
+              ) : undefined
+            }
+          />
+
+          {canSearch && searchOpen && (
+            <SearchInput label="Cari vendor" value={query} onChange={setQuery} placeholder="Cari nama, kategori, atau isi paket" autoFocus />
+          )}
+
+          {groups.length === 0 && cancelled.length === 0 ? (
+            <EmptyState
+              title="Tidak ada vendor yang cocok"
+              description="Coba kata kunci lain."
+              action={
+                <Button variant="secondary" onClick={() => setQuery('')}>
+                  Hapus pencarian
+                </Button>
+              }
             />
-          ))}
-        </div>
+          ) : (
+            <div className="space-y-5 lg:space-y-6">
+              {groups.map((g) => (
+                <section key={g.key} aria-labelledby={`vendor-group-${g.key}`}>
+                  <SectionLabel id={`vendor-group-${g.key}`}>
+                    {g.label} <span className="ml-1 font-normal text-ink-subtle tabular">{g.items.length}</span>
+                  </SectionLabel>
+                  <ListCard>{g.items.map(row)}</ListCard>
+                </section>
+              ))}
+
+              {cancelled.length > 0 && (
+                <Card className="overflow-hidden">
+                  <Disclosure summary={`Batal (${cancelled.length})`}>
+                    <div className="divide-y divide-border border-t border-border">{cancelled.map(row)}</div>
+                  </Disclosure>
+                </Card>
+              )}
+            </div>
+          )}
+        </>
       )}
 
-      <VendorModal isOpen={showVendorModal} onClose={() => setShowVendorModal(false)} categories={categories} onSubmit={createVendor} />
-      <ConfirmDialog
-        open={confirm.target != null}
-        title="Hapus vendor ini?"
-        message={
-          <>
-            <strong className="text-ink">{confirm.target?.custom_name}</strong> akan dihapus dari daftar. Jika hanya tidak jadi dipakai, ubah
-            statusnya menjadi Dibatalkan saja.
-          </>
-        }
-        onConfirm={() => (confirm.target ? deleteVendor(confirm.target.id) : undefined)}
-        onClose={confirm.close}
-      />
+      {sheet && (sheet.kind === 'add' || sheetVendor) && (
+        <VendorSheet
+          key={sheetKey}
+          open
+          onClose={closeSheet}
+          vendor={sheet.kind === 'vendor' ? (sheetVendor ?? null) : null}
+          data={data}
+          api={{ createVendor, updateVendor, deleteVendor, createPayment, updatePayment, deletePayment, markPaymentPaid }}
+        />
+      )}
     </div>
-  )
-}
-
-function VendorCard({ vendor, onStatus, onDelete }: { vendor: WeddingVendor; onStatus: (s: WeddingVendorStatus) => void; onDelete: () => void }) {
-  const status = STATUS[vendor.status] ?? STATUS.kandidat
-  const next = NEXT_STEP[vendor.status]
-  const price = vendor.contract_amount ?? vendor.quoted_amount
-  const stepIndex = FLOW.indexOf(vendor.status)
-  const hasDetail = Boolean(vendor.service_scope || vendor.notes || vendor.extra_costs_note)
-
-  return (
-    <Card className="flex flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-            {vendor.vendor_category ? CATEGORY_NAMES[vendor.vendor_category] ?? vendor.vendor_category : 'Vendor'}
-          </p>
-          <h3 className="mt-0.5 text-lg font-semibold text-ink">{vendor.custom_name ?? 'Tanpa nama'}</h3>
-        </div>
-        <Badge tone={status.tone}>{status.label}</Badge>
-      </div>
-
-      {/* Progres alur: 4 titik */}
-      {stepIndex >= 0 && (
-        <div className="mt-3 flex items-center gap-1.5" aria-label={`Tahap ${stepIndex + 1} dari 4: ${status.hint}`} role="img">
-          {FLOW.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-primary' : 'bg-surface-muted'}`} />
-          ))}
-        </div>
-      )}
-      <p className="mt-1.5 text-xs text-ink-subtle">{status.hint}</p>
-
-      <div className="mt-4 flex items-baseline justify-between gap-3 rounded-xl bg-surface-muted/60 px-4 py-3">
-        <span className="text-sm text-ink-muted">{vendor.contract_amount ? 'Harga deal' : 'Harga penawaran'}</span>
-        <span className="font-semibold text-ink tabular">{price ? formatRupiah(price) : 'Belum ada'}</span>
-      </div>
-
-      {vendor.contact_note && (
-        <p className="mt-3 flex items-start gap-2 text-sm text-ink-muted">
-          <Phone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          {vendor.contact_note}
-        </p>
-      )}
-
-      {hasDetail && (
-        <details className="group mt-3">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
-            Lihat detail layanan & catatan
-          </summary>
-          <div className="space-y-2 pb-1 text-sm text-ink-muted">
-            {vendor.service_scope && <p className="whitespace-pre-line">{vendor.service_scope}</p>}
-            {vendor.extra_costs_note && <p>Biaya tambahan: {vendor.extra_costs_note}</p>}
-            {vendor.notes && <p>Catatan: {vendor.notes}</p>}
-          </div>
-        </details>
-      )}
-
-      <div className="flex-1" />
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        {next && (
-          <Button size="sm" variant={next.to === 'dipilih' ? 'primary' : 'secondary'} className="w-full sm:w-auto" onClick={() => onStatus(next.to)} icon={<ArrowRight className="size-4" aria-hidden />}>
-            {next.label}
-          </Button>
-        )}
-        <SelectFilter label={`Ubah status ${vendor.custom_name ?? 'vendor'}`} value={vendor.status} onChange={(v) => onStatus(v as WeddingVendorStatus)} className="min-w-0 flex-1 sm:ml-auto sm:w-44 sm:flex-none [&_select]:h-9">
-          {[...FLOW, 'dibatalkan' as const].map((s) => (
-            <option key={s} value={s}>
-              {STATUS[s].label}
-            </option>
-          ))}
-        </SelectFilter>
-        <IconButton label={`Hapus ${vendor.custom_name ?? 'vendor'}`} tone="danger" onClick={onDelete}>
-          <Trash2 className="size-4" aria-hidden />
-        </IconButton>
-      </div>
-    </Card>
   )
 }

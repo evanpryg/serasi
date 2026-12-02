@@ -29,6 +29,10 @@ export type CategorySummary = {
   actual: number
   /** actual + kewajiban yang belum dibayar (sisa kontrak + rencana pengeluaran). */
   committed: number
+  /** "Belum dibayar" kebutuhan ini = committed − actual. */
+  unpaid: number
+  /** "Sisa" kebutuhan ini = planned − committed. Negatif = lebih dari anggaran. */
+  left: number
   isOverBudget: boolean
 }
 
@@ -46,8 +50,25 @@ export type FinanceSummary = {
   outstandingBills: number
   /** Pengeluaran langsung berstatus planned (belum dibayar). */
   plannedExpenses: number
-  /** totalBudget − actualSpent */
+  /** totalBudget − actualSpent. Dipertahankan untuk kompatibilitas; UI memakai `freeBudget`. */
   remainingBudget: number
+  /** "Belum dibayar" = outstandingBills + plannedExpenses. */
+  unpaid: number
+  /**
+   * "Sisa anggaran" = totalBudget − actualSpent − unpaid.
+   * Identitas (diuji di finance.test.ts):
+   *   freeBudget = Σ kebutuhan aktif (planned − committed) − uncategorizedPaid − uncategorizedUnpaid
+   * Jadi jumlah "sisa" per kebutuhan hanya berbeda dari Sisa anggaran sebesar uang/tagihan yang tidak
+   * masuk kebutuhan mana pun; selisih tagihan itu ditampilkan sebagai "Tagihan di luar kebutuhan".
+   */
+  freeBudget: number
+  /**
+   * Belum dibayar yang tidak masuk kebutuhan aktif: sisa tagihan vendor tanpa kebutuhan (category_id null
+   * atau kebutuhan diarsipkan/dihapus) + jadwal bayar tanpa vendor + rincian rencana tanpa kebutuhan aktif.
+   */
+  uncategorizedUnpaid: number
+  /** Sudah dibayar yang tidak masuk kebutuhan aktif (pasangan uncategorizedUnpaid untuk identitas di atas). */
+  uncategorizedPaid: number
   /** Dana terkumpul (input pengguna). */
   availableFunds: number
   /** Dana terkumpul − pengeluaran aktual. */
@@ -108,6 +129,9 @@ export function calculateFinance(input: FinanceInput): FinanceSummary {
   const totalBudget = sum(activeCategories.map((c) => c.planned_amount))
   const cashOnHand = wedding.available_funds - actualSpent
 
+  const activeIds = new Set(activeCategories.map((c) => c.id))
+  const inActive = (categoryId: string | null | undefined) => categoryId != null && activeIds.has(categoryId)
+
   const categorySummaries: CategorySummary[] = activeCategories.map((c) => {
     const catVendors = vendors.filter((v) => v.category_id === c.id)
     const catVendorIds = new Set(catVendors.map((v) => v.id))
@@ -118,8 +142,31 @@ export function calculateFinance(input: FinanceInput): FinanceSummary {
       actual +
       sum(catVendors.map(vendorOutstanding)) +
       sum(plannedExpenseRows.filter((e) => e.category_id === c.id).map((e) => e.amount))
-    return { id: c.id, name: c.name, planned: c.planned_amount, actual, committed, isOverBudget: committed > c.planned_amount }
+    return {
+      id: c.id,
+      name: c.name,
+      planned: c.planned_amount,
+      actual,
+      committed,
+      unpaid: committed - actual,
+      left: c.planned_amount - committed,
+      isOverBudget: committed > c.planned_amount,
+    }
   })
+
+  const unpaid = outstandingBills + plannedExpenses
+  const vendorCategory = new Map(vendors.map((v) => [v.id, v.category_id]))
+  const uncategorizedUnpaid =
+    sum(vendors.filter((v) => !inActive(v.category_id)).map(vendorOutstanding)) +
+    unlinkedScheduled +
+    sum(plannedExpenseRows.filter((e) => !inActive(e.category_id)).map((e) => e.amount))
+  const uncategorizedPaid =
+    sum(paidExpenses.filter((e) => !inActive(e.category_id)).map(expenseValue)) +
+    sum(
+      paidPayments
+        .filter((p) => !p.wedding_vendor_id || !inActive(vendorCategory.get(p.wedding_vendor_id)))
+        .map((p) => p.amount),
+    )
 
   return {
     budgetTarget: wedding.budget_target,
@@ -130,9 +177,13 @@ export function calculateFinance(input: FinanceInput): FinanceSummary {
     outstandingBills,
     plannedExpenses,
     remainingBudget: totalBudget - actualSpent,
+    unpaid,
+    freeBudget: totalBudget - actualSpent - unpaid,
+    uncategorizedUnpaid,
+    uncategorizedPaid,
     availableFunds: wedding.available_funds,
     cashOnHand,
-    unallocatedFunds: cashOnHand - outstandingBills - plannedExpenses,
+    unallocatedFunds: cashOnHand - unpaid,
     allocationGap: totalBudget - wedding.budget_target,
     categories: categorySummaries,
   }

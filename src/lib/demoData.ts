@@ -14,6 +14,36 @@ import type {
   MemberSide,
 } from './database.types'
 import { buildInitialTasks } from './checklistTemplates'
+import { parseDateOnly, toDateOnly } from './format'
+
+/**
+ * Tanggal demo relatif terhadap hari ini agar akun demo selalu terasa "sedang berjalan":
+ * demoDay(-3) = tiga hari lalu, demoDay(10) = sepuluh hari lagi (format YYYY-MM-DD).
+ */
+export function demoDay(offsetDays: number, from: Date = new Date()): string {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate())
+  d.setDate(d.getDate() + offsetDays)
+  return toDateOnly(d)
+}
+
+/** Geser tanggal YYYY-MM-DD sebanyak n hari. */
+function shiftDay(date: string, n: number): string {
+  const d = parseDateOnly(date)
+  d.setDate(d.getDate() + n)
+  return toDateOnly(d)
+}
+
+/** Sabtu pertama pada atau setelah tanggal ini (resepsi biasanya hari Sabtu). */
+function onSaturday(date: string): string {
+  const d = parseDateOnly(date)
+  return shiftDay(date, (6 - d.getDay() + 7) % 7)
+}
+
+/** Hari H demo Gratis: sekitar 75 hari lagi (dibulatkan ke Sabtu). Premium tetap 21 hari setelahnya. */
+const GRATIS_WEDDING = onSaturday(demoDay(75))
+const PREMIUM_WEDDING = shiftDay(GRATIS_WEDDING, 21)
+/** Jam acara di hari H (WIB). */
+const at = (date: string, hm: string) => `${date}T${hm}:00+07:00`
 
 /**
  * Daftar tamu demo berukuran nyata (ratusan undangan) agar tampilan daftar panjang bisa dicoba.
@@ -114,7 +144,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       owner_id: 'demo-user-gratis-1',
       title: 'Pernikahan Bayu & Citra',
       partner_names: 'Bayu & Citra',
-      wedding_date: '2026-11-28',
+      wedding_date: GRATIS_WEDDING,
       city: 'Bandung',
       event_types: ['resepsi', 'akad'],
       guest_estimate: 350,
@@ -141,16 +171,14 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       { id: 'ch2', wedding_id: 'demo-wedding-gratis', event_id: 'ev_demo-gratis_honeymoon', name: 'Tiket pesawat', planned_amount: 3000000, is_archived: false, is_reserve: false, sort_order: 11, notes: null, template_key: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     expenses: [
-      { id: 'e1', wedding_id: 'demo-wedding-gratis', category_id: 'c1', vendor_id: null, title: 'DP Gedung & Katering Puri Suryalaya', amount: 15000000, status: 'paid', expense_date: '2026-09-20', fund_source: 'Tabungan Bersama', proof_path: null, link_url: null, notes: 'Bukti transfer via BCA', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'e2', wedding_id: 'demo-wedding-gratis', category_id: 'c2', vendor_id: null, title: 'DP Dekorasi Sekar Arum', amount: 5000000, status: 'paid', expense_date: '2026-10-05', fund_source: 'Bayu Pratama', proof_path: null, link_url: null, notes: 'Kunci tema rustic-sunda', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'e3', wedding_id: 'demo-wedding-gratis', category_id: 'c3', vendor_id: null, title: 'DP Foto & Video Kala Cerita', amount: 4000000, status: 'paid', expense_date: '2026-10-10', fund_source: 'Citra Lestari', proof_path: null, link_url: null, notes: 'Termin 1 dari 3', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'e4', wedding_id: 'demo-wedding-gratis', category_id: 'c5', vendor_id: null, title: 'Cetak 300 Pcs Undangan Hardcover', amount: 1800000, status: 'paid', expense_date: '2026-10-12', fund_source: 'Tabungan Bersama', proof_path: null, link_url: null, notes: 'Percetakan Pagarsih Bandung', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'e6', wedding_id: 'demo-wedding-gratis', category_id: 'c7', vendor_id: null, title: 'Set alat sholat + Al-Quran', amount: 650000, status: 'paid', expense_date: '2026-10-08', fund_source: null, proof_path: null, link_url: 'https://shopee.co.id/search?keyword=set%20seserahan%20alat%20sholat', notes: 'Warna sage, sudah sampai', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'e2', wedding_id: 'demo-wedding-gratis', category_id: 'c2', vendor_id: null, title: 'DP Dekorasi Sekar Arum', amount: 5000000, status: 'paid', expense_date: demoDay(-8), fund_source: 'Bayu Pratama', proof_path: null, link_url: null, notes: 'Kunci tema rustic-sunda', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'e4', wedding_id: 'demo-wedding-gratis', category_id: 'c5', vendor_id: null, title: 'Cetak 300 Pcs Undangan Hardcover', amount: 1800000, status: 'paid', expense_date: demoDay(-1), fund_source: 'Tabungan Bersama', proof_path: null, link_url: null, notes: 'Percetakan Pagarsih Bandung', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'e6', wedding_id: 'demo-wedding-gratis', category_id: 'c7', vendor_id: null, title: 'Set alat sholat + Al-Quran', amount: 650000, status: 'paid', expense_date: demoDay(-5), fund_source: null, proof_path: null, link_url: 'https://shopee.co.id/search?keyword=set%20seserahan%20alat%20sholat', notes: 'Warna sage, sudah sampai', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'e7', wedding_id: 'demo-wedding-gratis', category_id: 'c7', vendor_id: null, title: 'Skincare set', amount: 1200000, status: 'planned', expense_date: null, fund_source: null, proof_path: null, link_url: 'https://www.tokopedia.com/search?q=skincare%20set%20seserahan', notes: 'Tunggu promo 11.11', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'e8', wedding_id: 'demo-wedding-gratis', category_id: 'c7', vendor_id: null, title: 'Sepatu & tas', amount: 900000, status: 'planned', expense_date: null, fund_source: null, proof_path: null, link_url: null, notes: 'Ukuran sepatu 38', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'el1', wedding_id: 'demo-wedding-gratis', category_id: 'cl1', vendor_id: null, title: 'MUA lamaran Teh Rina', amount: 1500000, actual_amount: 1350000, status: 'paid', expense_date: '2026-08-16', fund_source: null, proof_path: null, link_url: null, notes: 'Dapat diskon 10%', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'el2', wedding_id: 'demo-wedding-gratis', category_id: 'cl2', vendor_id: null, title: 'Backdrop bunga & meja hantaran', amount: 1000000, actual_amount: 900000, status: 'paid', expense_date: '2026-08-15', fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'el3', wedding_id: 'demo-wedding-gratis', category_id: 'cl3', vendor_id: null, title: 'Nasi box & snack 40 pax', amount: 2400000, actual_amount: 2650000, status: 'paid', expense_date: '2026-08-16', fund_source: null, proof_path: null, link_url: null, notes: 'Tambah 5 pax mendadak', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'el1', wedding_id: 'demo-wedding-gratis', category_id: 'cl1', vendor_id: null, title: 'MUA lamaran Teh Rina', amount: 1500000, actual_amount: 1350000, status: 'paid', expense_date: demoDay(-58), fund_source: null, proof_path: null, link_url: null, notes: 'Dapat diskon 10%', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'el2', wedding_id: 'demo-wedding-gratis', category_id: 'cl2', vendor_id: null, title: 'Backdrop bunga & meja hantaran', amount: 1000000, actual_amount: 900000, status: 'paid', expense_date: demoDay(-59), fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'el3', wedding_id: 'demo-wedding-gratis', category_id: 'cl3', vendor_id: null, title: 'Nasi box & snack 40 pax', amount: 2400000, actual_amount: 2650000, status: 'paid', expense_date: demoDay(-58), fund_source: null, proof_path: null, link_url: null, notes: 'Tambah 5 pax mendadak', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'eh1', wedding_id: 'demo-wedding-gratis', category_id: 'ch1', vendor_id: null, title: 'Villa Senggigi 3 malam', amount: 3600000, status: 'planned', expense_date: null, fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'e5', wedding_id: 'demo-wedding-gratis', category_id: 'c5', vendor_id: null, title: 'Souvenir Pouch Batik Halus (350 pcs)', amount: 2000000, status: 'planned', expense_date: null, fund_source: 'Citra Lestari', proof_path: null, link_url: null, notes: 'Estimasi pengrajin Pasar Baru', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
@@ -242,12 +270,13 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       },
     ],
     payments: [
-      { id: 'p1', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v1', amount: 15000000, payment_date: '2026-09-20', due_date: '2026-09-20', status: 'paid', payment_type: 'dp', fund_source: 'Tabungan Bersama', proof_path: null, notes: 'DP booking gedung & tanggal', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p2', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v1', amount: 30000000, payment_date: null, due_date: '2026-11-15', status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Tabungan Bersama', proof_path: null, notes: 'Pelunasan H-13 sebelum acara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p3', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v2', amount: 4000000, payment_date: '2026-10-10', due_date: '2026-10-10', status: 'paid', payment_type: 'dp', fund_source: 'Citra Lestari', proof_path: null, notes: 'DP kunci tim fotografer', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p4', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v2', amount: 8000000, payment_date: null, due_date: '2026-11-20', status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Bayu Pratama', proof_path: null, notes: 'Pelunasan sisa termin foto', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p1', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v1', amount: 15000000, payment_date: demoDay(-23), due_date: demoDay(-23), status: 'paid', payment_type: 'dp', fund_source: 'Tabungan Bersama', proof_path: null, notes: 'DP booking gedung & tanggal', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p2', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v1', amount: 30000000, payment_date: null, due_date: shiftDay(GRATIS_WEDDING, -13), status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Tabungan Bersama', proof_path: null, notes: 'Pelunasan H-13 sebelum acara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p3', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v2', amount: 4000000, payment_date: demoDay(-3), due_date: demoDay(-3), status: 'paid', payment_type: 'dp', fund_source: 'Citra Lestari', proof_path: null, notes: 'DP kunci tim fotografer', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p5', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v3', amount: 2000000, payment_date: null, due_date: demoDay(10), status: 'scheduled', payment_type: 'dp', fund_source: null, proof_path: null, notes: 'DP rias & busana', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p4', wedding_id: 'demo-wedding-gratis', wedding_vendor_id: 'v2', amount: 8000000, payment_date: null, due_date: shiftDay(GRATIS_WEDDING, -8), status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Bayu Pratama', proof_path: null, notes: 'Pelunasan sisa termin foto', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
-    tasks: buildInitialTasks('demo-wedding-gratis', '2026-11-28'),
+    tasks: buildInitialTasks('demo-wedding-gratis', GRATIS_WEDDING),
     guests: [
       { id: 'g1', wedding_id: 'demo-wedding-gratis', name: 'Keluarga Besar Abah Sukarna', side: 'cpp', group_name: 'Saudara', guest_count: 5, invitation_status: 'terkirim', rsvp_status: 'hadir', notes: 'Menginap di hotel dekat venue', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'g2', wedding_id: 'demo-wedding-gratis', name: 'Om Dedi & Tante Rita', side: 'cpw', group_name: 'Saudara', guest_count: 2, invitation_status: 'terkirim', rsvp_status: 'hadir', notes: 'Saksi akad dari pihak wanita', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
@@ -261,15 +290,15 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       { id: 'g10', wedding_id: 'demo-wedding-gratis', name: 'Bpk. Ketua RT 04 & Pengurus RW Sukajadi', side: 'cpp', group_name: 'Tetangga', guest_count: 3, invitation_status: 'belum', rsvp_status: 'menunggu', notes: 'Undangan fisik akan diantar langsung oleh Bayu', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     rundown: [
-      { id: 'r1', wedding_id: 'demo-wedding-gratis', title: 'Makeup & Busana Akad Nikah (Sunda Siger)', starts_at: '2026-11-28T05:00:00+07:00', ends_at: '2026-11-28T07:00:00+07:00', location: 'Ruang Rias Pengantin Puri Suryalaya', person_in_charge: 'Teh Nita (MUA D’Larasati)', sort_order: 1, notes: 'Sarapan hangat disiapkan sebelum pemasangan siger melati.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r2', wedding_id: 'demo-wedding-gratis', title: 'Penyambutan Rombongan Calon Pengantin Pria', starts_at: '2026-11-28T07:00:00+07:00', ends_at: '2026-11-28T07:30:00+07:00', location: 'Pintu Masuk Utama Gedung', person_in_charge: 'Kang Denny (WO) & Perwakilan Keluarga', sort_order: 2, notes: 'Pengalungan melati oleh Ibunda CPW kepada Bayu, diiringi kecapi suling lembut.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r3', wedding_id: 'demo-wedding-gratis', title: 'Akad Nikah Khidmat & Ijab Qabul', starts_at: '2026-11-28T07:30:00+07:00', ends_at: '2026-11-28T08:45:00+07:00', location: 'Meja Akad Pelaminan Utama', person_in_charge: 'Penghulu KUA Sukajadi & Saksi Nikah', sort_order: 3, notes: 'Sound mic dan mahar logam mulia 10 gram sudah diposisikan siap di meja.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r4', wedding_id: 'demo-wedding-gratis', title: 'Sungkeman & Prosesi Adat Sunda (Sawer, Huap Lingkung, Bakakak)', starts_at: '2026-11-28T08:45:00+07:00', ends_at: '2026-11-28T09:45:00+07:00', location: 'Area Pelaminan & Depan Panggung', person_in_charge: 'MC Adat Sunda (Kang Ujang)', sort_order: 4, notes: 'Siapkan beras kuning, payung sawer, dan ayam bakakak di piring daun.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r5', wedding_id: 'demo-wedding-gratis', title: 'Istirahat, Makan Pagi Pengantin & Retouch Busana Resepsi', starts_at: '2026-11-28T09:45:00+07:00', ends_at: '2026-11-28T10:45:00+07:00', location: 'Ruang VIP Pengantin', person_in_charge: 'Teh Nita & Pendamping Keluarga', sort_order: 5, notes: 'Pengantin wajib istirahat santai minum air hangat dan makan porsi cukup.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r6', wedding_id: 'demo-wedding-gratis', title: 'Kirab Pengantin Resepsi & Pembukaan', starts_at: '2026-11-28T11:00:00+07:00', ends_at: '2026-11-28T11:30:00+07:00', location: 'Karpet Merah ke Pelaminan', person_in_charge: 'Kang Denny (WO) & MC', sort_order: 6, notes: 'Iring-iringan pager ayu & keluarga inti, iringan musik Harmoni Acoustic.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r7', wedding_id: 'demo-wedding-gratis', title: 'Ramah Tamah, Santap Siang & Foto Bersama Tamu Undangan', starts_at: '2026-11-28T11:30:00+07:00', ends_at: '2026-11-28T13:30:00+07:00', location: 'Ballroom & Pelaminan', person_in_charge: 'Kala Cerita Fotografi & Tim Katering', sort_order: 7, notes: 'Antrean foto dipandu per grup: VIP, Keluarga, Rekan Kantor, Sahabat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r8', wedding_id: 'demo-wedding-gratis', title: 'Lempar Handbouquet & Penutupan Acara', starts_at: '2026-11-28T13:30:00+07:00', ends_at: '2026-11-28T14:00:00+07:00', location: 'Tengah Ballroom Gedung', person_in_charge: 'MC & WO', sort_order: 8, notes: 'Momen heboh bersama sahabat bujang & gadis yang hadir.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'r9', wedding_id: 'demo-wedding-gratis', title: 'Pengecekan Kotak Angpao, Serah Terima Souvenir & Packing', starts_at: '2026-11-28T14:00:00+07:00', ends_at: '2026-11-28T15:00:00+07:00', location: 'Ruang Panitia & Keamanan', person_in_charge: 'Om Dedi & Bendahara Keluarga', sort_order: 9, notes: 'Kotak angpao disegel dan dibawa mobil keluarga inti.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r1', wedding_id: 'demo-wedding-gratis', title: 'Makeup & Busana Akad Nikah (Sunda Siger)', starts_at: at(GRATIS_WEDDING, '05:00'), ends_at: at(GRATIS_WEDDING, '07:00'), location: 'Ruang Rias Pengantin Puri Suryalaya', person_in_charge: 'Teh Nita (MUA D’Larasati)', sort_order: 1, notes: 'Sarapan hangat disiapkan sebelum pemasangan siger melati.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r2', wedding_id: 'demo-wedding-gratis', title: 'Penyambutan Rombongan Calon Pengantin Pria', starts_at: at(GRATIS_WEDDING, '07:00'), ends_at: at(GRATIS_WEDDING, '07:30'), location: 'Pintu Masuk Utama Gedung', person_in_charge: 'Kang Denny (WO) & Perwakilan Keluarga', sort_order: 2, notes: 'Pengalungan melati oleh Ibunda CPW kepada Bayu, diiringi kecapi suling lembut.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r3', wedding_id: 'demo-wedding-gratis', title: 'Akad Nikah Khidmat & Ijab Qabul', starts_at: at(GRATIS_WEDDING, '07:30'), ends_at: at(GRATIS_WEDDING, '08:45'), location: 'Meja Akad Pelaminan Utama', person_in_charge: 'Penghulu KUA Sukajadi & Saksi Nikah', sort_order: 3, notes: 'Sound mic dan mahar logam mulia 10 gram sudah diposisikan siap di meja.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r4', wedding_id: 'demo-wedding-gratis', title: 'Sungkeman & Prosesi Adat Sunda (Sawer, Huap Lingkung, Bakakak)', starts_at: at(GRATIS_WEDDING, '08:45'), ends_at: at(GRATIS_WEDDING, '09:45'), location: 'Area Pelaminan & Depan Panggung', person_in_charge: 'MC Adat Sunda (Kang Ujang)', sort_order: 4, notes: 'Siapkan beras kuning, payung sawer, dan ayam bakakak di piring daun.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r5', wedding_id: 'demo-wedding-gratis', title: 'Istirahat, Makan Pagi Pengantin & Retouch Busana Resepsi', starts_at: at(GRATIS_WEDDING, '09:45'), ends_at: at(GRATIS_WEDDING, '10:45'), location: 'Ruang VIP Pengantin', person_in_charge: 'Teh Nita & Pendamping Keluarga', sort_order: 5, notes: 'Pengantin wajib istirahat santai minum air hangat dan makan porsi cukup.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r6', wedding_id: 'demo-wedding-gratis', title: 'Kirab Pengantin Resepsi & Pembukaan', starts_at: at(GRATIS_WEDDING, '11:00'), ends_at: at(GRATIS_WEDDING, '11:30'), location: 'Karpet Merah ke Pelaminan', person_in_charge: 'Kang Denny (WO) & MC', sort_order: 6, notes: 'Iring-iringan pager ayu & keluarga inti, iringan musik Harmoni Acoustic.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r7', wedding_id: 'demo-wedding-gratis', title: 'Ramah Tamah, Santap Siang & Foto Bersama Tamu Undangan', starts_at: at(GRATIS_WEDDING, '11:30'), ends_at: at(GRATIS_WEDDING, '13:30'), location: 'Ballroom & Pelaminan', person_in_charge: 'Kala Cerita Fotografi & Tim Katering', sort_order: 7, notes: 'Antrean foto dipandu per grup: VIP, Keluarga, Rekan Kantor, Sahabat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r8', wedding_id: 'demo-wedding-gratis', title: 'Lempar Handbouquet & Penutupan Acara', starts_at: at(GRATIS_WEDDING, '13:30'), ends_at: at(GRATIS_WEDDING, '14:00'), location: 'Tengah Ballroom Gedung', person_in_charge: 'MC & WO', sort_order: 8, notes: 'Momen heboh bersama sahabat bujang & gadis yang hadir.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'r9', wedding_id: 'demo-wedding-gratis', title: 'Pengecekan Kotak Angpao, Serah Terima Souvenir & Packing', starts_at: at(GRATIS_WEDDING, '14:00'), ends_at: at(GRATIS_WEDDING, '15:00'), location: 'Ruang Panitia & Keamanan', person_in_charge: 'Om Dedi & Bendahara Keluarga', sort_order: 9, notes: 'Kotak angpao disegel dan dibawa mobil keluarga inti.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     dashboardData: {
       categories: [
@@ -281,9 +310,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
         { id: 'c6', name: 'Dana Darurat / Cadangan', planned_amount: 10000000, is_archived: false, is_reserve: true },
       ],
       expenses: [
-        { category_id: 'c1', amount: 15000000, status: 'paid' },
         { category_id: 'c2', amount: 5000000, status: 'paid' },
-        { category_id: 'c3', amount: 4000000, status: 'paid' },
         { category_id: 'c5', amount: 1800000, status: 'paid' },
       ],
       vendors: [
@@ -292,16 +319,17 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
         { id: 'v3', category_id: 'c4', status: 'dipilih', contract_amount: 8000000, custom_name: 'Sanggar Rias D’Larasati (Sunda Siger)' },
       ],
       payments: [
-        { id: 'p1', wedding_vendor_id: 'v1', amount: 15000000, status: 'paid', due_date: '2026-09-20' },
-        { id: 'p2', wedding_vendor_id: 'v1', amount: 30000000, status: 'scheduled', due_date: '2026-11-15' },
-        { id: 'p3', wedding_vendor_id: 'v2', amount: 4000000, status: 'paid', due_date: '2026-10-10' },
-        { id: 'p4', wedding_vendor_id: 'v2', amount: 8000000, status: 'scheduled', due_date: '2026-11-20' },
+        { id: 'p1', wedding_vendor_id: 'v1', amount: 15000000, status: 'paid', due_date: demoDay(-23) },
+        { id: 'p2', wedding_vendor_id: 'v1', amount: 30000000, status: 'scheduled', due_date: shiftDay(GRATIS_WEDDING, -13) },
+        { id: 'p3', wedding_vendor_id: 'v2', amount: 4000000, status: 'paid', due_date: demoDay(-3) },
+        { id: 'p5', wedding_vendor_id: 'v3', amount: 2000000, status: 'scheduled', due_date: demoDay(10) },
+        { id: 'p4', wedding_vendor_id: 'v2', amount: 8000000, status: 'scheduled', due_date: shiftDay(GRATIS_WEDDING, -8) },
       ],
       tasks: [
-        { id: 't4', title: 'Fitting pertama kebaya Sunda Siger & beskap', status: 'todo', due_date: '2026-10-25', priority: 'high', is_archived: false },
-        { id: 't5', title: 'Kunci menu katering dan tester prasmanan final', status: 'in_progress', due_date: '2026-10-30', priority: 'medium', is_archived: false },
-        { id: 't6', title: 'Distribusi 300 undangan fisik ke keluarga besar', status: 'todo', due_date: '2026-11-08', priority: 'high', is_archived: false },
-        { id: 't1', title: 'DP Gedung & Booking Tanggal 28 November', status: 'done', due_date: '2026-09-20', priority: 'high', is_archived: false },
+        { id: 't4', title: 'Fitting pertama kebaya Sunda Siger & beskap', status: 'todo', due_date: demoDay(12), priority: 'high', is_archived: false },
+        { id: 't5', title: 'Kunci menu katering dan tester prasmanan final', status: 'in_progress', due_date: demoDay(17), priority: 'medium', is_archived: false },
+        { id: 't6', title: 'Distribusi 300 undangan fisik ke keluarga besar', status: 'todo', due_date: demoDay(26), priority: 'high', is_archived: false },
+        { id: 't1', title: 'DP gedung & booking tanggal', status: 'done', due_date: demoDay(-23), priority: 'high', is_archived: false },
       ],
     },
     personalityData: {
@@ -335,7 +363,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
     id: 'demo-premium',
     email: 'demo.premium@serasi.app',
     label: 'Demo 2: Versi Berbayar (Premium)',
-    tierLabel: '👑 Paket Premium Aktif',
+    tierLabel: 'Paket Premium Aktif',
     badgeTone: 'gold',
     isPremium: true,
     description: 'Dimas & Aluna · Pasangan INTJ & INFJ · Akun Premium Lengkap (Bebas Tambah & Coba Data)',
@@ -373,7 +401,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       owner_id: 'demo-user-premium-1',
       title: 'Pernikahan Dimas & Aluna',
       partner_names: 'Dimas & Aluna',
-      wedding_date: '2026-12-19',
+      wedding_date: PREMIUM_WEDDING,
       city: 'Jakarta Selatan',
       event_types: ['resepsi', 'akad'],
       guest_estimate: 450,
@@ -398,13 +426,10 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       { id: 'p-ch1', wedding_id: 'demo-wedding-premium', event_id: 'ev_demo-premium_honeymoon', name: 'Hotel Bali', planned_amount: 12000000, is_archived: false, is_reserve: false, sort_order: 10, notes: 'Ubud 4 malam', template_key: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     expenses: [
-      { id: 'p-el1', wedding_id: 'demo-wedding-premium', category_id: 'p-cl2', vendor_id: null, title: 'Floral arch & table setting', amount: 6000000, actual_amount: 5400000, status: 'paid', expense_date: '2026-07-20', fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-el2', wedding_id: 'demo-wedding-premium', category_id: 'p-cl1', vendor_id: null, title: 'MUA lamaran', amount: 3500000, actual_amount: 3500000, status: 'paid', expense_date: '2026-07-20', fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-ep1', wedding_id: 'demo-wedding-premium', category_id: 'p-cp1', vendor_id: null, title: 'DP fotografer prewed', amount: 4000000, status: 'paid', expense_date: '2026-09-01', fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-e1', wedding_id: 'demo-wedding-premium', category_id: 'p-c1', vendor_id: null, title: 'DP 50% Venue Plataran Dharmawangsa', amount: 35000000, status: 'paid', expense_date: '2026-08-15', fund_source: 'Rekening Bersama Mandiri', proof_path: null, link_url: null, notes: 'Kontrak sewa penuh venue & taman', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-e2', wedding_id: 'demo-wedding-premium', category_id: 'p-c2', vendor_id: null, title: 'DP Catering & Food Tasting', amount: 20000000, status: 'paid', expense_date: '2026-09-05', fund_source: 'Dimas Wicaksono', proof_path: null, link_url: null, notes: 'Menu western & signature nusantara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-e3', wedding_id: 'demo-wedding-premium', category_id: 'p-c3', vendor_id: null, title: 'DP Dekorasi & Lighting', amount: 10000000, status: 'paid', expense_date: '2026-09-25', fund_source: 'Aluna Saraswati', proof_path: null, link_url: null, notes: 'Tema botanical white & champagne', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-e4', wedding_id: 'demo-wedding-premium', category_id: 'p-c4', vendor_id: null, title: 'DP Sinematografi The Leonardi', amount: 7500000, status: 'paid', expense_date: '2026-10-01', fund_source: 'Dimas Wicaksono', proof_path: null, link_url: null, notes: 'Termasuk drone aerial shoot', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-el1', wedding_id: 'demo-wedding-premium', category_id: 'p-cl2', vendor_id: null, title: 'Floral arch & table setting', amount: 6000000, actual_amount: 5400000, status: 'paid', expense_date: demoDay(-85), fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-el2', wedding_id: 'demo-wedding-premium', category_id: 'p-cl1', vendor_id: null, title: 'MUA lamaran', amount: 3500000, actual_amount: 3500000, status: 'paid', expense_date: demoDay(-85), fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-ep1', wedding_id: 'demo-wedding-premium', category_id: 'p-cp1', vendor_id: null, title: 'DP fotografer prewed', amount: 4000000, status: 'paid', expense_date: demoDay(-42), fund_source: null, proof_path: null, link_url: null, notes: null, created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-e2', wedding_id: 'demo-wedding-premium', category_id: 'p-c2', vendor_id: null, title: 'DP Catering & Food Tasting', amount: 20000000, status: 'paid', expense_date: demoDay(-38), fund_source: 'Dimas Wicaksono', proof_path: null, link_url: null, notes: 'Menu western & signature nusantara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     vendors: [
       {
@@ -469,7 +494,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
         quoted_amount: 13000000,
         contract_amount: 12000000,
         service_scope: 'Makeup akad soft natural glam Aluna, touchup resepsi evening look, hair stylist profesional, gaun resepsi mermaid custom silk, tuxedo bespoke Dimas.',
-        extra_costs_note: 'Trial makeup sudah dilakukan 1 Oktober 2026.',
+        extra_costs_note: 'Trial makeup sudah dilakukan.',
         contact_note: 'Marlene (0818-0909-8787)',
         notes: 'Aluna merasa sangat cocok dengan karakter riasannya.',
         created_at: '2026-10-13T00:00:00Z',
@@ -494,14 +519,15 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       },
     ],
     payments: [
-      { id: 'p-p1', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v1', amount: 35000000, payment_date: '2026-08-15', due_date: '2026-08-15', status: 'paid', payment_type: 'dp', fund_source: 'Rekening Bersama Mandiri', proof_path: null, notes: 'DP konfirmasi venue Plataran', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-p2', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v1', amount: 35000000, payment_date: null, due_date: '2026-11-20', status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Rekening Bersama Mandiri', proof_path: null, notes: 'Pelunasan sisa venue H-30', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-p3', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v2', amount: 7500000, payment_date: '2026-10-01', due_date: '2026-10-01', status: 'paid', payment_type: 'dp', fund_source: 'Dimas Wicaksono', proof_path: null, notes: 'DP dokumentasi The Leonardi', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-p4', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v2', amount: 7500000, payment_date: null, due_date: '2026-12-05', status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Dimas Wicaksono', proof_path: null, notes: 'Pelunasan H-14 acara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-p5', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v3', amount: 10000000, payment_date: '2026-09-25', due_date: '2026-09-25', status: 'paid', payment_type: 'dp', fund_source: 'Aluna Saraswati', proof_path: null, notes: 'DP Dekorasi Stupa Caspea', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-p6', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v3', amount: 15000000, payment_date: null, due_date: '2026-12-01', status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Aluna Saraswati', proof_path: null, notes: 'Pelunasan sisa dekorasi', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p1', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v1', amount: 35000000, payment_date: demoDay(-59), due_date: demoDay(-59), status: 'paid', payment_type: 'dp', fund_source: 'Rekening Bersama Mandiri', proof_path: null, notes: 'DP konfirmasi venue Plataran', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p2', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v1', amount: 35000000, payment_date: null, due_date: shiftDay(PREMIUM_WEDDING, -29), status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Rekening Bersama Mandiri', proof_path: null, notes: 'Pelunasan sisa venue H-30', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p3', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v2', amount: 7500000, payment_date: demoDay(-12), due_date: demoDay(-12), status: 'paid', payment_type: 'dp', fund_source: 'Dimas Wicaksono', proof_path: null, notes: 'DP dokumentasi The Leonardi', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p4', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v2', amount: 7500000, payment_date: null, due_date: shiftDay(PREMIUM_WEDDING, -14), status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Dimas Wicaksono', proof_path: null, notes: 'Pelunasan H-14 acara', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p5', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v3', amount: 10000000, payment_date: demoDay(-18), due_date: demoDay(-18), status: 'paid', payment_type: 'dp', fund_source: 'Aluna Saraswati', proof_path: null, notes: 'DP Dekorasi Stupa Caspea', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p7', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v4', amount: 4000000, payment_date: null, due_date: demoDay(12), status: 'scheduled', payment_type: 'dp', fund_source: null, proof_path: null, notes: 'DP gaun & rias', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-p6', wedding_id: 'demo-wedding-premium', wedding_vendor_id: 'p-v3', amount: 15000000, payment_date: null, due_date: shiftDay(PREMIUM_WEDDING, -18), status: 'scheduled', payment_type: 'pelunasan', fund_source: 'Aluna Saraswati', proof_path: null, notes: 'Pelunasan sisa dekorasi', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
-    tasks: buildInitialTasks('demo-wedding-premium', '2026-12-19'),
+    tasks: buildInitialTasks('demo-wedding-premium', PREMIUM_WEDDING),
     guests: [
       { id: 'p-g1', wedding_id: 'demo-wedding-premium', name: 'Prof. Dr. Ir. Soegito Hardjono & Istri', side: 'cpp', group_name: 'Tokoh/VIP', guest_count: 2, invitation_status: 'terkirim', rsvp_status: 'hadir', notes: 'Mantan Direktur BUMN, tempat duduk Meja VIP 1', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
       { id: 'p-g2', wedding_id: 'demo-wedding-premium', name: 'Keluarga Besar Wicaksono Solo', side: 'cpp', group_name: 'Saudara', guest_count: 6, invitation_status: 'terkirim', rsvp_status: 'hadir', notes: 'Rombongan keluarga ayah Dimas', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
@@ -515,15 +541,15 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
       ...buildDemoGuestCrowd('demo-wedding-premium', 160),
     ],
     rundown: [
-      { id: 'p-r1', wedding_id: 'demo-wedding-premium', title: 'Executive MUA & Hair Styling Sesi 1 (Akad)', starts_at: '2026-12-19T06:00:00+07:00', ends_at: '2026-12-19T08:00:00+07:00', location: 'The Presidential Suite Plataran', person_in_charge: 'Marlene Hariman Studio', sort_order: 1, notes: 'Sarapan healthy bowl disajikan untuk kedua mempelai.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r2', wedding_id: 'demo-wedding-premium', title: 'Akad Nikah Khidmat & Penyerahan Mahar', starts_at: '2026-12-19T08:30:00+07:00', ends_at: '2026-12-19T10:00:00+07:00', location: 'The Glass Pavilion Plataran', person_in_charge: 'KUA Kebayoran Baru & One Heart WO', sort_order: 2, notes: 'Pemberkatan & ijab qabul disaksikan 50 keluarga inti.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r3', wedding_id: 'demo-wedding-premium', title: 'Intimate Family Lunch & Sungkeman', starts_at: '2026-12-19T10:00:00+07:00', ends_at: '2026-12-19T12:00:00+07:00', location: 'Private Dining Room Plataran', person_in_charge: 'Tim Banquet Plataran & WO', sort_order: 3, notes: 'Makan siang santai khusus keluarga sebelum istirahat siang.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r4', wedding_id: 'demo-wedding-premium', title: 'Istirahat Siang Pengantin & Onsite SDE Video Editing', starts_at: '2026-12-19T12:00:00+07:00', ends_at: '2026-12-19T15:30:00+07:00', location: 'Presidential Suite & Media Room', person_in_charge: 'The Leonardi Media Crew', sort_order: 4, notes: 'Pengantin istirahat penuh; tim video menyelesaikan cut teaser akad.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r5', wedding_id: 'demo-wedding-premium', title: 'Retouch Evening Makeup & Gaun Resepsi Couture', starts_at: '2026-12-19T15:30:00+07:00', ends_at: '2026-12-19T17:30:00+07:00', location: 'The Presidential Suite Plataran', person_in_charge: 'Marlene Hariman Studio', sort_order: 5, notes: 'Ganti busana malam dan hair down styling.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r6', wedding_id: 'demo-wedding-premium', title: 'Welcoming Cocktail & Registrasi Barcode Tamu VIP', starts_at: '2026-12-19T18:00:00+07:00', ends_at: '2026-12-19T18:45:00+07:00', location: 'Foyer Taman & Glass Pavilion', person_in_charge: 'One Heart WO Concierge', sort_order: 6, notes: 'Live jazz quartet mengiringi canape & mocktail welcome drink.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r7', wedding_id: 'demo-wedding-premium', title: 'Grand Entrance Resepsi Malam & Penayangan Same Day Edit (SDE)', starts_at: '2026-12-19T19:00:00+07:00', ends_at: '2026-12-19T19:30:00+07:00', location: 'Grand Garden Ballroom', person_in_charge: 'One Heart WO Lead (Kevin) & AV Team', sort_order: 7, notes: 'Lampu taman meredup, video SDE diputar di videotron LED 6x3m.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r8', wedding_id: 'demo-wedding-premium', title: 'Dinner Buffet, Toast, & Foto Bersama Tamu Undangan', starts_at: '2026-12-19T19:30:00+07:00', ends_at: '2026-12-19T21:00:00+07:00', location: 'Grand Garden Ballroom & Outdoor Gazebo', person_in_charge: 'Banquet & Fotografer', sort_order: 8, notes: 'Sesi santap malam iringan musik romantis & ramah tamah hangat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
-      { id: 'p-r9', wedding_id: 'demo-wedding-premium', title: 'After Party Akustik & Closing Fireworks Sparkler', starts_at: '2026-12-19T21:00:00+07:00', ends_at: '2026-12-19T22:00:00+07:00', location: 'Outdoor Poolside Plataran', person_in_charge: 'WO & Seluruh Sahabat', sort_order: 9, notes: 'Pelepasan sparkler api dingin bersama para sahabat terdekat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r1', wedding_id: 'demo-wedding-premium', title: 'Executive MUA & Hair Styling Sesi 1 (Akad)', starts_at: at(PREMIUM_WEDDING, '06:00'), ends_at: at(PREMIUM_WEDDING, '08:00'), location: 'The Presidential Suite Plataran', person_in_charge: 'Marlene Hariman Studio', sort_order: 1, notes: 'Sarapan healthy bowl disajikan untuk kedua mempelai.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r2', wedding_id: 'demo-wedding-premium', title: 'Akad Nikah Khidmat & Penyerahan Mahar', starts_at: at(PREMIUM_WEDDING, '08:30'), ends_at: at(PREMIUM_WEDDING, '10:00'), location: 'The Glass Pavilion Plataran', person_in_charge: 'KUA Kebayoran Baru & One Heart WO', sort_order: 2, notes: 'Pemberkatan & ijab qabul disaksikan 50 keluarga inti.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r3', wedding_id: 'demo-wedding-premium', title: 'Intimate Family Lunch & Sungkeman', starts_at: at(PREMIUM_WEDDING, '10:00'), ends_at: at(PREMIUM_WEDDING, '12:00'), location: 'Private Dining Room Plataran', person_in_charge: 'Tim Banquet Plataran & WO', sort_order: 3, notes: 'Makan siang santai khusus keluarga sebelum istirahat siang.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r4', wedding_id: 'demo-wedding-premium', title: 'Istirahat Siang Pengantin & Onsite SDE Video Editing', starts_at: at(PREMIUM_WEDDING, '12:00'), ends_at: at(PREMIUM_WEDDING, '15:30'), location: 'Presidential Suite & Media Room', person_in_charge: 'The Leonardi Media Crew', sort_order: 4, notes: 'Pengantin istirahat penuh; tim video menyelesaikan cut teaser akad.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r5', wedding_id: 'demo-wedding-premium', title: 'Retouch Evening Makeup & Gaun Resepsi Couture', starts_at: at(PREMIUM_WEDDING, '15:30'), ends_at: at(PREMIUM_WEDDING, '17:30'), location: 'The Presidential Suite Plataran', person_in_charge: 'Marlene Hariman Studio', sort_order: 5, notes: 'Ganti busana malam dan hair down styling.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r6', wedding_id: 'demo-wedding-premium', title: 'Welcoming Cocktail & Registrasi Barcode Tamu VIP', starts_at: at(PREMIUM_WEDDING, '18:00'), ends_at: at(PREMIUM_WEDDING, '18:45'), location: 'Foyer Taman & Glass Pavilion', person_in_charge: 'One Heart WO Concierge', sort_order: 6, notes: 'Live jazz quartet mengiringi canape & mocktail welcome drink.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r7', wedding_id: 'demo-wedding-premium', title: 'Grand Entrance Resepsi Malam & Penayangan Same Day Edit (SDE)', starts_at: at(PREMIUM_WEDDING, '19:00'), ends_at: at(PREMIUM_WEDDING, '19:30'), location: 'Grand Garden Ballroom', person_in_charge: 'One Heart WO Lead (Kevin) & AV Team', sort_order: 7, notes: 'Lampu taman meredup, video SDE diputar di videotron LED 6x3m.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r8', wedding_id: 'demo-wedding-premium', title: 'Dinner Buffet, Toast, & Foto Bersama Tamu Undangan', starts_at: at(PREMIUM_WEDDING, '19:30'), ends_at: at(PREMIUM_WEDDING, '21:00'), location: 'Grand Garden Ballroom & Outdoor Gazebo', person_in_charge: 'Banquet & Fotografer', sort_order: 8, notes: 'Sesi santap malam iringan musik romantis & ramah tamah hangat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
+      { id: 'p-r9', wedding_id: 'demo-wedding-premium', title: 'After Party Akustik & Closing Fireworks Sparkler', starts_at: at(PREMIUM_WEDDING, '21:00'), ends_at: at(PREMIUM_WEDDING, '22:00'), location: 'Outdoor Poolside Plataran', person_in_charge: 'WO & Seluruh Sahabat', sort_order: 9, notes: 'Pelepasan sparkler api dingin bersama para sahabat terdekat.', created_at: '2026-10-13T00:00:00Z', updated_at: '2026-10-13T00:00:00Z' },
     ],
     dashboardData: {
       categories: [
@@ -535,10 +561,7 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
         { id: 'p-c6', name: 'Dana Cadangan Keluarga', planned_amount: 10000000, is_archived: false, is_reserve: true },
       ],
       expenses: [
-        { category_id: 'p-c1', amount: 35000000, status: 'paid' },
         { category_id: 'p-c2', amount: 20000000, status: 'paid' },
-        { category_id: 'p-c3', amount: 10000000, status: 'paid' },
-        { category_id: 'p-c4', amount: 7500000, status: 'paid' },
       ],
       vendors: [
         { id: 'p-v1', category_id: 'p-c1', status: 'dipilih', contract_amount: 70000000, custom_name: 'Plataran Dharmawangsa Jakarta' },
@@ -548,18 +571,19 @@ export const DEMO_ACCOUNTS: Record<DemoAccountId, DemoAccount> = {
         { id: 'p-v5', category_id: null, status: 'dipilih', contract_amount: 11000000, custom_name: 'One Heart Wedding Organizer Jakarta' },
       ],
       payments: [
-        { id: 'p-p1', wedding_vendor_id: 'p-v1', amount: 35000000, status: 'paid', due_date: '2026-08-15' },
-        { id: 'p-p2', wedding_vendor_id: 'p-v1', amount: 35000000, status: 'scheduled', due_date: '2026-11-20' },
-        { id: 'p-p3', wedding_vendor_id: 'p-v2', amount: 7500000, status: 'paid', due_date: '2026-10-01' },
-        { id: 'p-p4', wedding_vendor_id: 'p-v2', amount: 7500000, status: 'scheduled', due_date: '2026-12-05' },
-        { id: 'p-p5', wedding_vendor_id: 'p-v3', amount: 10000000, status: 'paid', due_date: '2026-09-25' },
-        { id: 'p-p6', wedding_vendor_id: 'p-v3', amount: 15000000, status: 'scheduled', due_date: '2026-12-01' },
+        { id: 'p-p1', wedding_vendor_id: 'p-v1', amount: 35000000, status: 'paid', due_date: demoDay(-59) },
+        { id: 'p-p2', wedding_vendor_id: 'p-v1', amount: 35000000, status: 'scheduled', due_date: shiftDay(PREMIUM_WEDDING, -29) },
+        { id: 'p-p3', wedding_vendor_id: 'p-v2', amount: 7500000, status: 'paid', due_date: demoDay(-12) },
+        { id: 'p-p4', wedding_vendor_id: 'p-v2', amount: 7500000, status: 'scheduled', due_date: shiftDay(PREMIUM_WEDDING, -14) },
+        { id: 'p-p5', wedding_vendor_id: 'p-v3', amount: 10000000, status: 'paid', due_date: demoDay(-18) },
+        { id: 'p-p7', wedding_vendor_id: 'p-v4', amount: 4000000, status: 'scheduled', due_date: demoDay(12) },
+        { id: 'p-p6', wedding_vendor_id: 'p-v3', amount: 15000000, status: 'scheduled', due_date: shiftDay(PREMIUM_WEDDING, -18) },
       ],
       tasks: [
-        { id: 'p-t3', title: 'Review rundown acara bersama One Heart WO', status: 'todo', due_date: '2026-11-10', priority: 'high', is_archived: false },
-        { id: 'p-t4', title: 'Finalisasi daftar 450 undangan VIP, kolega & keluarga', status: 'in_progress', due_date: '2026-11-15', priority: 'high', is_archived: false },
-        { id: 'p-t2', title: 'Fitting Gaun Pengantin Couture & Bespoke Tuxedo', status: 'in_progress', due_date: '2026-10-20', priority: 'high', is_archived: false },
-        { id: 'p-t1', title: 'DP Venue Plataran Dharmawangsa & Kunci Tanggal 19 Desember', status: 'done', due_date: '2026-08-15', priority: 'high', is_archived: false },
+        { id: 'p-t3', title: 'Review rundown acara bersama One Heart WO', status: 'todo', due_date: demoDay(28), priority: 'high', is_archived: false },
+        { id: 'p-t4', title: 'Finalisasi daftar 450 undangan VIP, kolega & keluarga', status: 'in_progress', due_date: demoDay(33), priority: 'high', is_archived: false },
+        { id: 'p-t2', title: 'Fitting Gaun Pengantin Couture & Bespoke Tuxedo', status: 'in_progress', due_date: demoDay(7), priority: 'high', is_archived: false },
+        { id: 'p-t1', title: 'DP venue Plataran Dharmawangsa & kunci tanggal', status: 'done', due_date: demoDay(-59), priority: 'high', is_archived: false },
       ],
     },
     personalityData: {

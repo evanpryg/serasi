@@ -8,10 +8,10 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ title, description, action, className }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6', className)}>
+    <div className={cn('flex items-start justify-between gap-4 px-4 pt-4 lg:px-6 lg:pt-6', className)}>
       <div className="min-w-0">
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
+        <h2 className="text-[0.9375rem] font-semibold text-ink lg:text-base">{title}</h2>
+        {description && <p className="mt-0.5 text-meta text-ink-muted">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
@@ -19,7 +19,7 @@ export function CardHeader({ title, description, action, className }: { title: R
 }
 
 export function CardBody({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5 sm:p-6', className)} {...rest} />
+  return <div className={cn('p-4 lg:p-6', className)} {...rest} />
 }
 
 type BadgeTone = 'neutral' | 'primary' | 'gold' | 'success' | 'warning' | 'danger'

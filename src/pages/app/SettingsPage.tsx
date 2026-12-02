@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Camera, Crown, Download, Info, Loader2, LogOut, Save, ShieldAlert, ShieldCheck, Trash2, UserMinus } from 'lucide-react'
+import { Camera, Crown, Download, Loader2, LogOut, Save, ShieldAlert, ShieldCheck, Trash2, UserMinus } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { getCurrentDemoAccount } from '@/lib/demoData'
@@ -18,8 +18,9 @@ import { PremiumBadge } from '@/components/premium/Premium'
 import { usePremium } from '@/hooks/usePremium'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Alert } from '@/components/ui/Feedback'
-import { TextField } from '@/components/ui/Field'
-import { BudgetFields, EventFields, StyleFields } from '@/components/wedding/WeddingFields'
+import { MoneyField, TextField } from '@/components/ui/Field'
+import { PageHeader } from '@/components/ui/PageKit'
+import { EventFields, StyleFields, type WeddingForm } from '@/components/wedding/WeddingFields'
 import { db } from '@/lib/supabase'
 import { formatDate, formatRupiah, toDateOnly } from '@/lib/format'
 import { weddingSchema, type WeddingFormInput, type WeddingFormValues } from '@/lib/wedding'
@@ -27,21 +28,9 @@ import { weddingSchema, type WeddingFormInput, type WeddingFormValues } from '@/
 type Status = { tone: 'success' | 'danger'; text: string } | null
 
 export function SettingsPage() {
-  const isDemo = Boolean(getCurrentDemoAccount())
   return (
-    <div className="space-y-6 lg:space-y-8">
-      <header>
-        <h1 className="font-display text-[2.4rem] font-semibold leading-tight sm:text-5xl">Pengaturan</h1>
-        <p className="mt-1 text-ink-muted">Kelola profil, workspace pernikahan, dan datamu.</p>
-      </header>
-      {isDemo && (
-        <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary-soft/50 p-4 text-sm text-ink dark:border-primary/30 dark:bg-primary-soft/20">
-          <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <p>
-            <strong>Akun Demo Interaktif</strong> — Kamu dapat mengubah nama, tanggal pernikahan, target anggaran, dan preferensi lainnya. Perubahan akan tersimpan langsung di browser untuk menguji seluruh alur aplikasi secara riil.
-          </p>
-        </div>
-      )}
+    <div className="space-y-5 lg:space-y-8">
+      <PageHeader title="Pengaturan" description="Profil, data pernikahan, dan akun kalian." />
       <CoupleCard />
       <PlanCard />
       <WeddingProfileCard />
@@ -58,12 +47,12 @@ function PlanCard() {
     <Card>
       <CardHeader title="Paket" description="Satu paket untuk kalian berdua." />
       <CardBody className="space-y-3">
-        <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 font-semibold text-ink">
+            <p className="flex items-center gap-2 text-body font-medium text-ink">
               {isPremium ? <PremiumBadge label="Premium" /> : 'Gratis'}
             </p>
-            <p className="mt-0.5 text-sm text-ink-muted">
+            <p className="mt-0.5 text-meta text-ink-muted">
               {isPremium
                 ? isDemo
                   ? 'Akun demo dengan semua fitur terbuka.'
@@ -151,14 +140,14 @@ function WeddingProfileCard() {
 
   return (
     <Card>
-      <CardHeader title="Profil pernikahan" description="Perubahan target dan dana tersedia langsung memengaruhi ringkasan dashboard." />
+      <CardHeader title="Profil pernikahan" description="Tanggal, kota, target tabungan, dan gaya acara kalian." />
       <CardBody>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-8">
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-6">
           <EventFields form={form} />
-          <div className="border-t border-border pt-8">
-            <BudgetFields form={form} />
+          <div className="border-t border-border pt-6">
+            <MoneyFields form={form} />
           </div>
-          <div className="border-t border-border pt-8">
+          <div className="border-t border-border pt-6">
             <StyleFields form={form} />
           </div>
           {status && <Alert tone={status.tone}>{status.text}</Alert>}
@@ -170,6 +159,60 @@ function WeddingProfileCard() {
         </form>
       </CardBody>
     </Card>
+  )
+}
+
+/**
+ * Field uang profil pernikahan. Sama dengan BudgetFields di onboarding, tetapi memakai kosakata aplikasi:
+ * weddings.budget_target = "Target tabungan", available_funds = "Uang terkumpul".
+ */
+function MoneyFields({ form }: { form: WeddingForm }) {
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = form
+  return (
+    <div className="space-y-5">
+      <Controller
+        control={control}
+        name="budgetTarget"
+        render={({ field, fieldState }) => (
+          <MoneyField
+            label="Target tabungan"
+            hint="Jumlah yang ingin kalian kumpulkan berdua. Tampil di halaman Tabungan."
+            value={field.value ?? null}
+            onChange={(v) => field.onChange(v)}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="availableFunds"
+        render={({ field, fieldState }) => (
+          <MoneyField
+            label="Uang terkumpul"
+            hint="Total uang untuk pernikahan yang sudah ada saat ini. Isi 0 jika belum ada."
+            value={field.value ?? null}
+            onChange={(v) => field.onChange(v)}
+            onBlur={field.onBlur}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <TextField
+        label="Perkiraan jumlah tamu"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        optional
+        hint="Dipakai untuk memperkirakan porsi katering."
+        error={errors.guestEstimate?.message}
+        {...register('guestEstimate', { setValueAs: (v) => (v === '' || v == null ? null : Number(v)) })}
+      />
+    </div>
   )
 }
 
@@ -232,8 +275,8 @@ function ProfilePhotoSection() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm font-semibold text-ink">Foto profil</p>
-        <p className="text-xs text-ink-muted">Foto ini akan muncul di profil, catatan kita, dan navigasi aplikasi.</p>
+        <h3 className="text-section font-semibold text-ink">Foto profil</h3>
+        <p className="mt-0.5 text-meta text-ink-muted">Tampil di profil, halaman Kita, dan menu aplikasi.</p>
       </div>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -280,7 +323,7 @@ function ProfilePhotoSection() {
             )}
           </div>
           <p className="text-xs text-ink-muted">
-            Format JPG, PNG, atau WebP (maks. 5 MB). Foto dipotong bujur sangkar otomatis.
+            JPG, PNG, atau WebP, maksimal 5 MB. Foto dipotong persegi otomatis.
           </p>
         </div>
       </div>
@@ -330,7 +373,7 @@ function AccountCard() {
 
   return (
     <Card>
-      <CardHeader title="Profil & Akun" description="Kelola foto profil, identitas, dan data akunmu." />
+      <CardHeader title="Profil & akun" description="Foto profil, nama, dan email." />
       <CardBody className="space-y-6">
         <ProfilePhotoSection />
 
@@ -396,23 +439,23 @@ function DataCard() {
 
   return (
     <Card>
-      <CardHeader title="Data kamu" description="Kamu memegang kendali atas data pernikahanmu." />
+      <CardHeader title="Data kamu" description="Data pernikahan kalian tetap milik kalian." />
       <CardBody className="space-y-5">
-        <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold text-ink">Unduh semua data</p>
-            <p className="text-sm text-ink-muted">Anggaran, vendor, pembayaran, tugas, tamu, rundown, tes kepribadian, dan deep talk dalam format JSON.</p>
+            <p className="text-body font-medium text-ink">Unduh semua data</p>
+            <p className="text-meta text-ink-muted">Anggaran, vendor, pembayaran, tugas, tamu, rundown, tes kepribadian, dan deep talk dalam format JSON.</p>
           </div>
           <Button variant="secondary" loading={exporting} onClick={() => void exportData()} icon={<Download className="size-4" aria-hidden />}>
             Unduh data
           </Button>
         </div>
         {error && <Alert tone="danger">{error}</Alert>}
-        <div className="flex gap-3 rounded-xl border border-danger/20 bg-danger-soft/40 p-4">
-          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
+        <div className="flex gap-3 border-t border-border pt-5">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-ink-subtle" aria-hidden />
           <div>
-            <p className="font-semibold text-ink">Hapus akun</p>
-            <p className="text-sm text-ink-muted">
+            <p className="text-body font-medium text-ink">Hapus akun</p>
+            <p className="text-meta text-ink-muted">
               Penghapusan akun permanen memerlukan verifikasi di server dan akan tersedia sebelum peluncuran publik. Sementara itu,
               unduh datamu terlebih dahulu lalu hubungi kami untuk permintaan penghapusan.
             </p>
@@ -483,29 +526,29 @@ function CoupleCard() {
       <CardHeader title="Pasangan & foto sampul" description="Workspace ini dipakai bersama oleh kalian berdua." />
       <CardBody className="space-y-6">
         <div className="relative overflow-hidden rounded-xl">
-          <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-44" />
+          <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-36 lg:h-44" />
           <CoverPhotoControls className="absolute bottom-3 right-3" />
         </div>
         {avatarStatus && <Alert tone={avatarStatus.tone}>{avatarStatus.text}</Alert>}
         <ul className="divide-y divide-border rounded-xl border border-border">
           {members.map((mem) => (
-            <li key={mem.userId} className="flex items-center gap-3 p-3.5">
+            <li key={mem.userId} className="flex min-h-14 items-center gap-3 px-3.5 py-3">
               {mem.isMe ? (
                 <AvatarUploadButton member={mem} onUpload={(f) => void handleAvatarUpload(f)} loading={avatarUploading} />
               ) : (
                 <MemberAvatar member={mem} />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-ink">
+                <p className="truncate text-body font-medium text-ink">
                   {mem.name} {mem.isMe && <span className="font-normal text-ink-muted">(kamu)</span>}
                 </p>
-                <p className="text-sm text-ink-muted">
+                <p className="text-meta text-ink-muted">
                   {mem.side ? SIDE_LABEL[mem.side].long : 'Peran belum dipilih'}
                   {mem.role === 'owner' && ' · pembuat workspace'}
                 </p>
               </div>
               {mem.side && (
-                <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold tracking-wide', SIDE_TONE[mem.side].soft, SIDE_TONE[mem.side].text)}>
+                <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', SIDE_TONE[mem.side].soft, SIDE_TONE[mem.side].text)}>
                   {SIDE_LABEL[mem.side].short}
                 </span>
               )}
@@ -514,8 +557,8 @@ function CoupleCard() {
         </ul>
         {sidesSupported && (
           <div>
-            <p className="text-sm font-semibold text-ink">Peranku</p>
-            <p className="mt-0.5 text-sm text-ink-muted">
+            <h3 className="text-section font-semibold text-ink">Peranku</h3>
+            <p className="mt-0.5 text-meta text-ink-muted">
               Menentukan warna aplikasi (CPP biru, CPW pink) dan pembagian berkas KUA.
               {partner ? ` Peran ${firstName(partner.name)} ikut bertukar.` : ''}
             </p>
@@ -540,7 +583,7 @@ function CoupleCard() {
         )}
         {!partner && <PartnerInvite />}
         {partner && (
-          <div className="rounded-xl border border-danger/20 bg-danger-soft/30 p-4">
+          <div className="border-t border-border pt-5">
             {!confirming ? (
               <Button variant="secondary" onClick={() => setConfirming(true)} icon={<UserMinus className="size-4" aria-hidden />}>
                 {me.role === 'owner' ? `Keluarkan ${firstName(partner.name)}` : 'Keluar dari workspace'}

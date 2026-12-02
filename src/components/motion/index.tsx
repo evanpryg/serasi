@@ -10,7 +10,6 @@ import {
   MotionConfig,
   animate,
   m,
-  useInView,
   useReducedMotion,
   type HTMLMotionProps,
   type Variants,
@@ -84,31 +83,38 @@ export function StaggerItem({ children, className, as = 'div', ...rest }: HTMLMo
   )
 }
 
-/** Angka yang "menghitung naik" saat terlihat. Nilai akhir selalu akurat dan dibacakan apa adanya. */
-export function CountUp({ value, format, className, duration = 1.1 }: { value: number; format: (n: number) => string; className?: string; duration?: number }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true })
+/**
+ * Angka yang bergerak halus saat nilainya BERUBAH setelah tampil (mis. setelah menyimpan).
+ * Tampilan awal selalu nilai akhir (tidak pernah mulai dari 0), jadi tab latar, HP lambat, atau
+ * tangkapan layar tidak pernah menampilkan angka palsu. Jangan dipakai untuk angka uang utama.
+ */
+export function CountUp({ value, format, className, duration = 0.6 }: { value: number; format: (n: number) => string; className?: string; duration?: number }) {
   const reduce = useReducedMotion()
-  const [display, setDisplay] = useState(() => (reduce ? value : 0))
-  const prev = useRef(0)
+  const [display, setDisplay] = useState(value)
+  const prev = useRef(value)
 
   useEffect(() => {
-    if (!inView) return
+    const from = prev.current
+    prev.current = value
+    if (from === value) return
     if (reduce) {
       setDisplay(value)
       return
     }
-    const controls = animate(prev.current, value, {
+    const controls = animate(from, value, {
       duration,
       ease: EASE_OUT,
       onUpdate: (v) => setDisplay(Math.round(v)),
+      onComplete: () => setDisplay(value),
     })
-    prev.current = value
-    return () => controls.stop()
-  }, [inView, value, reduce, duration])
+    return () => {
+      controls.stop()
+      setDisplay(value)
+    }
+  }, [value, reduce, duration])
 
   return (
-    <span ref={ref} className={className}>
+    <span className={className}>
       <span aria-hidden>{format(display)}</span>
       <span className="sr-only">{format(value)}</span>
     </span>

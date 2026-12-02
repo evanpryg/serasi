@@ -130,7 +130,7 @@ export function SideGate() {
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.5rem] bg-surface p-0 shadow-pop backdrop:bg-ink/50 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold-text">Satu akun untuk berdua</p>
+        <p className="text-xs font-medium text-gold-text">Satu akun untuk berdua</p>
         <h2 id="side-gate-title" className="mt-1.5 font-display text-[1.9rem] font-semibold leading-tight text-ink">
           Kamu calon pengantin…
         </h2>

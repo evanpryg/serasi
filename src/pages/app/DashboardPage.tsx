@@ -1,250 +1,222 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import {
-  AlertTriangle,
-  ArrowRight,
-  FileCheck2,
-  CalendarHeart,
-  ChevronRight,
-  CircleDollarSign,
-  ListChecks,
-  PiggyBank,
-  ReceiptText,
-  Store,
-  UserPlus,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
+import { CalendarHeart, Camera, ListChecks, ListPlus, PiggyBank, ReceiptText, Store, UserPlus, Wallet, type LucideIcon } from 'lucide-react'
 import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
-import { CountUp, EASE_OUT, Stagger, StaggerItem, m } from '@/components/motion'
 import { CoverImage, CoverPhotoControls } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { useDashboardData, type DashboardData } from '@/hooks/useDashboardData'
-import { Card, CardBody, CardHeader, Badge, ProgressBar } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Alert, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { calculateFinance, monthlySavingNeeded, percent, upcomingPayments, type FinanceSummary } from '@/lib/finance'
-import { buildPriorities, type PriorityItem } from '@/lib/priorities'
-import { daysBetween, formatDate, formatRupiah, parseDateOnly } from '@/lib/format'
+import { ListCard, ListRow, SectionLabel, StackBar, SummaryCard } from '@/components/ui/PageKit'
+import { Sheet } from '@/components/ui/Sheet'
+import { calculateFinance, percent, upcomingPayments } from '@/lib/finance'
+import { FIN, moneyLines, shortfallSentence } from '@/lib/financeLabels'
+import { buildPriorities, dayMonth, isChecklistTask, nextOpenTask, type PriorityItem } from '@/lib/priorities'
+import { daysBetween, formatDateShort, formatRupiah, parseDateOnly } from '@/lib/format'
+import { getCurrentDemoAccount } from '@/lib/demoData'
 import { cn } from '@/lib/cn'
 import type { Wedding } from '@/lib/database.types'
 import { clearFlash, peekFlash } from '@/lib/flash'
 
+const WEEKDAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
+
+/** "Sab, 28 Nov 2026" */
+function weddingDateLabel(value: string): string {
+  return `${WEEKDAYS_SHORT[parseDateOnly(value).getDay()]}, ${formatDateShort(value)}`
+}
+
+const DESKTOP_QUERY = '(min-width: 64rem)'
+
+function subscribeDesktop(onChange: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const mq = window.matchMedia(DESKTOP_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+
+/** true di layar >=1024px (6 baris "Yang perlu diurus"), false di HP (3 baris). */
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(DESKTOP_QUERY).matches : false),
+    () => false,
+  )
+}
+
+function isDemo(): boolean {
+  try {
+    return getCurrentDemoAccount() != null
+  } catch {
+    return false
+  }
+}
+
 export function DashboardPage() {
   const wedding = useWedding()
-  const { me, partner, couple } = useWorkspace()
+  const { partner } = useWorkspace()
   const [flash] = useState(peekFlash)
   useEffect(clearFlash, [])
+  const [demo] = useState(isDemo)
   const { state, reload } = useDashboardData(wedding.id)
 
-  const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
-  const names = me && partner ? `${couple.map((mb) => firstName(mb.name)).join(' & ')}` : wedding.title
-
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Hero foto pasangan + hitung mundur */}
-      <m.header
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: EASE_OUT }}
-        className="relative flex min-h-[21rem] flex-col justify-end overflow-hidden rounded-[1.75rem] shadow-card sm:min-h-[18rem]"
-      >
-        <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="absolute inset-0" imgClassName="object-[center_45%]" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/35 to-ink/10 sm:bg-gradient-to-r sm:from-ink/75 sm:via-ink/35 sm:to-transparent" />
-        <CoverPhotoControls className="absolute right-4 top-4 z-10" />
-        <div className="relative flex flex-col gap-4 p-6 pt-20 text-white sm:flex-row sm:items-end sm:justify-between sm:p-8">
-          <div>
-            <p className="text-sm font-medium text-gold-on-dark">{me ? `Halo, ${firstName(me.name)}` : 'Halo'}</p>
-            <h1 className="mt-1 font-display text-[2.4rem] font-semibold leading-[1.05] sm:text-5xl">{names}</h1>
-            <p className="mt-1.5 text-white/85">
-              {wedding.wedding_date ? formatDate(wedding.wedding_date) : 'Tanggal belum ditentukan'} · {wedding.city}
-            </p>
-          </div>
-          {daysLeft != null && daysLeft >= 0 && (
-            <div className="flex items-center gap-3 self-start rounded-2xl border border-white/25 bg-white/15 px-4 py-3 backdrop-blur-md sm:self-auto">
-              <CalendarHeart className="size-6 text-gold-on-dark" aria-hidden />
-              <div>
-                <p className="tabular font-num text-3xl font-semibold leading-none">
-                  {daysLeft === 0 ? 'Hari ini' : <CountUp value={daysLeft} format={(n) => String(n)} />}
-                </p>
-                {daysLeft > 0 && <p className="text-xs font-medium text-white/80">hari menuju hari H</p>}
-              </div>
-            </div>
-          )}
-        </div>
-      </m.header>
+    <div className="space-y-5 lg:space-y-8">
+      {demo && <DemoStrip />}
+      <CoverCard wedding={wedding} />
 
       {flash && <Alert tone="success">{flash}</Alert>}
 
-      {!partner && <PartnerInvite />}
-
       {state.status === 'loading' && <DashboardSkeleton />}
-      {state.status === 'error' && <ErrorState message="Ringkasan dashboard gagal dimuat. Periksa koneksi internetmu." onRetry={() => void reload()} />}
-      {state.status === 'ready' && <DashboardContent wedding={wedding} data={state.data} />}
+      {state.status === 'error' && <ErrorState message="Beranda gagal dimuat. Cek internetmu lalu coba lagi." onRetry={() => void reload()} />}
+      {state.status === 'ready' && <DashboardContent wedding={wedding} data={state.data} showInvite={!partner} />}
     </div>
   )
 }
 
-function DashboardContent({ wedding, data }: { wedding: Wedding; data: DashboardData }) {
+function DemoStrip() {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-muted pl-3 text-meta text-ink-muted">
+      <span className="min-w-0">Kamu sedang mencoba akun demo.</span>
+      <a href="/register" className="inline-flex min-h-11 shrink-0 items-center px-3 font-semibold text-primary hover:underline">
+        Daftar gratis
+      </a>
+    </div>
+  )
+}
+
+/** Kartu sampul ringkas (pengganti hero 336px): foto, sapaan, nama pasangan, tanggal dan hitung mundur. */
+function CoverCard({ wedding }: { wedding: Wedding }) {
+  const { me, partner, couple } = useWorkspace()
+  const [coverOpen, setCoverOpen] = useState(false)
+  const names = me && partner ? couple.map((mb) => firstName(mb.name)).join(' & ') : wedding.title
+  const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
+  const countdown = daysLeft == null ? null : daysLeft < 0 ? 'Hari H sudah lewat' : daysLeft === 0 ? 'Hari ini' : `${daysLeft} hari lagi`
+  const meta = [wedding.wedding_date ? weddingDateLabel(wedding.wedding_date) : 'Tanggal belum ditentukan', wedding.city?.trim() || null, countdown]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <header className="relative h-36 overflow-hidden rounded-card shadow-card lg:h-48">
+      <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="absolute inset-0" imgClassName="object-[center_45%]" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/30 to-transparent" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 p-4 text-white lg:p-5">
+        <p className="text-xs text-white/85">{me ? `Halo, ${firstName(me.name)}` : 'Halo'}</p>
+        <h1 className="truncate font-display text-[1.375rem] font-semibold leading-tight lg:text-[1.75rem]">{names}</h1>
+        <p className="mt-0.5 truncate text-xs text-white/85 tabular">{meta}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setCoverOpen(true)}
+        aria-label="Ganti foto sampul"
+        aria-haspopup="dialog"
+        className="group absolute right-1 top-1 flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
+      >
+        <span className="flex size-9 items-center justify-center rounded-full bg-ink/45 text-white transition-colors group-hover:bg-ink/65">
+          <Camera className="size-4" aria-hidden />
+        </span>
+      </button>
+      <Sheet open={coverOpen} onClose={() => setCoverOpen(false)} title="Foto sampul" description="Tampil di atas Beranda. Pakai foto prewedding kalian.">
+        <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="h-40 rounded-xl" imgClassName="object-[center_45%]" />
+        <CoverPhotoControls tone="dark" />
+      </Sheet>
+    </header>
+  )
+}
+
+/** Kelas posisi statis (Tailwind harus bisa membaca string utuh). */
+const ROW_START = ['lg:row-start-1', 'lg:row-start-2', 'lg:row-start-3', 'lg:row-start-4']
+const LEFT_SPAN: Record<number, string> = { 1: 'lg:row-span-1', 2: 'lg:row-span-2', 3: 'lg:row-span-3', 4: 'lg:row-span-4' }
+const GRID_ROWS: Record<number, string> = {
+  1: 'lg:grid-rows-[auto]',
+  2: 'lg:grid-rows-[auto_1fr]',
+  3: 'lg:grid-rows-[auto_auto_1fr]',
+  4: 'lg:grid-rows-[auto_auto_auto_1fr]',
+}
+
+function DashboardContent({ wedding, data, showInvite }: { wedding: Wedding; data: DashboardData; showInvite: boolean }) {
+  const isDesktop = useIsDesktop()
   const summary = useMemo(() => calculateFinance({ wedding, ...data }), [wedding, data])
   const vendorNames = useMemo(() => new Map(data.vendors.map((v) => [v.id, v.custom_name ?? 'vendor'])), [data.vendors])
   const priorities = useMemo(
-    () => buildPriorities({ wedding, summary, tasks: data.tasks, payments: data.payments, vendorNames }),
-    [wedding, summary, data, vendorNames],
+    () => buildPriorities({ wedding, summary, tasks: data.tasks, payments: data.payments, vendorNames, limit: isDesktop ? 6 : 3 }),
+    [wedding, summary, data, vendorNames, isDesktop],
   )
-  const doneTasks = data.tasks.filter((t) => t.status === 'done').length
-  const chosenVendors = data.vendors.filter((v) => v.status === 'dipilih').length
+  const checklistTasks = data.tasks.filter(isChecklistTask)
+  const doneTasks = checklistTasks.filter((t) => t.status === 'done').length
+  const dealVendors = data.vendors.filter((v) => v.status === 'dipilih').length
   const duePayments = upcomingPayments(data.payments, new Date(), 30).length
+  const next = useMemo(() => nextOpenTask(data.tasks), [data.tasks])
   const isFresh = data.expenses.length === 0 && data.vendors.length === 0 && data.payments.length === 0
 
+  // Urutan DOM = urutan HP. Di desktop: kiri = Yang perlu diurus, kanan = uang, (undang pasangan), progress, Catat cepat.
+  const right: { key: string; node: ReactNode }[] = [{ key: 'money', node: <MoneyCard summary={summary} /> }]
+  if (showInvite) right.push({ key: 'invite', node: <PartnerInvite /> })
+  if (!isFresh) {
+    right.push({
+      key: 'progress',
+      node: <PlanningProgress done={doneTasks} total={checklistTasks.length} dealVendors={dealVendors} duePayments={duePayments} />,
+    })
+  }
+  right.push({ key: 'quick', node: <QuickActions /> })
+  const place = (key: string) => cn('lg:col-start-2', ROW_START[right.findIndex((r) => r.key === key)])
+  const block = (key: string) => right.find((r) => r.key === key)?.node
+
   return (
-    <>
-      <FinanceHero summary={summary} />
-      <FinanceTiles summary={summary} weddingDate={wedding.wedding_date} />
-
-      {isFresh && <GettingStarted />}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <PriorityList items={priorities} />
-        <div className="space-y-6">
-          <PlanningProgress done={doneTasks} total={data.tasks.length} chosenVendors={chosenVendors} duePayments={duePayments} />
-          <QuickActions />
-        </div>
+    <div className={cn('grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8 lg:gap-y-6', GRID_ROWS[right.length])}>
+      <div className={place('money')}>{block('money')}</div>
+      {showInvite && <div className={place('invite')}>{block('invite')}</div>}
+      <div className={cn('lg:col-start-1 lg:row-start-1', LEFT_SPAN[right.length])}>
+        {isFresh ? <GettingStarted /> : <PriorityList items={priorities} next={next} />}
       </div>
-    </>
+      <div className={place('quick')}>{block('quick')}</div>
+      {!isFresh && <div className={place('progress')}>{block('progress')}</div>}
+    </div>
   )
 }
 
-function FinanceHero({ summary }: { summary: FinanceSummary }) {
-  const used = percent(summary.actualSpent, summary.totalBudget)
-  const over = summary.remainingBudget < 0
-  return (
-    <section aria-labelledby="finance-title" className="relative overflow-hidden rounded-[1.5rem] bg-primary p-6 text-on-primary shadow-card sm:p-8">
-      <svg className="pointer-events-none absolute -right-16 -top-20 size-72 opacity-20" viewBox="0 0 200 200" aria-hidden>
-        <circle cx="80" cy="100" r="60" fill="none" stroke="var(--color-gold)" strokeWidth="1" />
-        <circle cx="120" cy="100" r="60" fill="none" stroke="#fff" strokeWidth="1" />
-      </svg>
-      <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-        <div>
-          <h2 id="finance-title" className="text-sm font-medium text-on-primary/75">
-            Sisa anggaran
-          </h2>
-          <p className={cn('tabular mt-1 font-num text-5xl font-semibold leading-none sm:text-6xl', over && 'text-[#ffd5cf]')}>
-            <CountUp value={summary.remainingBudget} format={formatRupiah} />
-          </p>
-          <p className="mt-3 text-sm text-on-primary/75">
-            Dari total anggaran <span className="tabular font-semibold text-on-primary">{formatRupiah(summary.totalBudget)}</span>
-            {summary.budgetTarget !== summary.totalBudget && (
-              <> · target <span className="tabular font-semibold text-on-primary">{formatRupiah(summary.budgetTarget)}</span></>
-            )}
-          </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm md:text-right">
-          <dt className="text-on-primary/70">Pengeluaran aktual</dt>
-          <dd className="tabular text-right font-semibold">{formatRupiah(summary.actualSpent)}</dd>
-          <dt className="text-on-primary/70">Terpakai</dt>
-          <dd className="tabular text-right font-semibold">{used}%</dd>
-        </dl>
-      </div>
-      <div className="relative mt-6">
-        <div
-          role="progressbar"
-          aria-label="Persentase anggaran terpakai"
-          aria-valuenow={used}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-2 overflow-hidden rounded-full bg-white/15"
-        >
-          <m.div className="h-full origin-left rounded-full bg-gold" initial={{ scaleX: 0 }} animate={{ scaleX: used / 100 }} transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.2 }} />
-        </div>
-        {over && (
-          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-[#ffd5cf]">
-            <AlertTriangle className="size-4" aria-hidden /> Pengeluaran aktual sudah melampaui total anggaran.
-          </p>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function FinanceTiles({ summary, weddingDate }: { summary: FinanceSummary; weddingDate: string | null }) {
-  const shortfall = summary.unallocatedFunds < 0 ? -summary.unallocatedFunds : 0
-  const monthly = monthlySavingNeeded(shortfall, weddingDate)
-  const tiles: { label: string; value: number; hint: string; icon: LucideIcon; tone?: 'danger' }[] = [
-    { label: 'Dana tersedia', value: summary.availableFunds, hint: 'Total dana yang sudah terkumpul', icon: Wallet },
-    { label: 'Saldo dana', value: summary.cashOnHand, hint: 'Dana tersedia − yang sudah dibayar', icon: CircleDollarSign },
-    { label: 'Komitmen vendor', value: summary.contractTotal, hint: `Sudah dibayar ${formatRupiah(summary.paidToVendors)}`, icon: Store },
-    { label: 'Sisa tagihan', value: summary.outstandingBills, hint: 'Kontrak yang belum dilunasi', icon: ReceiptText },
-    {
-      label: shortfall > 0 ? 'Kekurangan dana' : 'Dana belum dialokasikan',
-      value: shortfall > 0 ? shortfall : summary.unallocatedFunds,
-      hint: shortfall > 0 ? (monthly ? `± ${formatRupiah(monthly)}/bulan sampai hari H` : 'Saldo belum menutup kewajiban') : 'Saldo setelah semua kewajiban',
-      icon: shortfall > 0 ? AlertTriangle : CircleDollarSign,
-      tone: shortfall > 0 ? 'danger' : undefined,
-    },
+/** Kartu uang yang sama dengan ringkasan Anggaran (angka dari moneyLines, tanpa target, tanpa animasi angka). */
+function MoneyCard({ summary }: { summary: ReturnType<typeof calculateFinance> }) {
+  const lines = moneyLines(summary)
+  const rows = [
+    { label: FIN.sudahDibayar, value: formatRupiah(lines.sudahDibayar), dot: 'primary' as const },
+    { label: FIN.belumDibayar, value: formatRupiah(lines.belumDibayar), dot: 'gold' as const },
+    ...(lines.diLuarKebutuhan > 0 ? [{ label: FIN.diLuarKebutuhan, value: formatRupiah(lines.diLuarKebutuhan), tone: 'muted' as const }] : []),
   ]
   return (
-    <section aria-label="Ringkasan keuangan">
-      <Stagger as="ul" inView={false} delay={0.15} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-6">
-        {tiles.map(({ label, value, hint, icon: Icon, tone }, i) => (
-          <StaggerItem
-            as="li"
-            key={label}
-            className={cn(
-              'rounded-card border bg-surface p-4 shadow-card sm:p-5',
-              tone === 'danger' ? 'border-danger/30 bg-danger-soft/40' : 'border-border',
-              // Mobile: 2 kolom (tile terakhir penuh). md+: 3 tile atas, 2 tile bawah lebih lebar.
-              i < 3 ? 'md:col-span-2' : 'md:col-span-3',
-              i === tiles.length - 1 && 'col-span-2',
-            )}
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
-              <Icon className={cn('size-4', tone === 'danger' ? 'text-danger' : 'text-gold-text')} aria-hidden />
-              {label}
-            </div>
-            <p className={cn('tabular mt-2 whitespace-nowrap text-[1.05rem] font-bold sm:text-xl', tone === 'danger' ? 'text-danger' : 'text-ink')}>
-              <CountUp value={value} format={formatRupiah} />
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">{hint}</p>
-          </StaggerItem>
-        ))}
-      </Stagger>
-    </section>
-  )
-}
-
-function GettingStarted() {
-  const steps = [
-    { title: 'Sesuaikan anggaran', text: 'Cek alokasi tiap kategori dan ubah sesuai kebutuhanmu.', to: '/app/budget' },
-    { title: 'Catat vendor', text: 'Simpan vendor yang sedang kamu pertimbangkan beserta penawarannya.', to: '/app/vendors' },
-    { title: 'Mulai checklist', text: 'Checklist dasar sudah dibuat. Tandai yang sudah selesai.', to: '/app/checklist' },
-  ]
-  return (
-    <Card>
-      <CardHeader title="Mulai dari sini" description="Belum ada transaksi atau vendor. Tiga langkah ini membantu rencanamu terbentuk." />
-      <CardBody>
-        <ol className="grid gap-3 md:grid-cols-3">
-          {steps.map((s, i) => (
-            <li key={s.title}>
-              <Link
-                to={s.to}
-                className="group flex h-full gap-3 rounded-xl border border-border p-4 transition-colors hover:border-primary/40 hover:bg-primary-soft/40"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold-soft font-display text-lg font-bold text-gold-text">
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="flex items-center gap-1 font-semibold text-ink">
-                    {s.title}
-                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                  </span>
-                  <span className="mt-0.5 block text-sm text-ink-muted">{s.text}</span>
-                </span>
+    // Tautan "membentang" ke Anggaran; tautan Lihat tabungan di catatan berada di atasnya (tanpa <a> bersarang).
+    <section aria-label="Ringkasan uang" className="group relative">
+      <Link
+        to="/app/budget"
+        aria-label="Buka Anggaran"
+        className="absolute inset-0 z-[1] rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      />
+      <SummaryCard
+        className="transition-colors group-hover:border-border-strong"
+        label={lines.over ? FIN.melebihi : FIN.sisaAnggaran}
+        value={lines.over ? `Lebih ${formatRupiah(-lines.sisa)}` : formatRupiah(lines.sisa)}
+        tone={lines.over ? 'danger' : 'ink'}
+        sub={`dari anggaran ${formatRupiah(lines.anggaran)}`}
+        bar={{
+          segments: [
+            { value: lines.sudahDibayar, tone: 'primary', label: FIN.sudahDibayar },
+            { value: lines.belumDibayar, tone: 'gold', label: FIN.belumDibayar },
+          ],
+          total: lines.anggaran,
+          label: 'Pemakaian anggaran',
+        }}
+        rows={rows}
+        note={
+          lines.tabunganKurang != null ? (
+            <>
+              <p>{shortfallSentence(lines.tabunganKurang)}</p>
+              <Link to="/app/tabungan" className="relative z-10 -mb-2 inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
+                Lihat tabungan
               </Link>
-            </li>
-          ))}
-        </ol>
-      </CardBody>
-    </Card>
+            </>
+          ) : undefined
+        }
+      />
+    </section>
   )
 }
 
@@ -252,139 +224,135 @@ const kindIcon: Record<PriorityItem['kind'], LucideIcon> = {
   task: ListChecks,
   payment: ReceiptText,
   budget: Wallet,
+  savings: PiggyBank,
   profile: CalendarHeart,
 }
 
-function PriorityList({ items }: { items: PriorityItem[] }) {
+function PriorityList({ items, next }: { items: PriorityItem[]; next: { title: string; due_date: string } | null }) {
   return (
-    <Card>
-      <CardHeader title="Prioritas berikutnya" description="Tugas, tagihan, dan hal yang perlu perhatianmu." />
-      <CardBody className="pt-4">
-        {items.length === 0 ? (
-          <p className="rounded-xl bg-success-soft/60 px-4 py-6 text-center text-sm text-ink-muted">
-            Tidak ada tenggat atau tagihan mendesak dalam waktu dekat.
-          </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items.map((item) => {
-              const Icon = kindIcon[item.kind]
-              return (
-                <li key={item.id}>
-                  <Link to={item.to} className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-muted">
-                    <span
-                      className={cn(
-                        'flex size-10 shrink-0 items-center justify-center rounded-xl',
-                        item.tone === 'danger' ? 'bg-danger-soft text-danger' : item.tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-primary-soft text-primary',
-                      )}
-                    >
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-[0.95rem] font-semibold text-ink sm:line-clamp-1">{item.title}</span>
-                      <span className="block text-sm text-ink-muted">{item.detail}</span>
-                      {/* Mobile: badge di bawah judul agar judul tidak terpotong */}
-                      <span className="mt-1 block sm:hidden">
-                        <PriorityBadge tone={item.tone} />
-                      </span>
-                    </span>
-                    <span className="hidden sm:block">
-                      <PriorityBadge tone={item.tone} />
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
+    <section aria-labelledby="beranda-urus">
+      <SectionLabel id="beranda-urus" action={<Link to="/app/checklist">Lihat semua</Link>}>
+        Yang perlu diurus
+      </SectionLabel>
+      {items.length === 0 ? (
+        <Card className="px-4 py-4 text-meta text-ink-muted">
+          Tidak ada yang mendesak.
+          {next && (
+            <>
+              {' '}
+              Berikutnya: <span className="font-medium text-ink">{next.title}</span>, {dayMonth(next.due_date)}.
+            </>
+          )}
+        </Card>
+      ) : (
+        <ListCard>
+          {items.map((item) => {
+            const Icon = kindIcon[item.kind]
+            return (
+              <ListRow
+                key={item.id}
+                to={item.to}
+                leading={<Icon className="size-5 text-ink-subtle" aria-hidden />}
+                title={item.title}
+                titleLines={2}
+                meta={item.late ? <span className="text-danger">{item.detail}</span> : item.detail}
+                chevron
+              />
+            )
+          })}
+        </ListCard>
+      )}
+    </section>
   )
 }
 
-function PriorityBadge({ tone }: { tone: PriorityItem['tone'] }) {
-  if (tone === 'danger') return <Badge tone="danger">Mendesak</Badge>
-  if (tone === 'warning') return <Badge tone="warning">Segera</Badge>
-  return null
+function GettingStarted() {
+  const steps: { title: string; text: string; to: string; icon: LucideIcon }[] = [
+    { title: 'Atur anggaran per acara', text: 'Isi kebutuhan dan anggarannya, misalnya Make up Rp 8 jt.', to: '/app/budget', icon: Wallet },
+    { title: 'Catat vendor incaran', text: 'Simpan vendor yang sedang dilirik beserta harganya.', to: '/app/vendors', icon: Store },
+    { title: 'Centang checklist pertama', text: 'Checklist dasar sudah disiapkan. Centang yang sudah beres.', to: '/app/checklist', icon: ListChecks },
+  ]
+  return (
+    <section aria-labelledby="beranda-mulai">
+      <SectionLabel id="beranda-mulai">Mulai dari sini</SectionLabel>
+      <ListCard>
+        {steps.map(({ title, text, to, icon: Icon }) => (
+          <ListRow key={to} to={to} leading={<Icon className="size-5 text-ink-subtle" aria-hidden />} title={title} meta={text} metaLines={2} chevron />
+        ))}
+      </ListCard>
+    </section>
+  )
 }
 
-function PlanningProgress({ done, total, chosenVendors, duePayments }: { done: number; total: number; chosenVendors: number; duePayments: number }) {
+function PlanningProgress({ done, total, dealVendors, duePayments }: { done: number; total: number; dealVendors: number; duePayments: number }) {
   const pct = percent(done, total)
   return (
-    <Card>
-      <CardHeader title="Progress perencanaan" />
-      <CardBody className="space-y-5 pt-4">
-        <div>
-          <div className="mb-2 flex items-baseline justify-between">
-            <span className="text-sm text-ink-muted">
-              <span className="tabular font-semibold text-ink">{done}</span> dari <span className="tabular">{total}</span> tugas selesai
-            </span>
-            <span className="tabular font-num text-2xl font-semibold text-primary">{pct}%</span>
-          </div>
-          <ProgressBar value={pct} label="Persentase tugas selesai" />
-        </div>
-        <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-surface-muted/70 p-3">
-            <dt className="text-xs font-medium text-ink-muted">Vendor dipilih</dt>
-            <dd className="tabular mt-1 text-xl font-bold text-ink">{chosenVendors}</dd>
-          </div>
-          <div className="rounded-xl bg-surface-muted/70 p-3">
-            <dt className="text-xs font-medium text-ink-muted">Tagihan ≤ 30 hari</dt>
-            <dd className="tabular mt-1 text-xl font-bold text-ink">{duePayments}</dd>
-          </div>
-        </dl>
-      </CardBody>
-    </Card>
+    <Link
+      to="/app/checklist"
+      className="block rounded-card border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:p-6"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-body font-medium text-ink">
+          <span className="tabular">{done}</span> dari <span className="tabular">{total}</span> tugas beres
+        </p>
+        <p className="font-num text-lg font-semibold text-ink tabular">{pct}%</p>
+      </div>
+      <StackBar className="mt-3" segments={[{ value: done, tone: 'primary', label: 'Beres' }]} total={total} label="Progress checklist" />
+      <p className="mt-2 text-meta text-ink-muted tabular">
+        {dealVendors} vendor deal · {duePayments} tagihan dalam 30 hari
+      </p>
+    </Link>
   )
 }
 
 function QuickActions() {
   const actions: { label: string; to: string; icon: LucideIcon }[] = [
-    { label: 'Tabungan', to: '/app/tabungan#catat', icon: PiggyBank },
-    { label: 'Pengeluaran', to: '/app/budget', icon: ReceiptText },
-    { label: 'Vendor', to: '/app/vendors', icon: Store },
-    { label: 'Tugas', to: '/app/checklist', icon: ListChecks },
-    { label: 'Tamu', to: '/app/guests', icon: UserPlus },
-    { label: 'Berkas KUA', to: '/app/berkas', icon: FileCheck2 },
+    { label: 'Bayar', to: '/app/budget#catat', icon: ReceiptText },
+    { label: 'Setor tabungan', to: '/app/tabungan#catat', icon: PiggyBank },
+    { label: 'Tambah tamu', to: '/app/guests#tambah', icon: UserPlus },
+    { label: 'Tambah tugas', to: '/app/checklist#tambah', icon: ListPlus },
   ]
   return (
-    <Card>
-      <CardHeader title="Tambah cepat" />
-      <CardBody className="pt-4">
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
-          {actions.map(({ label, to, icon: Icon }) => (
-            <li key={label}>
-              <Link
-                to={to}
-                className="flex min-h-[5rem] flex-col items-center justify-center gap-1.5 rounded-xl border border-border px-2 py-3 text-center text-xs font-semibold text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft/50"
-              >
-                <Icon className="size-5 text-primary" aria-hidden />
-                <span>
-                  <span className="sr-only">Tambah </span>
-                  {label}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
+    <section aria-labelledby="beranda-catat">
+      <SectionLabel id="beranda-catat">Catat cepat</SectionLabel>
+      <ul className="grid grid-cols-4 gap-2 lg:grid-cols-2">
+        {actions.map(({ label, to, icon: Icon }) => (
+          <li key={label}>
+            <Link
+              to={to}
+              className="flex h-full min-h-[4.25rem] flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-1 py-2 text-center text-xs font-semibold leading-tight text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <Icon className="size-5 text-primary" aria-hidden />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Memuat ringkasan">
-      <Skeleton className="h-52 rounded-[1.5rem]" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className={cn('h-28 rounded-card', i < 3 ? 'md:col-span-2' : 'md:col-span-3', i === 4 && 'col-span-2')} />
-        ))}
+    <div
+      className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-6"
+      aria-busy="true"
+      aria-label="Memuat Beranda"
+    >
+      <Skeleton className="h-48 rounded-card lg:col-start-2 lg:row-start-1" />
+      <div className="space-y-2 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-44 rounded-card" />
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <Skeleton className="h-80 rounded-card" />
-        <Skeleton className="h-80 rounded-card" />
+      <div className="space-y-2 lg:col-start-2 lg:row-start-3">
+        <Skeleton className="h-5 w-24" />
+        <div className="grid grid-cols-4 gap-2 lg:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-[4.25rem] rounded-xl" />
+          ))}
+        </div>
       </div>
+      <Skeleton className="h-24 rounded-card lg:col-start-2 lg:row-start-2" />
     </div>
   )
 }

@@ -52,8 +52,8 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
 
       {!isEdit && suggestions.length > 0 && (
         <div>
-          <p className="text-sm text-ink-muted">Atau pilih yang umum:</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <p className="text-meta text-ink-muted">Atau pilih yang umum:</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
             {suggestions.map((s) => {
               const Icon = eventIcon(s.icon)
               const active = name === s.name
@@ -66,13 +66,17 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
                     setName(s.name)
                     setIcon(s.icon)
                   }}
-                  className={cn(
-                    'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
-                    active ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-ink-muted hover:border-border-strong hover:text-ink',
-                  )}
+                  className="group flex min-h-11 cursor-pointer items-center focus-visible:outline-none"
                 >
-                  <Icon className="size-4" aria-hidden />
-                  {s.name}
+                  <span
+                    className={cn(
+                      'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-meta font-medium transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
+                      active ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface text-ink-muted group-hover:border-border-strong group-hover:text-ink',
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden />
+                    {s.name}
+                  </span>
                 </button>
               )
             })}
@@ -81,7 +85,7 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
       )}
 
       <fieldset>
-        <legend className="text-sm font-semibold text-ink">Ikon</legend>
+        <legend className="text-meta font-semibold text-ink">Ikon</legend>
         <div role="radiogroup" aria-label="Ikon acara" className="mt-2 grid max-w-sm grid-cols-6 gap-2">
           {EVENT_ICONS.map(({ key, label, icon: Icon }) => {
             const active = icon === key
@@ -107,7 +111,7 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
       </fieldset>
 
       {formError && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-meta text-danger">
           {formError}
         </p>
       )}
@@ -117,7 +121,7 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
           Batal
         </Button>
         <Button type="submit" loading={busy}>
-          {isEdit ? 'Simpan acara' : 'Tambah acara'}
+          Simpan
         </Button>
       </div>
     </form>

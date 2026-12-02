@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { ArrowRight, Brain, Check, Clock, HeartHandshake, Lock, MessageCircleHeart } from 'lucide-react'
-import { EASE_OUT, Stagger, StaggerItem, m } from '@/components/motion'
+import { EASE_OUT, m } from '@/components/motion'
 import { CoverImage, CoverPhotoControls, MemberAvatar } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { Skeleton } from '@/components/ui/Feedback'
@@ -59,26 +59,26 @@ export function KitaPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 lg:space-y-8">
       {/* Hero foto pasangan */}
       <m.section
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: EASE_OUT }}
-        className="relative overflow-hidden rounded-[1.75rem] shadow-card"
+        transition={{ duration: 0.25, ease: EASE_OUT }}
+        className="relative overflow-hidden rounded-card shadow-card"
       >
-        <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="h-[22rem] sm:h-[26rem]" />
+        <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="h-56 lg:h-72" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/80 via-ink/20 to-transparent" />
-        <CoverPhotoControls className="absolute right-4 top-4 z-10" />
-        <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
+        <CoverPhotoControls className="absolute right-3 top-3 z-10" />
+        <div className="absolute inset-x-0 bottom-0 p-4 text-white lg:p-6">
           <div className="flex -space-x-3">
             {couple.map((mb) => (
               <MemberAvatar key={mb.userId} member={mb} />
             ))}
           </div>
-          <p className="mt-3 text-sm font-semibold uppercase tracking-[0.16em] text-gold-on-dark">Kita berdua</p>
-          <h1 className="mt-1 font-display text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl">{names}</h1>
-          <p className="mt-2 text-white/85">
+          <p className="mt-2 text-xs font-semibold text-white/80">Kita berdua</p>
+          <h1 className="font-display text-page font-semibold lg:text-page-lg">{names}</h1>
+          <p className="mt-0.5 text-meta text-white/85">
             {wedding.wedding_date ? formatDate(wedding.wedding_date) : 'Tanggal belum ditentukan'}
             {daysLeft != null && daysLeft > 0 && ` · ${daysLeft} hari lagi`}
           </p>
@@ -87,11 +87,10 @@ export function KitaPage() {
 
       <PartnerInvite />
 
-      <Stagger className="grid gap-4 md:grid-cols-2">
-        <StaggerItem>
-          <FeatureCard
+      <div className="grid gap-4 md:grid-cols-2">
+        <FeatureCard
             to="/app/kita/kepribadian"
-            icon={<Brain className="size-6" aria-hidden />}
+            icon={<Brain className="size-5" aria-hidden />}
             tone="primary"
             title="Tes kepribadian"
             description="Kenali cara kalian mengisi energi, mengambil keputusan, dan menghadapi rencana."
@@ -100,11 +99,9 @@ export function KitaPage() {
             statusDone={personalityStatus.done}
             detail={personalityStatus.detail}
           />
-        </StaggerItem>
-        <StaggerItem>
-          <FeatureCard
+        <FeatureCard
             to="/app/kita/deeptalk"
-            icon={<MessageCircleHeart className="size-6" aria-hidden />}
+            icon={<MessageCircleHeart className="size-5" aria-hidden />}
             tone="partner"
             title="Deep talk"
             description="Visi, keuangan, keluarga, anak, dan cara berdamai. Cek apakah kalian sejalan."
@@ -117,11 +114,10 @@ export function KitaPage() {
                 : 'Jawaban pasangan terbuka setelah kamu menjawab'
             }
           />
-        </StaggerItem>
-        <StaggerItem className="md:col-span-2">
+        <div className="md:col-span-2">
           <CurhatCard partnerName={partner ? firstName(partner.name) : null} />
-        </StaggerItem>
-      </Stagger>
+        </div>
+      </div>
     </div>
   )
 }
@@ -129,32 +125,32 @@ export function KitaPage() {
 /** Pintu masuk teman curhat AI. Privat: tidak menampilkan jumlah/isi pesan apa pun. */
 function CurhatCard({ partnerName }: { partnerName: string | null }) {
   return (
-    <m.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
+    <div>
       <Link
         to="/app/kita/curhat"
-        className="group flex flex-col gap-5 rounded-[1.5rem] border border-border bg-gradient-to-br from-surface via-surface to-partner-soft/60 p-6 shadow-card transition-shadow hover:shadow-pop sm:flex-row sm:items-center sm:p-7"
+        className="group flex flex-col gap-4 rounded-card border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong sm:flex-row sm:items-center lg:p-6"
       >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-partner to-primary text-white">
-          <HeartHandshake className="size-6" aria-hidden />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <HeartHandshake className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="font-display text-3xl font-semibold text-ink">Teman curhat</h2>
+            <h2 className="text-base font-semibold text-ink">Teman curhat</h2>
             <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
               <Lock className="size-3" aria-hidden />
               Privat · cuma kamu
             </span>
           </div>
-          <p className="mt-1.5 text-ink-muted">
+          <p className="mt-1 text-meta text-ink-muted">
             Lagi ada yang ganjel{partnerName ? ` soal ${partnerName}` : ''}? Cerita santai ke Sera, AI yang paham soal hubungan dan mengenal hasil tes
             kepribadian & deep talk kalian. {partnerName ?? 'Pasanganmu'} tidak bisa membaca obrolan ini.
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-primary">
+        <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary">
           Mulai cerita <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
         </span>
       </Link>
-    </m.div>
+    </div>
   )
 }
 
@@ -171,30 +167,30 @@ function FeatureCard(props: {
 }) {
   const { to, icon, tone, title, description, loading, status, statusDone, detail } = props
   return (
-    <m.div whileHover={{ y: -4 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="h-full">
+    <div className="h-full">
       <Link
         to={to}
-        className="group flex h-full flex-col rounded-[1.5rem] border border-border bg-surface p-6 shadow-card transition-shadow hover:shadow-pop sm:p-7"
+        className="group flex h-full flex-col rounded-card border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong lg:p-6"
       >
-        <span className={cn('flex size-12 items-center justify-center rounded-2xl', tone === 'primary' ? 'bg-primary text-on-primary' : 'bg-partner text-white')}>{icon}</span>
-        <h2 className="mt-5 font-display text-3xl font-semibold text-ink">{title}</h2>
-        <p className="mt-1.5 text-ink-muted">{description}</p>
-        <div className="mt-6 flex-1" />
+        <span className={cn('flex size-10 items-center justify-center rounded-xl', tone === 'primary' ? 'bg-primary-soft text-primary' : 'bg-partner-soft text-partner')}>{icon}</span>
+        <h2 className="mt-3 text-base font-semibold text-ink">{title}</h2>
+        <p className="mt-1 text-meta text-ink-muted">{description}</p>
+        <div className="mt-4 flex-1" />
         {loading ? (
           <Skeleton className="h-12 rounded-xl" />
         ) : (
-          <div className="rounded-xl bg-canvas p-3.5">
+          <div className="rounded-xl bg-canvas p-3">
             <p className="flex items-center gap-2 text-sm font-semibold text-ink">
               {statusDone ? <Check className="size-4 text-success" aria-hidden /> : <Clock className="size-4 text-gold-text" aria-hidden />}
               {status}
             </p>
-            <p className="mt-0.5 text-sm text-ink-muted">{detail}</p>
+            <p className="mt-0.5 text-meta text-ink-muted">{detail}</p>
           </div>
         )}
-        <span className="mt-4 inline-flex items-center gap-1.5 font-semibold text-primary">
+        <span className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary">
           Buka <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
         </span>
       </Link>
-    </m.div>
+    </div>
   )
 }

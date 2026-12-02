@@ -196,7 +196,7 @@ export function waShareLink(text: string): string {
 export function rsvpLink(whatsapp: string, guestName: string, coupleLabel: string): string | null {
   const num = whatsapp.replace(/[^0-9]/g, '')
   if (!num) return null
-  const msg = `Halo ${coupleLabel}, saya ${guestName || '...'} ingin konfirmasi kehadiran di acara pernikahan kalian. 🎉`
+  const msg = `Halo ${coupleLabel}, saya ${guestName || '...'} ingin konfirmasi kehadiran di acara pernikahan kalian.`
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`
 }
 

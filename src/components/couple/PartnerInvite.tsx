@@ -65,7 +65,7 @@ export function PartnerInvite({ className }: { className?: string }) {
 
   if (partner) {
     return (
-      <div className={cn('flex items-center gap-4 rounded-card border border-border bg-surface p-5 shadow-card', className)}>
+      <div className={cn('flex items-center gap-4 rounded-card border border-border bg-surface p-4 shadow-card lg:p-5', className)}>
         <div className="flex -space-x-3">
           {couple.map((mb) => (
             <MemberAvatar key={mb.userId} member={mb} />
@@ -82,7 +82,7 @@ export function PartnerInvite({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn('overflow-hidden rounded-card border border-partner/20 bg-gradient-to-br from-partner-soft via-surface to-gold-soft/60 p-5 shadow-card sm:p-6', className)}>
+    <div className={cn('overflow-hidden rounded-card border border-partner/20 bg-partner-soft/40 p-4 shadow-card lg:p-6', className)}>
       <div className="flex items-start gap-4">
         <div className="flex -space-x-3">
           <MemberAvatar member={me} />
@@ -91,8 +91,8 @@ export function PartnerInvite({ className }: { className?: string }) {
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-2xl font-semibold leading-tight text-ink">Ajak pasanganmu bergabung</h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <h2 className="text-[0.9375rem] font-semibold leading-snug text-ink lg:text-base">Ajak pasanganmu bergabung</h2>
+          <p className="mt-1 text-meta text-ink-muted">
             Satu workspace untuk berdua: anggaran, checklist, tes kepribadian, dan deep talk bisa diisi bersama.
           </p>
         </div>
@@ -107,8 +107,8 @@ export function PartnerInvite({ className }: { className?: string }) {
               <m.div key="code" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} className="space-y-3">
                 <div className="flex flex-col gap-3 rounded-xl border border-border bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">Kode undangan</p>
-                    <p className="tabular font-num text-3xl font-semibold tracking-[0.12em] text-ink">{formatInviteCode(invite.code)}</p>
+                    <p className="text-xs font-medium text-ink-subtle">Kode undangan</p>
+                    <p className="tabular font-num text-2xl font-semibold tracking-[0.08em] text-ink lg:text-3xl">{formatInviteCode(invite.code)}</p>
                     <p className="text-xs text-ink-muted">Berlaku sampai {formatDate(invite.expires_at.slice(0, 10))}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -119,7 +119,7 @@ export function PartnerInvite({ className }: { className?: string }) {
                       href={whatsappShareUrl(invite.code, firstName(me.name))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-[0.95rem] font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
                     >
                       <MessageCircle className="size-4" aria-hidden /> Kirim via WhatsApp
                     </a>

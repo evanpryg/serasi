@@ -105,11 +105,11 @@ export function CoverPhotoControls({ className, tone = 'light' }: { className?: 
       <div className="flex gap-2">
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void onFile(e.target.files?.[0])} />
         {wedding.cover_photo_path && (
-          <button type="button" onClick={() => void onReset()} disabled={busy} className={cn('flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors disabled:opacity-60', btn)} aria-label="Kembalikan foto sampul bawaan">
+          <button type="button" onClick={() => void onReset()} disabled={busy} className={cn('flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors disabled:opacity-60', btn)} aria-label="Kembalikan foto sampul bawaan">
             <RotateCcw className="size-4" aria-hidden />
           </button>
         )}
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className={cn('flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-60', btn)}>
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className={cn('flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-60', btn)}>
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : wedding.cover_photo_path ? <Camera className="size-4" aria-hidden /> : <ImageUp className="size-4" aria-hidden />}
           {wedding.cover_photo_path ? 'Ganti foto' : 'Pakai foto prewedding'}
         </button>

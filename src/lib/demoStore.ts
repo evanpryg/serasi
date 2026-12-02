@@ -16,22 +16,29 @@ import type {
   WeddingDocument,
   WeddingVendor,
 } from './database.types'
-import { DEMO_ACCOUNTS, getCurrentDemoAccount, type DemoAccountId } from './demoData'
+import { DEMO_ACCOUNTS, demoDay, getCurrentDemoAccount, type DemoAccountId } from './demoData'
+import { parseDateOnly } from './format'
 import { otherSide } from './side'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import type { Member } from '@/auth/WorkspaceProvider'
 
-// Keys untuk localStorage
-const keyWedding = (id: DemoAccountId) => `serasi:demo_wedding_${id}`
+// Keys untuk localStorage. Versi (_v2) dinaikkan saat data seed berubah agar cache lama dimuat ulang:
+// v2 (2026-12) = tanggal demo relatif terhadap hari ini + DP vendor tidak lagi dicatat ganda sebagai rincian.
+const keyWedding = (id: DemoAccountId) => `serasi:demo_wedding_v2_${id}`
 const keyMembers = (id: DemoAccountId) => `serasi:demo_members_${id}`
-const keyBudget = (id: DemoAccountId) => `serasi:demo_budget_${id}`
-const keyVendors = (id: DemoAccountId) => `serasi:demo_vendors_${id}`
+const keyBudget = (id: DemoAccountId) => `serasi:demo_budget_v2_${id}`
+const keyVendors = (id: DemoAccountId) => `serasi:demo_vendors_v2_${id}`
 const keyGuests = (id: DemoAccountId) => `serasi:demo_guests_${id}`
-const keyRundown = (id: DemoAccountId) => `serasi:demo_rundown_${id}`
+const keyRundown = (id: DemoAccountId) => `serasi:demo_rundown_v2_${id}`
 const keyPersonality = (id: DemoAccountId) => `serasi:demo_personality_${id}`
 const keyDeepTalk = (id: DemoAccountId) => `serasi:demo_deeptalk_${id}`
-const keyTasks = (id: DemoAccountId) => `serasi:checklist_${id}`
-const keySavings = (id: DemoAccountId) => `serasi:demo_savings_${id}`
+const keyTasks = (id: DemoAccountId) => getDemoTasksKey(id)
+const keySavings = (id: DemoAccountId) => `serasi:demo_savings_v2_${id}`
+
+/** Kunci checklist demo (dipakai juga oleh useChecklistData). */
+export function getDemoTasksKey(demoId: string): string {
+  return `serasi:checklist_v2_${demoId}`
+}
 const keyDocuments = (id: DemoAccountId) => `serasi:demo_documents_${id}`
 const keyInvitation = (id: DemoAccountId) => `serasi:demo_invitation_${id}`
 
@@ -81,6 +88,7 @@ type BudgetStore = {
 /** Sama dengan seed_budget_events di database (migration 000012). */
 function seedDemoEvents(demoId: DemoAccountId): BudgetEvent[] {
   const weddingId = DEMO_ACCOUNTS[demoId]?.wedding.id ?? demoId
+  const weddingDate = DEMO_ACCOUNTS[demoId]?.wedding.wedding_date ?? null
   const at = '2026-10-13T00:00:00Z'
   return (
     [
@@ -94,7 +102,7 @@ function seedDemoEvents(demoId: DemoAccountId): BudgetEvent[] {
     wedding_id: weddingId,
     name,
     icon,
-    event_date: null,
+    event_date: key === 'wedding' ? weddingDate : null,
     sort_order: i + 1,
     template_key: key,
     created_at: at,
@@ -110,7 +118,7 @@ export function getDemoBudget(demoId: DemoAccountId): BudgetStore {
     payments: account?.payments ?? [],
   }
   const stored = getStored<Partial<BudgetStore>>(keyBudget(demoId), initial)
-  // Data demo lama (sebelum ada acara): buat acara bawaan, pos lama masuk "Wedding" — seperti migration.
+  // Data demo lama (sebelum ada acara): buat acara bawaan, pos lama masuk "Wedding", seperti migration.
   if (stored.events) return stored as BudgetStore
   const events = seedDemoEvents(demoId)
   const weddingEvent = events.find((e) => e.template_key === 'wedding')!.id
@@ -206,6 +214,27 @@ export function deleteDemoCategory(demoId: DemoAccountId, catId: string): void {
   })
 }
 
+// Jadwal bayar vendor (tabel payments) disimpan di BudgetStore yang sama.
+export function addDemoPayment(demoId: DemoAccountId, payment: Omit<Payment, 'id' | 'created_at' | 'updated_at'>): Payment {
+  const current = getDemoBudget(demoId)
+  const now = new Date().toISOString()
+  const row: Payment = { ...payment, id: `pay_demo_${Date.now()}`, created_at: now, updated_at: now }
+  saveDemoBudget(demoId, { ...current, payments: [...current.payments, row] })
+  return row
+}
+
+export function updateDemoPayment(demoId: DemoAccountId, paymentId: string, updates: Partial<Payment>): void {
+  const current = getDemoBudget(demoId)
+  const now = new Date().toISOString()
+  const payments = current.payments.map((p) => (p.id === paymentId ? { ...p, ...updates, updated_at: now } : p))
+  saveDemoBudget(demoId, { ...current, payments })
+}
+
+export function deleteDemoPayment(demoId: DemoAccountId, paymentId: string): void {
+  const current = getDemoBudget(demoId)
+  saveDemoBudget(demoId, { ...current, payments: current.payments.filter((p) => p.id !== paymentId) })
+}
+
 // ---------------------------------------------------------------------------
 // 3. VENDORS
 // ---------------------------------------------------------------------------
@@ -237,7 +266,19 @@ export function updateDemoVendorStatus(demoId: DemoAccountId, vendorId: string, 
   saveDemoVendors(demoId, next)
 }
 
+export function updateDemoVendor(demoId: DemoAccountId, vendorId: string, updates: Partial<WeddingVendor>): void {
+  const now = new Date().toISOString()
+  saveDemoVendors(
+    demoId,
+    getDemoVendors(demoId).map((v) => (v.id === vendorId ? { ...v, ...updates, updated_at: now } : v)),
+  )
+}
+
+/** Sama dengan FK payments_vendor_fk (on delete no action): vendor yang punya jadwal bayar tidak bisa dihapus. */
 export function deleteDemoVendor(demoId: DemoAccountId, vendorId: string): void {
+  if (getDemoBudget(demoId).payments.some((p) => p.wedding_vendor_id === vendorId)) {
+    throw new Error('Vendor ini punya riwayat pembayaran, jadi tidak bisa dihapus.')
+  }
   const current = getDemoVendors(demoId)
   const next = current.filter((v) => v.id !== vendorId)
   saveDemoVendors(demoId, next)
@@ -303,6 +344,14 @@ export function addDemoRundownItem(demoId: DemoAccountId, item: Omit<RundownItem
   const next = [...current, newItem].sort((a, b) => a.sort_order - b.sort_order)
   saveDemoRundown(demoId, next)
   return newItem
+}
+
+export function updateDemoRundownItem(demoId: DemoAccountId, itemId: string, updates: Partial<RundownItem>): void {
+  const now = new Date().toISOString()
+  const next = getDemoRundown(demoId)
+    .map((r) => (r.id === itemId ? { ...r, ...updates, updated_at: now } : r))
+    .sort((a, b) => a.sort_order - b.sort_order)
+  saveDemoRundown(demoId, next)
 }
 
 export function deleteDemoRundownItem(demoId: DemoAccountId, itemId: string): void {
@@ -414,27 +463,30 @@ export function saveDemoDeepTalkAnswer(
 function seedSavings(demoId: DemoAccountId): SavingsEntry[] {
   const account = DEMO_ACCOUNTS[demoId]
   if (!account) return []
-  const rows: [string, number, string, string | null][] =
+  // Tanggal relatif terhadap hari ini (lihat demoDay) agar riwayat selalu terasa baru.
+  const gaji = (offset: number) => `Gaji ${parseDateOnly(demoDay(offset)).toLocaleDateString('id-ID', { month: 'long' })}`
+  const plan: [string, number, number, string | null][] =
     demoId === 'demo-gratis'
       ? [
-          [account.me.userId, 3_000_000, '2026-07-25', 'Gaji Juli'],
-          [account.partner.userId, 2_500_000, '2026-07-27', 'Gaji Juli'],
-          [account.me.userId, 3_000_000, '2026-08-25', 'Gaji Agustus'],
-          [account.partner.userId, 2_500_000, '2026-08-27', null],
-          [account.partner.userId, 4_000_000, '2026-09-10', 'Bonus proyek'],
-          [account.me.userId, 3_000_000, '2026-09-25', 'Gaji September'],
-          [account.partner.userId, 2_500_000, '2026-09-27', 'Gaji September'],
-          [account.me.userId, 1_500_000, '2026-10-03', 'Jual motor lama (cicilan 1)'],
-          [account.partner.userId, 6_000_000, '2026-10-08', 'Arisan keluarga'],
+          [account.me.userId, 3_000_000, -80, gaji(-80)],
+          [account.partner.userId, 2_500_000, -78, gaji(-78)],
+          [account.me.userId, 3_000_000, -49, gaji(-49)],
+          [account.partner.userId, 2_500_000, -47, null],
+          [account.partner.userId, 4_000_000, -33, 'Bonus proyek'],
+          [account.me.userId, 3_000_000, -18, gaji(-18)],
+          [account.partner.userId, 2_500_000, -16, gaji(-16)],
+          [account.me.userId, 1_500_000, -10, 'Jual motor lama (cicilan 1)'],
+          [account.partner.userId, 6_000_000, -5, 'Arisan keluarga'],
         ]
       : [
-          [account.me.userId, 10_000_000, '2026-07-01', 'Gaji + THR'],
-          [account.partner.userId, 8_000_000, '2026-07-02', 'Gaji Juli'],
-          [account.me.userId, 7_500_000, '2026-08-01', null],
-          [account.partner.userId, 7_500_000, '2026-08-02', 'Gaji Agustus'],
-          [account.me.userId, 7_000_000, '2026-09-01', 'Gaji September'],
-          [account.partner.userId, 5_000_000, '2026-10-02', 'Gaji Oktober'],
+          [account.me.userId, 10_000_000, -104, 'Gaji + THR'],
+          [account.partner.userId, 8_000_000, -103, gaji(-103)],
+          [account.me.userId, 7_500_000, -73, null],
+          [account.partner.userId, 7_500_000, -72, gaji(-72)],
+          [account.me.userId, 7_000_000, -42, gaji(-42)],
+          [account.partner.userId, 5_000_000, -11, gaji(-11)],
         ]
+  const rows = plan.map(([user_id, amount, offset, note]) => [user_id, amount, demoDay(offset), note] as const)
   return rows.map(([user_id, amount, saved_on, note], i) => ({
     id: `sav_seed_${i}`,
     wedding_id: account.wedding.id,
@@ -527,6 +579,7 @@ export function getDynamicDemoDashboardData(demoId: DemoAccountId): DashboardDat
       due_date: t.due_date,
       priority: t.priority,
       is_archived: t.is_archived,
+      event: t.event,
     })),
   }
 }

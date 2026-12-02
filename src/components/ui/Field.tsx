@@ -4,7 +4,8 @@ import { cn } from '@/lib/cn'
 import { formatNumber, parseRupiahInput } from '@/lib/format'
 
 export const inputClass =
-  'block w-full h-11 rounded-xl border border-border bg-surface px-3.5 text-[0.95rem] text-ink ' +
+  // 16px di HP agar iOS tidak memperbesar halaman saat input difokuskan.
+  'block w-full h-11 rounded-xl border border-border bg-surface px-3.5 text-base lg:text-[0.9375rem] text-ink ' +
   'placeholder:text-ink-subtle transition-[border-color,box-shadow] duration-150 ' +
   'hover:border-border-strong focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15 ' +
   'aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15 disabled:bg-surface-muted disabled:text-ink-subtle'
@@ -23,18 +24,18 @@ type FieldShellProps = {
 export function FieldShell({ id, label, hint, error, optional, children, className }: FieldShellProps) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-sm font-semibold text-ink">
+      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-meta font-semibold text-ink">
         <span>{label}</span>
         {optional && <span className="text-xs font-normal text-ink-subtle"> (opsional)</span>}
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="flex items-start gap-1.5 text-sm text-danger">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p id={`${id}-error`} role="alert" className="flex items-start gap-1.5 text-meta text-danger">
+          <AlertCircle className="mt-px size-4 shrink-0" aria-hidden />
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-muted">
+        <p id={`${id}-hint`} className="text-meta text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -63,6 +64,8 @@ export function TextField({ label, hint, error, optional, id: idProp, className,
       <input
         id={id}
         ref={ref}
+        // Sheet memfokuskan [data-autofocus] setelah showModal (autoFocus biasa gagal di dialog tertutup).
+        data-autofocus={rest.autoFocus || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, error, hint)}
         className={cn(inputClass, className)}
@@ -149,29 +152,35 @@ type MoneyFieldProps = {
   id?: string
   disabled?: boolean
   autoFocus?: boolean
+  placeholder?: string
+  inputRef?: Ref<HTMLInputElement>
+  /** Kelas untuk pembungkus field. */
+  className?: string
 }
 
 /** Input nominal rupiah: menampilkan "12.500.000", menyimpan integer. */
-export function MoneyField({ label, hint, error, optional, value, onChange, onBlur, name, id: idProp, disabled, autoFocus }: MoneyFieldProps) {
+export function MoneyField({ label, hint, error, optional, value, onChange, onBlur, name, id: idProp, disabled, autoFocus, placeholder = '0', inputRef, className }: MoneyFieldProps) {
   const autoId = useId()
   const id = idProp ?? autoId
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error} optional={optional}>
+    <FieldShell id={id} label={label} hint={hint} error={error} optional={optional} className={className}>
       <div className="relative">
-        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[0.95rem] font-medium text-ink-muted">
+        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-base font-medium text-ink-muted lg:text-[0.9375rem]">
           Rp
         </span>
         <input
           id={id}
+          ref={inputRef}
           name={name}
           inputMode="numeric"
           autoComplete="off"
           disabled={disabled}
           autoFocus={autoFocus}
+          data-autofocus={autoFocus || undefined}
           value={value == null ? '' : formatNumber(value)}
           onChange={(e) => onChange(parseRupiahInput(e.target.value))}
           onBlur={onBlur}
-          placeholder="0"
+          placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(id, error, hint)}
           className={cn(inputClass, 'tabular pl-11')}

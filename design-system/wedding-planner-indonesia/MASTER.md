@@ -41,95 +41,163 @@ Status tidak pernah disampaikan hanya dengan warna — selalu ada ikon dan/atau 
 ## Foto
 - Foto bawaan: `public/images/default-cover.webp/.jpg`. Hero landing memakai bingkai lengkung (arch) + parallax halus.
 - Foto pengguna: privat (signed URL), fade-in + scale saat termuat; teks di atas foto selalu diberi gradien gelap.
+- Beranda (2026-12, keputusan pemilik): foto sampul pasangan tetap ada tetapi sebagai kartu sampul ringkas `rounded-card h-36 lg:h-48`
+  dengan gradien gelap di bawah, sapaan `text-xs`, nama Fraunces 22px/28px putih, meta tanggal · kota · hitung mundur `text-xs`, dan tombol kamera
+  36px (area 44px, "Ganti foto sampul") yang membuka Sheet `CoverPhotoControls`. Hero foto 336px lama dihapus. Sampul tetap fitur Premium.
 
-## Tipografi
-- **Display:** Fraunces (variabel, optical size, SOFT 50) 500–700 — judul saja (hero, judul halaman/seksi). Hangat dan anggun,
-  kontras goresan sedang. Bodoni Moda diganti 2026-10-19 karena garis tipisnya sulit dibaca.
-- **Body/UI + angka:** Plus Jakarta Sans 400–700 (karya Tokotype, Indonesia) — ramah, sangat terbaca, digit tabular.
-- **Angka besar** (rupiah, persen, hitungan) memakai utilitas `font-num` (Plus Jakarta Sans + tabular + lining + tracking rapat),
-  **bukan** font serif. Cormorant ditolak (2026-10-13): angka gaya lama (old-style) naik-turun dan terlihat jelek.
-- Body 16px, line-height 1.55. Teks minimum 12px untuk label kecil.
-- Angka rupiah kecil selalu `tabular` (tabular-nums + lining-nums).
+## Tipografi (redesign "tenang, jelas, premium di HP", 2026-12)
+- **Display:** Fraunces (variabel, optical size, SOFT 50), berat 600. **Hanya** untuk: h1 halaman, judul Sheet, judul keadaan kosong,
+  dan nama pasangan di Beranda. Tidak untuk judul kartu, nama acara, label bagian, atau angka.
+- **Body/UI + angka:** Plus Jakarta Sans 400/500/600. 700 hanya untuk label tab bawah yang aktif. Angka tidak pernah `font-bold`.
+- **Angka besar** memakai `font-num` (sans + tabular + lining + tracking rapat), bukan serif.
+- Skala token di `@theme` (`src/index.css`), mobile dulu:
+
+| Token / kelas | Ukuran | Peran |
+|---|---|---|
+| `text-page` / `lg:text-page-lg` | 24px / 36px | h1 PageHeader (`font-display font-semibold`) |
+| `text-title` | 17px | judul Sheet, judul keadaan kosong |
+| `text-section` | 14px | label bagian di atas daftar (sans, kalimat biasa, tanpa huruf kapital semua, tanpa tracking) |
+| `text-body` | 15px | judul baris, teks isi |
+| `text-meta` | 13px | baris sekunder, label field, hint |
+| `text-xs` | 12px | lantai: caption, hitungan chip, label tab bawah. Tidak ada yang lebih kecil |
+| `text-money` / `lg:text-money-lg` | 28px / 40px | satu angka utama per layar (`font-num font-semibold`) |
+| `text-sm font-semibold tabular` | 14px | nominal di baris |
+
+- Body 15px / 1.5 di bawah 1024px, 16px / 1.55 di atasnya.
+- **Input, select, cari, MoneyField: `text-base` (16px) di HP** agar iOS tidak memperbesar halaman; `lg:text-[0.9375rem]`.
+- Tombol: md `h-11 px-4 text-sm` (bawaan), lg `h-12 px-5 text-body`, sm `h-9 px-3 text-meta` (hanya toolbar desktop), `variant="link"` = teks primary 44px tanpa padding.
+- Angka rupiah kecil selalu `tabular`. Rupiah lengkap (`Rp 63.650.000`) hanya untuk angka utama dan di dalam form/Sheet; di baris, meta dan chip pakai singkat (`Rp 12,5 jt`).
 
 ## Spasi & bentuk
-- Skala 4px; jarak antarkartu 16–24px; padding kartu 20–24px.
-- Radius: input/tombol 12px, kartu 16px, sheet 24px.
-- Bayangan `shadow-card` tipis; `shadow-pop` untuk dialog/sheet.
+- Skala 4px. `main`: `px-4 pt-4` di HP, `sm:px-6`, `lg:px-10 lg:pt-10`; bawah memberi ruang tab bawah
+  (`pb-[calc(3.5rem+env(safe-area-inset-bottom)+2rem)]`, `lg:pb-12`).
+- Tumpukan halaman `space-y-5 lg:space-y-8`. Padding kartu `p-4 lg:p-6` (CardHeader `px-4 pt-4 lg:px-6 lg:pt-6`, CardBody `p-4 lg:p-6`).
+  Baris daftar `px-4 py-3 min-h-14`. Label bagian ke isi `mb-2`.
+- Radius: input/tombol 12px, kartu `rounded-card` 16px di mana pun (tidak ada hero 20/28px lagi), Sheet 24px di atas. Pil hanya untuk chip.
+- Bayangan `shadow-card` tipis; `shadow-pop` untuk dialog/Sheet.
+- Sentuh: setiap kontrol punya area >=44px (`min-h-11` / `size-11`) dengan jarak >=8px antar target. Pil visual 32 sampai 36px boleh di dalam area 44px.
+- Tinggi shell: header HP `h-14`, tab bawah `h-14` + safe area. Elemen lengket di bawah header memakai `top-14` (`lg:top-0`).
+- Warna per layar: ink + primary (chip aktif, CTA, tautan, centang, bar "dibayar") + emas hanya untuk segmen "belum dibayar"
+  dan Premium + danger hanya untuk teks "lebih" / "terlewat". cpp/cpw hanya bila menunjuk orang.
 
 ## Motion (library `motion`, `src/components/motion`)
 - Token: `EASE_OUT` [0.22,1,0.36,1], `SPRING` (380/32) untuk elemen interaktif, `DURATION` fast .18 / base .35 / slow .7.
-- Masuk lebih lambat dari keluar (exit ±0.15–0.2 s).
-- Pola: `Reveal` (fade-up saat masuk viewport), `Stagger`, `CountUp` (angka rupiah), `Float` (dekoratif), indikator nav `layoutId`,
-  accordion tinggi otomatis, kartu deep talk flip 3D.
-- Maksimal 1–2 animasi utama per tampilan. Bar progres memakai `scaleX`, bukan `width`.
-- Elemen yang dimulai `scaleX: 0` jangan dipicu `whileInView` miliknya sendiri (luas nol) — amati kontainernya.
+- Yang dipakai: Sheet naik dari bawah, bar ringkasan `scaleX` sekali, baris yang dicentang menyusut, indikator nav `layoutId`,
+  transisi halaman fade 0.25 dtk dengan y 6px.
+- **Tidak ada CountUp pada uang** (Beranda, Anggaran, Tabungan). `CountUp` kini mulai dari nilai akhir dan hanya bergerak saat
+  nilainya berubah setelah tampil, jadi tidak pernah menampilkan "Rp 0" palsu di tab latar, HP lambat, atau tangkapan layar.
+- Tidak ada Stagger pada daftar, tidak ada `animate-pulse` kecuali skeleton yang benar-benar memuat.
+- Elemen yang dimulai `scaleX: 0` jangan dipicu `whileInView` miliknya sendiri (luas nol); amati kontainernya.
+- `animate-sheet-up` / `animate-fade-up` memakai fill-mode `backwards` supaya tidak menyisakan transform (elemen fixed di dalamnya tetap relatif ke viewport).
 - `MotionConfig reducedMotion="user"` + `useReducedMotion` mematikan gerak saat sistem meminta.
 
-## Navigasi
-- Desktop (≥1024px): sidebar kiri tetap.
-- Desktop: grup "Perencanaan" dan "Kita berdua" (Kita, Tes kepribadian, Deep talk, Teman curhat).
-- **Teman curhat (AI) sengaja bukan tombol melayang** (2026-12-01): pojok kanan bawah sudah dipakai tombol musik, chat butuh
-  ruang & fokus penuh, dan tombol mencolok di setiap halaman mudah menarik perhatian pasangan saat membuka app bersama.
-  Masuk lewat sidebar (ikon gembok = privat), kartu di halaman Kita, dan sheet "Lainnya" di mobile. Halamannya menyembunyikan
-  tombol musik (kolom ketik menempel di bawah) dan punya tombol "Samarkan" untuk mem-blur obrolan.
-- Mobile: bottom navigation 5 item (Beranda, Budget, Kita, Checklist, Lainnya);
-  "Lainnya" membuka sheet berisi Tabungan bersama, Berkas KUA, Vendor, Tamu, Rundown, Pengaturan, Keluar.
-- Aksi yang sering dipakai tapi tersembunyi di "Lainnya" diberi pintasan di Dashboard "Tambah cepat"
-  dengan deep link yang langsung memfokuskan field (contoh `/app/tabungan#catat`).
-- Target sentuh minimal 44×44px.
+## Navigasi (2026-12)
+- **Tab bawah HP (5):** Beranda, Anggaran, Checklist, Kita, Menu. `h-14`, ikon `size-5`, label `text-xs font-semibold`;
+  yang aktif `font-bold text-primary` dengan pil `bg-primary-soft` (`layoutId`). Tidak pernah "Dashboard", "Budget", "Lainnya".
+- **Header HP `h-14`:** logo kecil (tanda 28px), chip Premium `h-7` (bila Premium), chip "Demo" tenang `h-7 bg-surface-muted text-ink-muted`
+  (tanpa ikon, tanpa kuning), lalu tumpukan avatar sebagai tautan ke `/app/kita` (`aria-label` "Halaman Kita berdua", area 44px).
+- **Lembar Menu** (`Sheet` berjudul "Menu"), tiga kelompok berlabel `text-xs text-ink-subtle`:
+  "Persiapan" = grid 3 kolom ubin `min-h-[4.5rem]` (Tabungan, Vendor, Tamu, Rundown, Undangan, Berkas KUA ke `/app/checklist?tab=legalitas`);
+  "Kita berdua" = baris Tes kepribadian, Deep talk, Teman curhat (gembok, paling akhir);
+  "Akun" = saklar "Musik latar", Premium, Pengaturan, admin bila admin, lalu Keluar (danger). Akun demo: "Daftar gratis" + "Keluar dari demo".
+  Lembar tertutup sendiri saat pindah halaman. Tombol Menu tampil aktif di Tabungan, Vendor, Tamu, Rundown, Undangan, Premium, Pengaturan, Admin.
+- **Sidebar desktop:** kelompok "Persiapan" (Beranda, Anggaran, Tabungan, Vendor, Checklist, Berkas KUA, Tamu, Rundown, Undangan),
+  "Kita berdua", Pengaturan, Admin. Checklist aktif hanya bila `tab !== 'legalitas'`, Berkas KUA aktif bila `tab === 'legalitas'`
+  (status `aria-current` dinyatakan manual karena NavLink mengabaikan query). Kartu pasangan menaut ke `/app/kita`.
+  Di bawah: kartu Premium/upgrade, saklar "Musik latar", lalu email + Keluar. Kotak "Akun Demo Aktif" yang berdenyut dihapus.
+- **Musik:** tombol musik melayang hanya di landing dan halaman publik (`router.tsx`: `hideSound = pathname.startsWith('/app')`).
+  Di aplikasi musik diatur dari saklar di Menu/sidebar, sehingga pojok kanan bawah tidak menutupi nominal dan chevron di daftar.
+- **Teman curhat (AI) sengaja bukan tombol melayang** (2026-12-01): chat butuh ruang dan fokus penuh, dan tombol mencolok mudah
+  menarik perhatian pasangan saat membuka app bersama. Masuk lewat sidebar (gembok = privat), kartu di halaman Kita, dan Menu.
+- Pintasan "Catat cepat" di Beranda memakai deep link yang langsung membuka/ memfokuskan form (`/app/budget#catat`,
+  `/app/tabungan#catat`, `/app/guests#tambah`, `/app/checklist#tambah`).
 
-## Pola halaman perencanaan (Budget, Vendor, Checklist, Tamu, Rundown)
-Komponen di `src/components/ui/PageKit.tsx`. Urutan tetap supaya pengguna tidak perlu belajar ulang:
-1. `PageHeader`: judul + satu kalimat "halaman ini untuk apa" + satu aksi utama.
-2. `HowTo`: panduan 3 langkah, bisa disembunyikan (tersimpan per browser).
-3. Satu kartu ringkasan berisi angka terpenting (`Stat`), memakai bahasa sehari-hari ("Sudah dibayar", "Belum jawab").
-4. Filter `ChipGroup` (membungkus, ada jumlah) + `SearchInput` berlabel.
-5. Daftar berbentuk kartu/baris, bukan tabel lebar (aman di 375px). Aksi selalu terlihat (bukan hanya saat hover).
-6. Hapus selalu lewat `ConfirmDialog` (bukan `window.confirm`); aksi langka/berbahaya di bagian bawah halaman.
-- Pencatatan berulang (Tabungan bersama): form inline, bukan modal. Default terisi (tanggal hari ini,
-  atas nama user), chip nominal cepat (+100 rb … +5 jt) dan "Sama seperti terakhir", label tombol
-  memuat nominal ("Simpan Rp 1.000.000"), konfirmasi sukses inline yang hilang sendiri (4 dtk).
-  Target: catat setoran dalam 2 ketukan. Layar ≥1280px: form menempel di kolom kanan.
-- Angka keuangan di halaman mana pun memakai `calculateFinance` (lib/finance) agar sama dengan Dashboard.
-- Anggaran (2026-10-18): **Acara → Pos → Item.** Lamaran, Prewedding, Wedding, Honeymoon = acara bawaan (`budget_events`,
-  CRUD lewat lembar "Kelola acara": nama, ikon dari daftar `lib/budgetIcons`, tanggal opsional). Pos dengan nama sama boleh ada
-  di acara berbeda (Make up lamaran ≠ Make up wedding). Hapus acara tidak menghapus pos (pindah ke "Tanpa acara").
-  Urutan: kartu ringkasan **gelap** (gradien primary-deep→primary, cincin emas dekoratif, angka putih, 3 stat kaca:
-  Aktual terpakai / Belum dibayar / Uang yang ada) → kartu pilih acara (ikon + "aktual / anggaran", geser horizontal di mobile)
-  → per acara: kepala berwarna (tile ikon, tanggal, Anggaran/Aktual/Sisa) + pos → jadwal bayar vendor.
-  Warna acara bergilir primary/gold/partner/success; selalu disertai ikon + nama.
-  **Realisasi:** `expenses.amount` = harga rencana, `actual_amount` = yang benar-benar dibayar (null = sama). Mencentang item membuka
-  panel "Berapa yang benar-benar dibayar?" (nominal default = harga, tanggal hari ini, "Sesuai harga"). Item lunas dihitung
-  `expenseValue()` di lib/finance. Selisih ditampilkan "hemat"/"lebih" (ikon + teks). Badge pos "Hemat Rp …" hanya bila item dibayar
-  lebih murah dari rencananya — sisa jatah yang belum dibelanjakan tetap disebut "sisa", bukan hemat.
-  Tidak ada catatan pengeluaran terpisah (dihapus 2026-10-19): uang keluar dicatat hanya lewat centang item (nominal aktual) atau
-  pembayaran vendor, agar tidak ada dua jalur input dan setiap pengeluaran pasti punya acara + pos.
-  Ikon pos ditebak dari nama (`posIcon`): kuas = make up, bunga = dekor, kamera = dokumentasi, dst.
-  Pos = kartu accordion (`h3 > button`, isi hanya span): tile ikon · nama + chevron, baris 2 badge · "aktual Rp … / anggaran Rp …"
-  dan "sisa Rp …" di kanan. Tombol tambah pos ada di bawah tiap acara.
-  Isi pos: baris item ringkas (centang bulat = lunas · foto kecil · nama · harga). Ketuk item → detail:
-  foto besar (ketuk = layar penuh), kartu pratinjau link (nama produk dibaca dari URL Shopee/Tokopedia,
-  tanpa jaringan), catatan, Tambah foto / Ubah / Hapus. Form **tidak** langsung tampil: tombol "+ Tambah item"
-  membuka form (nama + harga, foto, link & catatan dilipat); setelah simpan form tetap terbuka untuk item
-  berikutnya, "Selesai" menutup. Foto item disimpan di `expenses.proof_path` (bucket privat `wedding-files/<id>/items/`,
-  dikompres WebP ≤1280px; akun demo: data URL). Pos yang terbuka disimpan di hash `#pos-<id>`.
-- Checklist: **sederhana, bukan formulir administratif.** Kartu progres (persen + bar + tombol "n tugas lewat target"),
-  chip bagian (geser horizontal di mobile), kolom tambah cepat (ketik + Enter, masuk grup "Tugas kami"),
-  daftar per kategori: centang · judul · tanggal kecil di bawahnya. Yang sudah beres disembunyikan (tombol tampilkan).
-  Ketuk tugas → lembar bawah berisi nama, target, catatan, bagian, hapus. Biaya/jumlah/toko tidak ditampilkan
-  (belanja dicatat di Anggaran). ID tugas baru selalu `crypto.randomUUID()` (kolom uuid).
+## Glosarium uang dan perencanaan (satu kata = satu konsep)
+Sumber angka selalu `calculateFinance` (`src/lib/finance.ts`) lewat `src/lib/financeLabels.ts` (`FIN`, `moneyLines`). Label yang sama
+tidak pernah menunjukkan dua angka berbeda di dua layar.
 
-- Tamu (`/app/guests`, 2026-10-18): dirancang untuk **ratusan undangan** di HP. Setiap tamu punya pihak (`guests.side` cpp/cpw,
-  label "Pria"/"Wanita", warna cpp/cpw + huruf P/W, bukan warna saja) dan kategori baku di `group_name`
-  (`src/lib/guests.ts`: Saudara, Teman/Sahabat, Rekan kerja, Tetangga, Kenalan orang tua, Tokoh/VIP, Lainnya; kategori sendiri boleh).
-  Urutan: ringkasan jawaban → **Rekap per kategori** (tabel kategori × Pria/Wanita/Total, angka = undangan + "n org", ketuk sel = saring daftar)
-  → segmen pihak (Semua/Pria/Wanita) + cari + saring kategori/jawaban → daftar per kategori (judul seksi lengket berisi jumlah).
-  Baris ±56px: P/W · nama · "n orang · catatan" · badge jawaban (ikon+teks) · tombol amplop 44px. Ketuk baris → lembar bawah
-  (jawaban & undangan langsung tersimpan, ubah data, hapus). Tambah tamu: lembar tetap terbuka setelah simpan, pihak & kategori diingat.
-- Berkas KUA (`/app/berkas`): daftar resmi PMA No. 30 Tahun 2024 di `src/lib/kuaDocuments.ts` (setiap item mencantumkan pasal).
-  Kartu progres 3 kolom (CPP · CPW · Bersama) + batas daftar 10 hari kerja sebelum akad, tab per orang (hash `#cpp/#cpw/#joint`),
-  bagian "Wajib disiapkan" (centang bulat warna peran) dan "Hanya jika berlaku" (saklar Berlaku, baru bisa dicentang setelah menyala).
-  Item "umum" (pas foto, KTP wali/saksi) diberi badge "Biasanya diminta" karena bukan syarat di PMA. Status di tabel `wedding_documents`.
+| Data | Kata di UI | Rumus / catatan |
+|---|---|---|
+| `budget_events` | **Acara** | Lamaran, Prewedding, Wedding, Honeymoon, buatan sendiri |
+| `budget_categories` | **Kebutuhan** | mis. "Make up", "Katering & Gedung" |
+| `expenses` | **Rincian** | mis. "DP make up" |
+| `planned_amount` | **Anggaran** | total = `totalBudget` |
+| `expenses.amount` | **Harga** | harga rencana satu rincian |
+| `actualSpent` | **Sudah dibayar** (baris: "dibayar") | rincian lunas (`expenseValue`) + pembayaran vendor lunas |
+| `unpaid` | **Belum dibayar** (baris: "belum") | `outstandingBills + plannedExpenses` |
+| `freeBudget` | **Sisa anggaran** (baris: "sisa") | `totalBudget − actualSpent − unpaid`; per kebutuhan `left = planned − committed`; negatif tampil "Lebih Rp X" (danger) |
+| `uncategorizedUnpaid` | **Tagihan di luar kebutuhan** | tampil sebagai baris ringkasan bila > 0, tidak pernah disembunyikan |
+| status `paid` | **Lunas** | rincian dan pembayaran vendor |
+| `availableFunds` | **Uang terkumpul** | halaman Tabungan |
+| `cashOnHand` | **Sisa tabungan** | uang terkumpul − sudah dibayar |
+| `unallocatedFunds < 0` | "Tabungan kurang Rp X untuk melunasi semuanya." | satu-satunya kalimat kekurangan (`shortfallSentence`) |
+| `budget_target` | **Target tabungan** | hanya di Tabungan dan Pengaturan, tidak pernah di samping "Sisa anggaran" |
+| `contractTotal` | **Kontrak vendor** | halaman Vendor |
+| `payments` | **Jadwal bayar** | DP, Cicilan (`termin`), Pelunasan, Lainnya (`PAYMENT_TYPE_LABEL`) |
+| lewat tanggal | **Terlewat** | bayar: "terlewat 18 hari" (danger, `lateText`); tugas: "Terlewat · 13 Sep" (warning) |
+| `tasks.due_date` | **Target selesai** / "Tanpa target" | tidak pernah "tenggat" |
+| tugas selesai | **Beres** | |
+| status vendor | **Dilirik / Dihubungi / Nego / Deal / Batal** | `VENDOR_STAGE_LABEL` (enum database tetap) |
+| RSVP | **Belum jawab / Hadir / Tidak datang** | |
+
+Identitas yang diuji (`finance.test.ts`): `freeBudget = Σ left − uncategorizedPaid − uncategorizedUnpaid`. Jadi jumlah "sisa" per kebutuhan
+sama dengan Sisa anggaran kecuali uang/tagihan yang tidak masuk kebutuhan mana pun. `remainingBudget` tetap ada untuk kompatibilitas tetapi tidak tampil di UI.
+
+**Dilarang di teks UI:** pos, item, aktual, realisasi, komitmen, alokasi, dialokasikan, kewajiban, tenggat, Budget, Dashboard, slug, draf,
+publikasikan, PIC, "Terus semangat!", dan tanda pisah panjang (em dash). Pakai koma, titik dua, atau titik.
+
+## Pola halaman perencanaan (Anggaran, Vendor, Checklist, Tamu, Rundown, Tabungan)
+Komponen di `src/components/ui/PageKit.tsx` dan `src/components/ui/Sheet.tsx`. Prinsip: satu pertanyaan per layar terjawab di atas lipatan 375px,
+layar menjelaskan dirinya sendiri (tanpa kotak "Cara pakai"), daftar bukan tumpukan kartu, catat dalam maksimal 2 ketukan.
+1. `PageHeader({ title, meta?, description?, actions?, help? })`: h1 Fraunces, `meta` kecil di bawah judul ("12 dari 40 tugas beres"),
+   `description` hanya di desktop, `help` = langkah "Cara pakai" di balik tombol `?` 44px (`HelpButton`, membuka Sheet). Satu aksi utama.
+   Badge "Akun demo" di judul dihapus. `HowTo` masih diekspor tetapi `@deprecated` dan tidak merender apa pun.
+2. `SummaryCard`: satu angka jawaban (`text-money`), sub kalimat, `StackBar` tipis (segmen `BarTone`), rincian `dl` bergaris, satu catatan.
+   Dengan `to` seluruh kartu menjadi tautan. Tanpa ikon, kaca, cincin, atau chip Premium.
+3. Filter utama `ScrollChips` (satu baris, geser, tepi kanan memudar, chip 32px di area 44px, panah kiri/kanan berpindah pilihan).
+   `ChipGroup` (membungkus) hanya di dalam form/Sheet. `Segmented` untuk 2 sampai 4 pilihan penuh lebar; `asTabs` = tablist.
+4. Daftar: `SectionLabel` + `ListCard` (satu kartu, `divide-y`) berisi `ListRow` penuh lebar `min-h-14`: ikon opsional, judul `text-body`,
+   meta `text-meta`, satu nilai di kanan, chevron opsional. Tanpa badge per baris, bar per baris, atau ubin ikon. `AddRow` = baris "+ Tambah".
+5. Detail dan ubah dibuka di `Sheet` (lembar bawah di HP, dialog tengah >=640px, `showModal` = fokus terkunci, Esc menutup,
+   fokus kembali ke pembuka, scroll halaman terkunci). `autoFocus` biasa tidak bekerja di dialog tertutup: pakai `initialFocusRef` atau
+   `data-autofocus` (TextField/MoneyField dengan autoFocus menambahkannya otomatis). `Disclosure` maksimal satu tingkat.
+6. Umpan balik: `InlineSuccess` (hilang setelah 4 dtk), `Snackbar` + `useSnackbar` dengan "Urungkan" untuk aksi yang menyembunyikan sesuatu.
+   Snackbar berada di atas tab bawah; tampilkan setelah Sheet ditutup (Sheet modal membuat latar inert).
+7. Hapus selalu lewat `ConfirmDialog` (kini `<dialog>` modal sehingga tetap di atas Sheet yang terbuka). Aksi langka di menu `⋯` atau di bawah Sheet.
+- Keadaan kosong `EmptyState`: ikon opsional `size-6 text-ink-subtle` (tanpa ubin emas), judul Fraunces `text-title`, satu kalimat, satu aksi.
+- Pencatatan berulang (Tabungan): form di layar, default terisi (hari ini, atas nama user), chip nominal cepat, label tombol memuat nominal
+  ("Simpan Rp 1.000.000"), `InlineSuccess` 4 dtk. Target: catat setoran dalam 2 ketukan.
+- **Anggaran** (`/app/budget`, `/app/budget/:eventKey`), urutan di 375px:
+  `PageHeader` "Anggaran" + tombol `Catat` + bantuan `?` → `SummaryCard` "Sisa anggaran" (negatif: "Melebihi anggaran" / "Lebih Rp X"),
+  sub "dari anggaran Rp …", bar [Sudah dibayar primary, Belum dibayar emas], baris Sudah dibayar / Belum dibayar / Tagihan di luar kebutuhan (bila > 0),
+  satu catatan (kekurangan tabungan + "Lihat tabungan") → "Perlu dibayar" (jadwal bayar terlewat atau <=30 hari, maks 3 baris, ketuk = Sheet Bayar
+  dengan "Simpan, lunas Rp …" → `markPaymentPaid`) → chip acara `ScrollChips` lengket di bawah header (Semua, tiap acara, Tanpa acara, "Atur")
+  → satu `ListCard` per acara: baris kepala acara + "sisa …", baris kebutuhan (meta "Rp 4 jt · dibayar Rp 1,8 jt · belum Rp 2 jt", kanan "sisa …" atau
+  "lebih …" danger), `AddRow` "Tambah kebutuhan" → `Disclosure` "Jadwal bayar vendor (n)". Desktop: dua kolom `22rem | 1fr`, kiri lengket.
+  Per acara (`/app/budget/:eventKey`): halaman sama dengan chip aktif dan baris meta acara; ringkasan tetap global.
+- **Sheet Kebutuhan** (`#pos-<id>`): judul = nama, deskripsi "Anggaran Rp … · sisa Rp …", menu `⋯` (Ubah, Hapus). Baris rincian dengan pil "Bayar"
+  (garis) / "Lunas" (isi); "Bayar" membuka panel kecil (nominal terisi harga, tanggal hari ini, "Simpan, lunas Rp …"), "Lunas" meminta
+  "Batalkan lunas?". Kontrak vendor yang tertaut tampil hanya-baca dengan "Buka vendor". `expenses.amount` = harga, `actual_amount` = yang dibayar
+  (null = sama); hemat/lebih ditulis sebagai teks. Foto rincian di `expenses.proof_path`. Ikon kebutuhan ditebak dari nama (`posIcon`).
+- **Sheet Catat** (`#catat`): "Untuk apa?" + saran kebutuhan, "Berapa?", acara (chip), kalimat status ("Jadi kebutuhan baru …" atau "Masuk ke Make up (sisa …)"),
+  saklar "Sudah dibayar", tombol "Simpan Rp …"; tetap terbuka dengan `InlineSuccess`. Hanya memakai mutasi yang sudah ada.
+- **Checklist** (`/app/checklist`): sederhana, bukan formulir administratif. `PageHeader` dengan meta "12 dari 40 tugas beres" dan menu `⋯`
+  (kelompokkan per kategori, tampilkan yang beres, mulai ulang) + `StackBar` satu segmen → `Segmented` tab "Tugas" | "Berkas KUA 9/16"
+  → chip acara (tanpa hitungan) → tambah cepat sebaris (Enter menyimpan, preset target) → "Kerjakan dulu" (maks 5) → "Bulan ini" →
+  `Disclosure` "Nanti", "Tanpa target", "Sudah beres". Baris tugas: lingkaran centang 44px, judul 2 baris, meta "Pernikahan · Besok" (hanya kata
+  "Terlewat" berwarna warning). Centang = coret 600 ms, baris menyusut, Snackbar "Ditandai beres" + "Urungkan". Sheet tugas: "Tandai beres",
+  nama, "Target selesai" (preset + pilih tanggal), catatan, acara, Hapus | Simpan. ID tugas baru selalu `crypto.randomUUID()`.
+- **Berkas KUA** (segmen di Checklist, `?tab=legalitas`; `/app/berkas` dialihkan ke sana, hash `#cpp/#cpw/#joint`): daftar resmi PMA No. 30 Tahun 2024
+  di `src/lib/kuaDocuments.ts` (setiap item mencantumkan pasal). Kartu batas daftar ("paling lambat … (12 hari lagi)", 10 hari kerja sebelum akad,
+  warning hanya bila <=14 hari) → `Segmented asTabs` per orang (CPP, CPW, Bersama, dengan hitungan "5/7" / "Lengkap") → baris "Wajib" →
+  `Disclosure` "Ada kondisi khusus?" (saklar Perlu/Tidak perlu) → tugas legalitas → sumber + "Selengkapnya". Status di tabel `wedding_documents`.
+- **Tamu** (`/app/guests`): dirancang untuk ratusan undangan di HP. `PageHeader` "Tamu" + "+ Tamu" → `SummaryCard` "Perkiraan yang datang"
+  ("412 orang", sub "dari 180 undangan · 40 belum jawab", bar undangan terkirim, catatan tappable "Belum dikirim: 62 undangan") → toolbar
+  `ScrollChips` pihak (Semua/Pria/Wanita dengan hitungan), ikon cari, "Saring (n)" (Sheet), "Lihat per kategori" (rekap di Sheet, ketuk sel = saring)
+  → daftar per kategori dengan judul lengket `top-14`. Baris: titik P/W 24px · nama · "2 orang · catatan" · ikon + teks jawaban 12px ·
+  tombol amplop 44px ("Kirim"/"Terkirim"). Satuan tidak dicampur: "orang" = jiwa, "undangan" = baris. Sheet tamu: `Segmented` jawaban +
+  saklar "Undangan terkirim" (tersimpan langsung), `Disclosure` "Ubah data tamu", "Hapus tamu" di bawah. Pihak di `guests.side` (cpp/cpw,
+  label "Pria"/"Wanita" + huruf P/W, bukan warna saja), kategori baku di `src/lib/guests.ts`.
 
 ## Premium (2026-10-14)
 - **Satu paket berbayar**, sekali bayar per workspace untuk berdua (bukan langganan). Pembagian di `src/lib/plans.ts`; batas dijaga database.
@@ -146,8 +214,17 @@ Komponen di `src/components/ui/PageKit.tsx`. Urutan tetap supaya pengguna tidak 
   (mati saat reduced motion).
 
 ## Latar
-- `.app-backdrop` (index.css): dua cahaya radial (primary + gold) + pola titik tipis yang memudar ke bawah. Kartu tetap putih solid
-  agar angka mudah dibaca; jangan pakai glassmorphism pada data keuangan (kecuali stat di atas kartu ringkasan gelap).
+- `.app-backdrop` (index.css): satu cahaya radial lembut warna peran di atas kanvas. Pola titik hanya di layar >=64rem.
+  Premium: cahaya emas (maksimal dua radial) + garis emas 3px di tepi atas. Kartu tetap putih solid agar angka mudah dibaca;
+  tidak ada kaca, glow, cincin, atau titik dekoratif pada data keuangan (kartu ringkasan gelap dihapus).
+
+## Data demo
+- Tanggal demo relatif terhadap hari ini (`demoDay(offset)` di `src/lib/demoData.ts`): hari H demo Gratis = Sabtu pertama pada atau setelah
+  hari ini + 75 hari, demo Premium 21 hari setelahnya. Jadwal bayar terjadwal relatif terhadap hari H (mis. pelunasan gedung H-13),
+  tanggal lunas di masa lalu, rundown di hari H, checklist dari templat mengikuti hari H, riwayat tabungan relatif terhadap hari ini.
+  Satu DP rias terjadwal ~10 hari lagi ditambahkan per akun agar "Perlu dibayar" punya contoh.
+- DP vendor yang sudah tercatat sebagai pembayaran vendor tidak lagi dicatat ganda sebagai rincian lunas; vendor itu tertaut ke kebutuhannya
+  (`category_id`) sehingga uangnya tetap terlihat di kebutuhan. Kunci localStorage demo dinaikkan ke `_v2` agar cache lama dimuat ulang.
 
 ## Format lokal
 - Rupiah: `Rp 12.500.000` (Intl `id-ID`, tanpa desimal). Singkat: `Rp 12,5 jt`.

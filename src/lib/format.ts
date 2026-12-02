@@ -59,14 +59,14 @@ export function toDateOnly(date: Date): string {
 
 /** "2026-10-13" → "13 Oktober 2026" */
 export function formatDate(value: string | null | undefined): string {
-  if (!value) return '—'
+  if (!value) return '-'
   const date = parseDateOnly(value)
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
 
 /** "2026-10-13" → "13 Okt 2026" */
 export function formatDateShort(value: string | null | undefined): string {
-  if (!value) return '—'
+  if (!value) return '-'
   const date = parseDateOnly(value)
   return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`
 }
