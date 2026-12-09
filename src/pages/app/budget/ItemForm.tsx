@@ -107,7 +107,7 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
       aria-label={isEdit ? `Ubah ${initial?.title}` : 'Tambah rincian'}
       className="animate-fade-up space-y-3 rounded-xl bg-surface-muted/70 p-3 sm:p-4"
     >
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <TextField
           ref={titleRef}
           label="Nama barang"
@@ -122,7 +122,7 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
       </div>
 
       {isPaid && (
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
           <MoneyField label="Dibayar" hint="Nominal yang benar-benar keluar." value={actual} onChange={setActual} />
           <TextField label="Tanggal bayar" type="date" value={paidDate} onChange={(e) => setPaidDate(e.target.value)} />
         </div>
@@ -162,7 +162,7 @@ export function ItemForm({ initial, remainingBefore, onSubmit, uploadPhoto, onCa
           <ChevronDown className={cn('size-4 transition-transform', showExtra && 'rotate-180')} aria-hidden />
         </button>
 
-        <div id={extraId} hidden={!showExtra} className="mt-1 grid gap-3 sm:grid-cols-2">
+        <div id={extraId} hidden={!showExtra} className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
             label="Link toko"
             optional

@@ -1,33 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { AlertTriangle, Plus } from 'lucide-react'
+import { AlertTriangle, Plus, Settings2 } from 'lucide-react'
 import { useWedding } from '@/auth/WorkspaceProvider'
 import { useBudgetData } from '@/hooks/usePlanningData'
 import { Button } from '@/components/ui/Button'
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { ConfirmDialog, PageHeader, Snackbar, useConfirm, useSnackbar } from '@/components/ui/PageKit'
-import { formatRupiah, toDateOnly } from '@/lib/format'
+import { ErrorState, Skeleton } from '@/components/ui/Feedback'
+import { PageHero, Section, StarterTemplate } from '@/components/ui/Dream'
+import { ConfirmDialog, HelpButton, PageHeader, SearchInput, Snackbar, useConfirm, useSnackbar } from '@/components/ui/PageKit'
+import { formatRupiah, formatRupiahShort, toDateOnly } from '@/lib/format'
 import { calculateFinance } from '@/lib/finance'
 import { paymentTitle } from '@/lib/financeLabels'
-import { POS_SUGGESTIONS, POS_SUGGESTIONS_DEFAULT } from '@/lib/budgetIcons'
+import { posIcon } from '@/lib/budgetIcons'
 import type { BudgetCategory, BudgetEvent, Expense, Payment } from '@/lib/database.types'
 import { removeItemPhoto, uploadItemPhoto } from '@/lib/itemPhoto'
+import { cn } from '@/lib/cn'
+import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { BudgetSummary } from './budget/BudgetSummary'
-import { CategoryList, type CategoryGroup } from './budget/CategoryList'
+import { CategoryList, groupSubtitle, type CategoryGroup } from './budget/CategoryList'
 import { CategorySheet } from './budget/CategorySheet'
 import type { VendorLine } from './budget/CategoryCard'
 import { DueList } from './budget/DueList'
+import { EventDetail, EventSummary } from './budget/EventDetail'
 import { EventManager } from './budget/EventManager'
+import { EventShare } from './budget/EventShare'
 import { ALL, EventTabs, NO_EVENT } from './budget/EventTabs'
+import { eventToneOf } from './budget/look'
 import { PaySheet } from './budget/PaySheet'
 import { PaymentSchedule, SCHEDULE_ID } from './budget/PaymentSchedule'
 import { QuickAddSheet } from './budget/QuickAddSheet'
+import { templateFor, templateKeyFor, templateTotal, withoutExisting, type TemplatePos } from './budget/template'
 
 const HELP_STEPS = [
   'Pilih acara di deretan atas.',
   'Tambah kebutuhan dan anggarannya, misalnya Make up Rp 8 jt.',
   'Ketuk Bayar kalau sudah dibayar.',
 ]
+
+/** Kunci "applying" untuk template semua acara sekaligus. */
+const TEMPLATE_ALL = '__semua__'
+
+type TemplateTarget = { eventId: string | null; items: TemplatePos[] }
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /** Kebutuhan yang terbuka disimpan di hash (#pos-<id>) agar bisa dibuka langsung dari halaman lain. */
 function posFromHash(hash: string): string | null {
@@ -45,7 +59,7 @@ export function BudgetPage() {
   const budget = useBudgetData(wedding.id)
   const { state, reload, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory, createEvent, updateEvent, deleteEvent, markPaymentPaid, updatePayment } =
     budget
-  // /app/budget = semua acara; /app/budget/:eventKey = chip acara itu aktif (ringkasan tetap global).
+  // /app/budget = semua acara; /app/budget/:eventKey = halaman acara itu (ringkasan semua acara pindah ke kolom samping).
   const { eventKey } = useParams<{ eventKey?: string }>()
   const navigate = useNavigate()
   const location = useLocation()
@@ -58,11 +72,22 @@ export function BudgetPage() {
   }))
   const [payingId, setPayingId] = useState<string | null>(null)
   const [managerOpen, setManagerOpen] = useState(false)
-  const [scheduleOpen, setScheduleOpen] = useState(false)
+  // null = belum disentuh: terbuka di layar lebar (mengisi kolom samping), terlipat di HP.
+  const [scheduleChoice, setScheduleChoice] = useState<boolean | null>(null)
+  const isDesktop = useIsDesktop()
+  const scheduleOpen = scheduleChoice ?? isDesktop
+  const [query, setQuery] = useState('')
+  const [applying, setApplying] = useState<string | null>(null)
   const confirmItem = useConfirm<Expense>()
   const confirmPos = useConfirm<BudgetCategory>()
   const confirmEvent = useConfirm<BudgetEvent>()
   const snack = useSnackbar()
+
+  // Template dipasang berurutan; selalu pakai createCategory terbaru (urutan dihitung dari data terkini).
+  const createRef = useRef(createCategory)
+  useEffect(() => {
+    createRef.current = createCategory
+  }, [createCategory])
 
   // Tautan dari halaman lain: #pos-<id> membuka lembar Kebutuhan, #catat membuka lembar Catat.
   useEffect(() => {
@@ -83,15 +108,12 @@ export function BudgetPage() {
 
   if (state.status === 'loading') {
     return (
-      <div className="space-y-5 lg:space-y-8" aria-busy="true">
-        <Skeleton className="h-8 w-40" />
-        <div className="space-y-5 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:space-y-0">
-          <Skeleton className="h-52 rounded-card" />
-          <div className="space-y-4">
-            <Skeleton className="h-9 w-64 rounded-full" />
-            <Skeleton className="h-44 rounded-card" />
-            <Skeleton className="h-32 rounded-card" />
-          </div>
+      <div className="space-y-8 lg:space-y-10" aria-busy="true">
+        <Skeleton className="h-56 rounded-card lg:h-72" />
+        <Skeleton className="h-10 w-72 rounded-full" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <Skeleton className="h-96 rounded-card" />
+          <Skeleton className="hidden h-72 rounded-card lg:block" />
         </div>
       </div>
     )
@@ -122,30 +144,42 @@ export function BudgetPage() {
   // Acara di URL sudah tidak ada (dihapus / tautan salah) → kembali ke semua acara.
   if (eventKey && !groupKeys.includes(eventKey)) return <Navigate to="/app/budget" replace />
 
+  // Dana cadangan cukup satu: template tidak menambah pos cadangan bila sudah ada di acara mana pun.
+  const hasReserve = categories.some((c) => c.is_reserve)
   const groupTitle = (key: string) => (key === NO_EVENT ? (events.length ? 'Tanpa acara' : 'Kebutuhan') : (events.find((e) => e.id === key)?.name ?? ''))
-  const leftOf = (cats: BudgetCategory[]) => cats.reduce((acc, c) => acc + (catSummary.get(c.id)?.left ?? c.planned_amount), 0)
-  const groups: CategoryGroup[] = (eventKey ? [eventKey] : groupKeys).map((key) => {
+  const allGroups: CategoryGroup[] = groupKeys.map((key, index) => {
     const ev = events.find((e) => e.id === key)
     const cats = catsIn(key)
+    let planned = 0
+    let paid = 0
+    let unpaid = 0
+    let left = 0
+    for (const c of cats) {
+      const s = catSummary.get(c.id)
+      planned += c.planned_amount
+      paid += s?.actual ?? 0
+      unpaid += s?.unpaid ?? 0
+      left += s?.left ?? c.planned_amount
+    }
     return {
       key,
       title: groupTitle(key),
+      event: ev,
+      tone: eventToneOf(ev, index),
       categories: cats,
-      left: leftOf(cats),
+      planned,
+      paid,
+      unpaid,
+      left,
       // Grup "Tanpa acara" hanya untuk kebutuhan lama; kebutuhan baru selalu masuk acara.
       canAdd: Boolean(ev) || events.length === 0,
-      examples: (ev?.template_key && POS_SUGGESTIONS[ev.template_key]) || POS_SUGGESTIONS_DEFAULT,
+      template: withoutExisting(
+        templateFor(ev, events.length > 0).filter((it) => !(hasReserve && it.reserve)),
+        cats.map((c) => c.name),
+      ),
     }
   })
-
-  const selectedEvent = eventKey ? events.find((e) => e.id === eventKey) : undefined
-  const selectedMeta = eventKey
-    ? {
-        date: selectedEvent?.event_date ?? null,
-        planned: catsIn(eventKey).reduce((acc, c) => acc + c.planned_amount, 0),
-        left: leftOf(catsIn(eventKey)),
-      }
-    : null
+  const activeGroup = eventKey ? allGroups.find((g) => g.key === eventKey) : undefined
 
   // Acara bawaan lembar Catat: tab aktif, lalu acara terdekat yang belum lewat, lalu Wedding, lalu yang pertama.
   function defaultEventId(): string | null {
@@ -181,8 +215,52 @@ export function BudgetPage() {
   }
 
   function showAllPayments() {
-    setScheduleOpen(true)
+    setScheduleChoice(true)
     requestAnimationFrame(() => document.getElementById(SCHEDULE_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  /** Pasang kebutuhan template lewat createCategory yang sama dengan form (demo & Supabase). Bisa diurungkan. */
+  async function applyTemplate(key: string, targets: TemplateTarget[]) {
+    if (applying) return
+    setApplying(key)
+    const created: string[] = []
+    try {
+      for (const t of targets) {
+        for (const it of t.items) {
+          created.push(await createRef.current({ name: it.name, planned_amount: it.planned, is_reserve: it.reserve ?? false, event_id: t.eventId }))
+          // Beri waktu data dimuat ulang agar urutan & id kebutuhan berikutnya unik.
+          await pause(40)
+        }
+      }
+      if (created.length > 0) {
+        snack.show(`${created.length} kebutuhan siap. Ganti angkanya sesukamu.`, {
+          label: 'Urungkan',
+          onAction: () => void undoTemplate(created),
+        })
+      }
+    } catch {
+      snack.show(
+        created.length > 0
+          ? `Baru ${created.length} kebutuhan yang masuk. Coba lagi untuk sisanya.`
+          : 'Template gagal dipasang. Periksa koneksi lalu coba lagi.',
+      )
+    } finally {
+      setApplying(null)
+    }
+  }
+  async function undoTemplate(ids: string[]) {
+    for (const id of ids) {
+      try {
+        await deleteCategory(id)
+      } catch {
+        /* lanjutkan yang lain */
+      }
+    }
+  }
+  function applyGroupTemplate(key: string) {
+    const group = allGroups.find((g) => g.key === key)
+    if (!group || !group.canAdd) return
+    void applyTemplate(key, [{ eventId: key === NO_EVENT ? null : key, items: group.template }])
   }
 
   const vendorName = (vendorId: string | null) => (vendorId ? (vendors.find((v) => v.id === vendorId)?.custom_name ?? null) : null)
@@ -223,19 +301,97 @@ export function BudgetPage() {
   }
 
   const isEmpty = categories.length === 0
+  const showShare = !isEmpty && allGroups.length > 1
+  // Kolom samping (Perlu dibayar, Bagi per acara, Jadwal bayar) kosong → konten utama selebar halaman.
+  const hasSide = showShare || payments.length > 0
+  const showOverviewTemplate = isEmpty && !activeGroup
+
+  // Template semua acara sekaligus (pengguna baru tanpa kebutuhan sama sekali).
+  const allTargets: TemplateTarget[] =
+    events.length > 0 ? events.map((e) => ({ eventId: e.id, items: templateFor(e) })) : [{ eventId: null, items: templateFor(null, false) }]
+  const allTemplateCount = allTargets.reduce((acc, t) => acc + t.items.length, 0)
+  const allTemplateTotal = allTargets.reduce((acc, t) => acc + templateTotal(t.items), 0)
+  const allTemplatePreview = allTargets
+    .flatMap((t) => {
+      const evName = t.eventId ? (events.find((e) => e.id === t.eventId)?.name ?? '') : ''
+      return t.items.slice(0, allTargets.length > 1 ? 3 : 9).map((it) => {
+        const Icon = posIcon(it.name, it.reserve)
+        return { title: it.name, meta: evName || undefined, trailing: formatRupiahShort(it.planned), icon: <Icon aria-hidden /> }
+      })
+    })
+    .slice(0, 12)
+
+  // Pencarian kebutuhan di semua acara.
+  const q = query.trim().toLowerCase()
+  const showSearch = categories.length > 8
+  const shownGroups = q
+    ? allGroups.map((g) => ({ ...g, categories: g.categories.filter((c) => c.name.toLowerCase().includes(q)) })).filter((g) => g.categories.length > 0)
+    : allGroups
+
+  const activeTemplateKey = activeGroup?.event ? templateKeyFor(activeGroup.event) : null
+  const eventCount = events.length
+  const overviewDescription =
+    eventCount > 0 && !isEmpty
+      ? `${eventCount} acara · ${categories.length} kebutuhan. Uang tiap acara dan apa yang sudah dibayar.`
+      : 'Uang tiap acara dan apa yang sudah dibayar.'
+
+  const manageButton = eventsReady ? (
+    <Button variant="secondary" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
+      Atur acara
+    </Button>
+  ) : null
 
   return (
-    <div className="space-y-5 lg:space-y-8">
-      <PageHeader
-        title="Anggaran"
-        description="Uang tiap acara dan apa yang sudah dibayar."
-        help={HELP_STEPS}
-        actions={
-          <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
-            Catat
-          </Button>
-        }
-      />
+    <div className="space-y-6 lg:space-y-10">
+      {activeGroup ? (
+        <PageHero
+          key={activeGroup.key}
+          tone={activeGroup.tone}
+          eyebrow="Anggaran acara"
+          title={activeGroup.title}
+          description={groupSubtitle(activeGroup)}
+          slot={activeTemplateKey ? `anggaran-${activeTemplateKey}` : undefined}
+          mood="love"
+          actions={
+            <>
+              {activeGroup.canAdd ? (
+                <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat(activeGroup.key)}>
+                  Tambah kebutuhan
+                </Button>
+              ) : (
+                <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
+                  Catat
+                </Button>
+              )}
+              {manageButton}
+              <HelpButton steps={HELP_STEPS} />
+            </>
+          }
+        >
+          <EventSummary group={activeGroup} />
+        </PageHero>
+      ) : (
+        <PageHero
+          tone="butter"
+          eyebrow="Keuangan pernikahan"
+          title="Anggaran"
+          accent="kita"
+          description={overviewDescription}
+          slot="anggaran-hero"
+          mood="love"
+          actions={
+            <>
+              <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
+                Catat
+              </Button>
+              {manageButton}
+              <HelpButton steps={HELP_STEPS} />
+            </>
+          }
+        >
+          {!isEmpty && <BudgetSummary fin={fin} />}
+        </PageHero>
+      )}
 
       {import.meta.env.DEV && !eventsReady && (
         <p className="flex items-start gap-2 rounded-card border border-warning/30 bg-warning-soft px-4 py-3 text-meta text-warning">
@@ -247,55 +403,122 @@ export function BudgetPage() {
         </p>
       )}
 
-      {isEmpty ? (
-        <div className="space-y-5">
-          <EmptyState
-            title="Belum ada kebutuhan"
-            description="Mulai dari satu kebutuhan, misalnya Make up Rp 8 jt."
-            action={
-              <div className="flex flex-col items-center gap-1">
-                <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
-                  Tambah kebutuhan pertama
-                </Button>
-                {eventsReady && (
-                  <Button variant="link" size="sm" onClick={() => setManagerOpen(true)}>
-                    Atur acara
-                  </Button>
-                )}
-              </div>
-            }
-          />
-          <DueList payments={payments} vendorName={vendorName} onPay={(p) => setPayingId(p.id)} onShowAll={showAllPayments} />
-          <PaymentSchedule payments={payments} vendorName={vendorName} open={scheduleOpen} onOpenChange={setScheduleOpen} onPay={(p) => setPayingId(p.id)} />
-        </div>
-      ) : (
-        <div className="space-y-5 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
-          <div className="space-y-5 lg:sticky lg:top-10">
-            <BudgetSummary fin={fin} />
-            <DueList payments={payments} vendorName={vendorName} onPay={(p) => setPayingId(p.id)} onShowAll={showAllPayments} />
-          </div>
+      {eventsReady && events.length > 0 && !showOverviewTemplate && (
+        <EventTabs
+          events={events}
+          showOrphans={orphanCount > 0}
+          value={eventKey ?? ALL}
+          onChange={selectTab}
+          onManage={() => setManagerOpen(true)}
+          counts={(key) => catsIn(key).length}
+        />
+      )}
 
-          <div className="space-y-4">
-            {eventsReady && (
-              <EventTabs
-                events={events}
-                showOrphans={events.length > 0 && orphanCount > 0}
-                value={eventKey ?? ALL}
-                onChange={selectTab}
-                onManage={() => setManagerOpen(true)}
-                selected={selectedMeta}
+      {/* Konten utama + kolom samping (Perlu dibayar, Bagi per acara, Jadwal bayar) mulai lg.
+          Di HP urutannya: Perlu dibayar → konten → Bagi per acara → Jadwal bayar. */}
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-10',
+          hasSide && 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-14',
+        )}
+      >
+        <div className="min-w-0 max-lg:order-2">
+          {showOverviewTemplate ? (
+            <StarterTemplate
+              tone="butter"
+              mood="love"
+              title="Anggaran nikah siap pakai"
+              description={`${allTemplateCount} kebutuhan${events.length > 0 ? ` untuk ${events.map((e) => e.name).join(', ')}` : ''} · total ${formatRupiahShort(allTemplateTotal)}`}
+              items={allTemplatePreview}
+              applying={applying === TEMPLATE_ALL}
+              onApply={() => applyTemplate(TEMPLATE_ALL, allTargets)}
+              secondary={
+                <>
+                  <Button variant="ghost" size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
+                    Isi sendiri
+                  </Button>
+                  {eventsReady && (
+                    <Button variant="ghost" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
+                      Atur acara
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          ) : activeGroup ? (
+            <EventDetail
+              key={activeGroup.key}
+              group={activeGroup}
+              summaries={catSummary}
+              items={expenses.filter((e) => activeGroup.categories.some((c) => c.id === e.category_id))}
+              onOpen={openCategory}
+              onAdd={() => openCatat(activeGroup.key === NO_EVENT ? null : activeGroup.key)}
+              onApplyTemplate={() => applyGroupTemplate(activeGroup.key)}
+              applying={applying === activeGroup.key}
+            />
+          ) : (
+            <Section
+              eyebrow="Buku anggaran"
+              title={events.length > 0 ? 'Semua acara' : 'Kebutuhan'}
+              action={
+                showSearch ? (
+                  <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan di semua acara" className="hidden sm:block sm:w-64" />
+                ) : undefined
+              }
+            >
+              {/* HP: kolom cari selebar layar di bawah judul (di samping judul terlalu sempit). */}
+              {showSearch && (
+                <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan di semua acara" className="mb-4 sm:hidden" />
+              )}
+              {shownGroups.length > 0 ? (
+                <CategoryList
+                  groups={shownGroups}
+                  summaries={catSummary}
+                  onOpen={openCategory}
+                  onAdd={(key) => openCatat(key === NO_EVENT ? null : key)}
+                  onShow={selectTab}
+                  onApplyTemplate={applyGroupTemplate}
+                  applying={applying}
+                  searching={q.length > 0}
+                />
+              ) : (
+                <p className="border-b border-border/70 py-4 text-meta text-ink-muted">Tidak ada kebutuhan bernama "{query.trim()}".</p>
+              )}
+            </Section>
+          )}
+        </div>
+
+        {hasSide && (
+          <div className="contents lg:block lg:space-y-12">
+            <DueList
+              className="max-lg:order-1"
+              payments={payments}
+              vendorName={vendorName}
+              onPay={(p) => setPayingId(p.id)}
+              onShowAll={showAllPayments}
+            />
+            {showShare && (
+              <EventShare
+                className="max-lg:order-3"
+                wide
+                groups={allGroups}
+                activeKey={activeGroup?.key}
+                onSelect={selectTab}
+                fin={activeGroup ? fin : undefined}
+                onShowAll={activeGroup ? () => selectTab(ALL) : undefined}
               />
             )}
-            <CategoryList
-              groups={groups}
-              summaries={catSummary}
-              onOpen={openCategory}
-              onAdd={(key) => openCatat(key === NO_EVENT ? null : key)}
+            <PaymentSchedule
+              className="max-lg:order-4"
+              payments={payments}
+              vendorName={vendorName}
+              open={scheduleOpen}
+              onOpenChange={setScheduleChoice}
+              onPay={(p) => setPayingId(p.id)}
             />
-            <PaymentSchedule payments={payments} vendorName={vendorName} open={scheduleOpen} onOpenChange={setScheduleOpen} onPay={(p) => setPayingId(p.id)} />
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {sheetCategory && (
         <CategorySheet

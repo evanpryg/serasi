@@ -13,13 +13,13 @@ export function SoundToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      {/* Tooltip hint on hover */}
+      {/* Petunjuk saat hover */}
       <div className="pointer-events-none absolute right-full mr-2.5 hidden sm:flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-ink/90 px-2.5 py-1 text-xs font-medium text-surface opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 backdrop-blur-sm">
         <span>{isPlaying ? 'Matikan musik' : 'Putar musik'}</span>
         <span
           className={cn(
             'inline-block size-1.5 rounded-full',
-            isPlaying ? 'bg-emerald-400 animate-pulse' : 'bg-ink-muted',
+            isPlaying ? 'bg-success animate-pulse' : 'bg-ink-muted',
           )}
         />
       </div>
@@ -30,16 +30,16 @@ export function SoundToggle({ className }: { className?: string }) {
         aria-label={isPlaying ? 'Matikan musik latar' : 'Nyalakan musik latar'}
         title={isPlaying ? 'Matikan musik latar' : 'Nyalakan musik latar'}
         className={cn(
-          'relative flex size-12 items-center justify-center rounded-full border transition-all duration-200 cursor-pointer',
+          'relative flex size-12 items-center justify-center rounded-full border transition-colors duration-200 cursor-pointer backdrop-blur-sm',
           'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
           isPlaying
-            ? 'border-primary/20 bg-surface/95 text-primary shadow-pop hover:scale-105 hover:bg-primary-soft/40 hover:border-primary/40'
-            : 'border-border/80 bg-surface/85 text-ink-muted shadow-card hover:scale-105 hover:text-ink hover:bg-surface',
+            ? 'border-gold/50 bg-surface/95 text-primary shadow-card hover:border-gold hover:bg-surface'
+            : 'border-border/80 bg-surface/90 text-ink-muted shadow-card hover:border-gold/50 hover:text-ink hover:bg-surface',
         )}
       >
         {isPlaying ? (
           <div className="relative flex items-center justify-center">
-            {/* Equalizer bars animation */}
+            {/* Animasi bar equalizer */}
             <div className="flex items-end gap-0.5 mr-1" aria-hidden>
               <span className="w-0.5 h-3 bg-primary rounded-full animate-[soundWave_1s_ease-in-out_infinite]" />
               <span className="w-0.5 h-4 bg-primary rounded-full animate-[soundWave_0.8s_ease-in-out_infinite_0.2s]" />

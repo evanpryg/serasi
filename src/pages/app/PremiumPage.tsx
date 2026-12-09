@@ -2,24 +2,32 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   ArrowRight,
+  ArrowUpRight,
+  Brain,
   Check,
   CheckCircle2,
   Copy,
   Crown,
   Download,
   Hourglass,
+  Info,
+  ImagePlus,
   MessageCircle,
+  MessageCircleHeart,
   Minus,
+  Plus,
   QrCode as QrIcon,
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  Users,
+  type LucideIcon,
 } from 'lucide-react'
-import { m } from '@/components/motion'
+import { EASE_OUT, Stagger, StaggerItem, m } from '@/components/motion'
 import { Button, ButtonLink } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 import { Alert, Skeleton } from '@/components/ui/Feedback'
-import { PageHeader } from '@/components/ui/PageKit'
+import { inputClass } from '@/components/ui/Field'
+import { PageHero, Section } from '@/components/ui/Dream'
 import { PremiumBadge } from '@/components/premium/Premium'
 import { QrCode, qrPngBlob } from '@/components/premium/QrCode'
 import { firstName, useWorkspace } from '@/auth/WorkspaceProvider'
@@ -33,6 +41,15 @@ import type { PaymentOrder } from '@/lib/database.types'
 
 const timeFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const MERCHANT = merchantName(QRIS_PAYLOAD) ?? 'merchant QRIS'
+
+/** Centang emas tipis dalam lingkaran garis rambut (penanda "termasuk"). */
+function GoldCheck({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-full border border-gold/55 text-gold-text', className)}>
+      <Check className="size-3.5" strokeWidth={2} />
+    </span>
+  )
+}
 
 export function PremiumPage() {
   const premium = usePremium()
@@ -56,18 +73,23 @@ export function PremiumPage() {
 
   if (premium.loading) {
     return (
-      <div className="space-y-5" aria-busy="true">
-        <Skeleton className="h-8 w-40" />
+      <div className="space-y-6" aria-busy="true">
+        <Skeleton className="h-56 rounded-card" />
         <Skeleton className="h-72 rounded-card" />
       </div>
     )
   }
 
   return (
-    <div className="space-y-5 lg:space-y-8">
-      <PageHeader
-        title="Premium"
-        meta="Sekali bayar untuk berdua, tanpa langganan."
+    <div className="space-y-8 lg:space-y-12">
+      <PageHero
+        tone="butter"
+        eyebrow="Satu kali, untuk selamanya"
+        title="Serasi"
+        accent="Premium"
+        slot="premium-hero"
+        mood="love"
+        description="Semua fitur Serasi terbuka untuk kalian berdua, tanpa langganan."
         actions={premium.isPremium ? <PremiumBadge label="Aktif" /> : undefined}
       />
 
@@ -84,12 +106,13 @@ export function PremiumPage() {
       {premium.isAdmin && (
         <Link
           to="/app/admin/pembayaran"
-          className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-muted"
+          className="group flex min-h-14 items-center justify-between gap-3 border-y border-border/70 text-sm font-semibold text-ink transition-colors hover:text-primary"
         >
-          <span className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-primary" aria-hidden /> Verifikasi pembayaran (admin)
+          <span className="flex items-center gap-3">
+            <ShieldCheck className="size-4 text-gold" strokeWidth={1.75} aria-hidden />
+            Verifikasi pembayaran (admin)
           </span>
-          <ArrowRight className="size-4 text-ink-subtle" aria-hidden />
+          <ArrowRight className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
       )}
     </div>
@@ -118,8 +141,8 @@ function OfferState({ reason }: { reason: string | null }) {
   return (
     <>
       {reason && (
-        <p className="flex items-center gap-2 rounded-xl bg-gold-soft/60 px-4 py-3 text-meta font-medium text-ink">
-          <Crown className="size-4 shrink-0 text-gold-text" aria-hidden /> {reason}
+        <p className="flex items-center gap-3 border-l-2 border-gold py-1 pl-4 font-display text-lg italic leading-snug text-ink lg:text-xl">
+          <Crown className="size-4 shrink-0 text-gold" aria-hidden /> {reason}
         </p>
       )}
       {order?.status === 'rejected' && (
@@ -128,34 +151,35 @@ function OfferState({ reason }: { reason: string | null }) {
         </Alert>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        {/* Kartu harga: paling atas di mobile */}
-        <Card className="overflow-hidden lg:order-2 lg:sticky lg:top-6">
-          <div className="bg-primary p-4 text-on-primary lg:p-6">
-            <p className="flex items-center gap-2 text-sm font-semibold text-gold-on-dark">
-              <Crown className="size-4" aria-hidden /> Serasi Premium
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
+        {/* Panel harga: satu-satunya panel di halaman; paling atas di HP, rel kanan di desktop. */}
+        <section aria-label="Harga Premium" className="rounded-card border border-gold/40 bg-surface/70 lg:sticky lg:top-24 lg:order-2">
+          <div className="border-b border-gold/25 px-5 pb-5 pt-6 text-center lg:px-7 lg:pt-8">
+            <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
+              <Crown className="size-3" aria-hidden /> Serasi Premium
             </p>
-            <p className="mt-2 font-num text-money font-semibold tabular lg:text-money-lg">{formatRupiah(price)}</p>
-            <p className="mt-2 text-meta text-on-primary/80">Sekali bayar · untuk berdua · aktif selamanya</p>
+            <p className="mt-3 font-display text-[2.75rem] leading-none text-ink tabular lg:text-[3.25rem]">{formatRupiah(price)}</p>
+            <p className="mt-3 text-meta text-ink-muted">Sekali bayar · untuk berdua · aktif selamanya</p>
           </div>
-          <div className="space-y-4 p-4 lg:p-6">
-            <ul className="space-y-2.5">
+          <div className="space-y-5 px-5 py-5 lg:px-7 lg:py-6">
+            <ul className="divide-y divide-border/60">
               {PREMIUM_HIGHLIGHTS.map((h) => (
-                <li key={h.title} className="flex gap-2.5 text-sm">
-                  <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-                  <span>
-                    <strong className="font-semibold text-ink">{h.title}.</strong> <span className="text-ink-muted">{h.text}</span>
-                  </span>
+                <li key={h.title} className="flex items-center gap-3 py-2.5 text-sm font-medium text-ink">
+                  <GoldCheck className="size-5" />
+                  {h.title}
                 </li>
               ))}
             </ul>
             {error && <Alert tone="danger">{error}</Alert>}
             {isDemo ? (
-              <div className="space-y-2">
-                <Alert tone="info">Ini akun demo, jadi pembayaran tidak diproses. Daftar akun untuk upgrade sungguhan.</Alert>
+              <div className="space-y-3">
                 <ButtonLink to="/register" size="lg" className="w-full">
                   Daftar gratis
                 </ButtonLink>
+                <p className="flex items-start gap-2 text-xs text-ink-muted">
+                  <Info className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden />
+                  Ini akun demo, jadi pembayaran tidak diproses. Daftar akun untuk upgrade sungguhan.
+                </p>
               </div>
             ) : !paymentsReady ? (
               <Alert tone="warning">Pembayaran sedang disiapkan. Coba lagi beberapa saat lagi.</Alert>
@@ -165,13 +189,14 @@ function OfferState({ reason }: { reason: string | null }) {
               </Button>
             )}
             <p className="flex items-start gap-2 text-xs text-ink-muted">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-ink-subtle" aria-hidden />
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden />
               Bisa dibayar dari semua e-wallet & m-banking (GoPay, OVO, DANA, ShopeePay, BCA, dll.). Aktif setelah pembayaran kami verifikasi.
             </p>
           </div>
-        </Card>
+        </section>
 
-        <div className="space-y-5 lg:order-1">
+        <div className="min-w-0 space-y-10 lg:order-1 lg:space-y-14">
+          <FeatureList />
           <ComparisonTable />
           <Faq />
         </div>
@@ -180,59 +205,95 @@ function OfferState({ reason }: { reason: string | null }) {
   )
 }
 
+/** Manfaat utama Premium sebagai baris bergaris rambut dengan centang emas (bukan kartu). */
+function FeatureList() {
+  return (
+    <Section eyebrow="Yang terbuka" title={<>Semua fitur, <span className="italic text-primary">untuk berdua</span></>}>
+      <Stagger inView={false} className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
+        {PREMIUM_HIGHLIGHTS.map((h, i) => (
+          <StaggerItem key={h.title} className="flex gap-4 border-b border-border/70 py-4 lg:py-5">
+            <span className="w-7 shrink-0 pt-0.5 font-display text-lg italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
+            <div className="min-w-0">
+              <h3 className="font-display text-lg leading-snug text-ink lg:text-xl">{h.title}</h3>
+              <p className="mt-1 text-meta text-ink-muted">{h.text}</p>
+            </div>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </Section>
+  )
+}
+
 function Cell({ value, premium }: { value: PlanRow['free']; premium?: boolean }) {
   if (value === true)
     return (
       <>
-        <Check className={cn('mx-auto size-5', premium ? 'text-success' : 'text-ink-muted')} aria-hidden />
+        {premium ? <GoldCheck className="mx-auto" /> : <Check className="mx-auto size-4 text-ink-muted" aria-hidden />}
         <span className="sr-only">Termasuk</span>
       </>
     )
   if (value === false)
     return (
       <>
-        <Minus className="mx-auto size-5 text-ink-subtle" aria-hidden />
+        <Minus className="mx-auto size-4 text-ink-subtle" aria-hidden />
         <span className="sr-only">Tidak termasuk</span>
       </>
     )
-  return <span className={cn('text-sm', premium ? 'font-semibold text-ink' : 'text-ink-muted')}>{value}</span>
+  // Di HP kolom nilai sempit: tampilkan versi pendek, teks lengkap tetap terbaca pembaca layar.
+  return (
+    <span className={cn('text-xs sm:text-sm', premium ? 'font-semibold text-ink' : 'text-ink-muted')}>
+      <span aria-hidden className="whitespace-nowrap sm:hidden">
+        {shortValue(value)}
+      </span>
+      <span className="max-sm:sr-only">{value}</span>
+    </span>
+  )
+}
+
+/** "100 undangan" -> "100", "Tanpa batas" -> "∞", "Analisis lengkap" -> "Lengkap". */
+function shortValue(v: string) {
+  if (v === 'Tanpa batas') return '∞'
+  if (v === 'Analisis lengkap') return 'Lengkap'
+  return v.replace(/^(\d+)\s.+$/, '$1')
 }
 
 function ComparisonTable() {
   return (
-    <Card className="overflow-hidden">
-      <table className="w-full table-fixed text-left">
+    <Section eyebrow="Perbandingan" title="Gratis dan Premium">
+      <table className="w-full table-fixed border-b border-border/70 text-left">
         <caption className="sr-only">Perbandingan paket Gratis dan Premium</caption>
         <thead>
-          <tr className="border-b border-border bg-surface-muted/60 text-xs font-semibold text-ink-muted">
-            <th scope="col" className="w-[46%] px-4 py-3 sm:px-5">
+          <tr className="eyebrow">
+            <th scope="col" className="py-3 pr-3 font-semibold sm:w-[46%]">
               Fitur
             </th>
-            <th scope="col" className="px-2 py-3 text-center">
+            <th scope="col" className="w-[4.75rem] px-1 py-3 text-center font-semibold sm:w-auto sm:px-2">
               Gratis
             </th>
-            <th scope="col" className="px-2 py-3 text-center text-gold-text">
-              Premium
+            <th scope="col" className="w-[4.75rem] border-x border-t border-gold/35 bg-gold-soft/35 px-1 py-3 text-center font-semibold !text-gold-text sm:w-auto sm:px-2">
+              <span className="inline-flex items-center gap-1">
+                <Crown className="size-3" aria-hidden /> Premium
+              </span>
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border/70 border-t border-border">
           {PLAN_ROWS.map((row) => (
             <tr key={row.label}>
-              <th scope="row" className="px-4 py-3 text-sm font-medium text-ink sm:px-5">
+              <th scope="row" className="py-3.5 pr-3 text-sm font-medium text-ink">
                 {row.label}
               </th>
-              <td className="px-2 py-3 text-center">
+              <td className="px-1 py-3.5 text-center sm:px-2">
                 <Cell value={row.free} />
               </td>
-              <td className="bg-gold-soft/30 px-2 py-3 text-center">
+              <td className="border-x border-gold/35 bg-gold-soft/35 px-1 py-3.5 text-center sm:px-2">
                 <Cell value={row.premium} premium />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </Card>
+    </Section>
   )
 }
 
@@ -253,19 +314,21 @@ const FAQ = [
 
 function Faq() {
   return (
-    <div className="divide-y divide-border rounded-card border border-border bg-surface">
-      {FAQ.map((f) => (
-        <details key={f.q} className="group px-4 sm:px-5">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-ink">
-            {f.q}
-            <span aria-hidden className="text-lg leading-none text-ink-subtle transition-transform group-open:rotate-45">
-              +
-            </span>
-          </summary>
-          <p className="pb-4 text-sm text-ink-muted">{f.a}</p>
-        </details>
-      ))}
-    </div>
+    <Section eyebrow="Tanya jawab" title="Sebelum kalian memutuskan">
+      <div className="divide-y divide-border/70 border-b border-border/70">
+        {FAQ.map((f) => (
+          <details key={f.q} className="group">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-body font-medium text-ink [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border-strong text-ink-muted transition-transform duration-300 group-open:rotate-45">
+                <Plus className="size-4" strokeWidth={1.75} />
+              </span>
+            </summary>
+            <p className="max-w-3xl pb-5 text-sm text-ink-muted">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </Section>
   )
 }
 
@@ -314,96 +377,107 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
   }
 
   return (
-    <Card className="mx-auto max-w-xl overflow-hidden">
-      <ol className="grid grid-cols-3 border-b border-border text-center text-xs font-semibold text-ink-muted">
+    <section aria-label="Pembayaran QRIS" className="mx-auto max-w-6xl rounded-card border border-gold/35 bg-surface/70">
+      <ol className="grid grid-cols-3 border-b border-gold/25">
         {['Pindai QRIS', 'Bayar', 'Konfirmasi'].map((s, i) => (
-          <li key={s} className={cn('flex flex-col items-center gap-1 py-3', i < 2 && 'border-r border-border')}>
-            <span className="flex size-6 items-center justify-center rounded-full bg-primary-soft text-primary tabular">{i + 1}</span>
-            {s}
+          <li key={s} className={cn('flex flex-col items-center gap-0.5 px-2 py-3.5 text-center sm:flex-row sm:justify-center sm:gap-2.5', i > 0 && 'border-l border-border/70')}>
+            <span className="font-display text-lg italic leading-none text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
+            <span className="text-xs font-semibold text-ink">{s}</span>
           </li>
         ))}
       </ol>
 
-      <div className="space-y-5 p-4 lg:p-6">
-        <div className="text-center">
-          <p className="text-meta text-ink-muted">Total bayar</p>
-          <div className="mt-1 flex items-center justify-center gap-2">
-            <p className="font-num text-money font-semibold text-ink tabular lg:text-money-lg">{formatRupiah(order.amount)}</p>
-            <button
-              type="button"
-              onClick={() => void copyAmount()}
-              aria-label="Salin nominal"
-              title="Salin nominal"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-ink-subtle hover:bg-surface-muted hover:text-ink"
-            >
-              {copied ? <Check className="size-4 text-success" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-ink-subtle tabular">
-            {formatRupiah(order.base_amount)} − kode unik {formatRupiah(order.unique_code)}
-          </p>
-          <p role="status" className="sr-only">
-            {copied ? 'Nominal tersalin' : ''}
-          </p>
-        </div>
-
-        <div className="mx-auto w-full max-w-[17rem] rounded-2xl border border-border bg-white p-2 shadow-card">
-          <QrCode value={payload} label={`Kode QRIS untuk membayar ${formatRupiah(order.amount)}`} className="aspect-square w-full" />
-        </div>
-        <p className="text-center text-meta text-ink-muted">
-          Nominal sudah terisi otomatis. Nama merchant yang muncul: <strong className="text-ink">{MERCHANT}</strong>.
-        </p>
-
-        <div className="flex gap-3 rounded-xl bg-surface-muted/70 p-3.5 text-meta text-ink-muted">
-          <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0">
-            <p>
-              <strong className="text-ink">Bayar dari HP ini?</strong> Simpan gambar QR, lalu di aplikasi pembayaran pilih <em>Scan</em> → <em>Galeri</em>.
+      <div className="grid grid-cols-1 lg:grid-cols-2">
+        {/* Kiri: nominal + QR */}
+        <div className="space-y-5 p-5 lg:border-r lg:border-border/70 lg:p-8">
+          <div className="text-center">
+            <p className="eyebrow">Total bayar</p>
+            <div className="mt-1.5 flex items-center justify-center gap-1">
+              <p className="font-display text-[2.25rem] leading-none text-ink tabular lg:text-[2.75rem]">{formatRupiah(order.amount)}</p>
+              <button
+                type="button"
+                onClick={() => void copyAmount()}
+                aria-label="Salin nominal"
+                title="Salin nominal"
+                className="flex size-11 cursor-pointer items-center justify-center rounded-full text-ink-subtle hover:bg-surface-muted hover:text-ink"
+              >
+                {copied ? <Check className="size-4 text-success" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-ink-subtle tabular">
+              {formatRupiah(order.base_amount)} − kode unik {formatRupiah(order.unique_code)}
             </p>
-            <Button variant="secondary" className="mt-2" onClick={() => void saveQr()} icon={<Download className="size-4" aria-hidden />}>
-              Simpan gambar QR
-            </Button>
+            <p role="status" className="sr-only">
+              {copied ? 'Nominal tersalin' : ''}
+            </p>
           </div>
+
+          <m.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+            className="mx-auto w-full max-w-[17rem] rounded-xl border border-gold/40 bg-white p-3"
+          >
+            <QrCode value={payload} label={`Kode QRIS untuk membayar ${formatRupiah(order.amount)}`} className="aspect-square w-full" />
+          </m.div>
+          <p className="text-center text-meta text-ink-muted">
+            Nominal sudah terisi otomatis. Nama merchant yang muncul: <strong className="text-ink">{MERCHANT}</strong>.
+          </p>
         </div>
 
-        <div className="border-t border-border pt-5">
-          <label htmlFor={nameId} className="text-meta font-semibold text-ink">
-            Nama di aplikasi pembayaranmu <span className="font-normal text-ink-subtle">(opsional)</span>
-          </label>
-          <input
-            id={nameId}
-            value={payer}
-            onChange={(e) => setPayer(e.target.value)}
-            maxLength={80}
-            autoComplete="name"
-            placeholder="Contoh: ANDI WIJAYA"
-            className="mt-1.5 h-11 w-full rounded-xl border border-border bg-canvas px-3.5 text-base text-ink lg:text-sm placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-          />
-          <p className="mt-1 text-xs text-ink-subtle">Membantu kami mencocokkan pembayaran lebih cepat.</p>
-        </div>
+        {/* Kanan: simpan QR + konfirmasi */}
+        <div className="space-y-6 border-t border-border/70 p-5 lg:border-t-0 lg:p-8">
+          <div className="flex gap-3 border-b border-border/70 pb-5 text-meta text-ink-muted">
+            <Smartphone className="mt-0.5 size-5 shrink-0 text-gold" strokeWidth={1.5} aria-hidden />
+            <div className="min-w-0">
+              <p>
+                <strong className="text-ink">Bayar dari HP ini?</strong> Simpan gambar QR, lalu di aplikasi pembayaran pilih <em>Scan</em> → <em>Galeri</em>.
+              </p>
+              <Button variant="secondary" className="mt-3" onClick={() => void saveQr()} icon={<Download className="size-4" aria-hidden />}>
+                Simpan gambar QR
+              </Button>
+            </div>
+          </div>
 
-        {error && <Alert tone="danger">{error}</Alert>}
+          <div>
+            <label htmlFor={nameId} className="text-meta font-semibold text-ink">
+              Nama di aplikasi pembayaranmu <span className="font-normal text-ink-subtle">(opsional)</span>
+            </label>
+            <input
+              id={nameId}
+              value={payer}
+              onChange={(e) => setPayer(e.target.value)}
+              maxLength={80}
+              autoComplete="name"
+              placeholder="Contoh: ANDI WIJAYA"
+              className={cn(inputClass, 'mt-1.5 h-12')}
+            />
+            <p className="mt-1 text-xs text-ink-subtle">Membantu kami mencocokkan pembayaran lebih cepat.</p>
+          </div>
 
-        <div className="space-y-2">
-          <Button size="lg" className="w-full" loading={busy === 'claim'} disabled={busy !== null} onClick={() => void run('claim')} icon={<CheckCircle2 className="size-4" aria-hidden />}>
-            Saya sudah bayar
-          </Button>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
-            <span>
-              Kode {order.code} · berlaku sampai {timeFmt.format(new Date(order.expires_at))}
-            </span>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void run('cancel')}
-              className="min-h-11 cursor-pointer rounded-lg px-2 font-semibold text-ink-muted hover:text-ink disabled:opacity-50"
-            >
-              Batalkan
-            </button>
+          {error && <Alert tone="danger">{error}</Alert>}
+
+          <div className="space-y-2">
+            <Button size="lg" className="w-full" loading={busy === 'claim'} disabled={busy !== null} onClick={() => void run('claim')} icon={<CheckCircle2 className="size-4" aria-hidden />}>
+              Saya sudah bayar
+            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
+              <span className="tabular">
+                Kode {order.code} · berlaku sampai {timeFmt.format(new Date(order.expires_at))}
+              </span>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => void run('cancel')}
+                className="min-h-11 cursor-pointer rounded-full px-3 font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-50"
+              >
+                Batalkan
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </Card>
+    </section>
   )
 }
 
@@ -421,56 +495,56 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
     : null
 
   return (
-    <Card className="mx-auto max-w-xl p-5 text-center lg:p-8">
-      <m.span
-        className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-text"
-        animate={{ rotate: [0, 180, 180, 360] }}
-        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', times: [0, 0.4, 0.6, 1] }}
-      >
-        <Hourglass className="size-6" aria-hidden />
-      </m.span>
-      <div role="status">
-        <h2 className="mt-4 font-display text-title font-semibold lg:text-xl">Pembayaran sedang diverifikasi</h2>
-        <p className="mt-2 text-body text-ink-muted">
-          Premium otomatis aktif di akun kalian berdua setelah dana kami terima, biasanya kurang dari 1×24 jam. Halaman ini memeriksa sendiri.
-        </p>
+    <section className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-card border border-gold/35 bg-surface/70 p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10 lg:p-10">
+      <div>
+        <span className="flex size-11 items-center justify-center rounded-full border border-gold/50 text-gold-text">
+          <Hourglass className="size-5" strokeWidth={1.5} aria-hidden />
+        </span>
+        <div role="status">
+          <h2 className="mt-4 font-display text-[1.625rem] leading-tight text-ink lg:text-[2rem]">
+            Pembayaran sedang <span className="italic text-primary">diverifikasi</span>
+          </h2>
+          <p className="mt-2 max-w-xl text-body text-ink-muted">
+            Premium otomatis aktif di akun kalian berdua setelah dana kami terima, biasanya kurang dari 1×24 jam. Halaman ini memeriksa sendiri.
+          </p>
+        </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+          <Button
+            variant="secondary"
+            loading={checking}
+            onClick={async () => {
+              setChecking(true)
+              await refresh()
+              setChecking(false)
+            }}
+            icon={<RefreshCw className="size-4" aria-hidden />}
+          >
+            Cek status
+          </Button>
+          {wa && (
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-white hover:brightness-110">
+              <MessageCircle className="size-4" aria-hidden /> Kirim bukti via WhatsApp
+            </a>
+          )}
+        </div>
       </div>
-      <dl className="mx-auto mt-5 grid max-w-sm grid-cols-2 gap-3 rounded-xl bg-surface-muted/70 p-4 text-left text-sm">
-        <div>
-          <dt className="text-xs text-ink-muted">Kode</dt>
+      <dl className="divide-y divide-border/70 self-start border-y border-border/70 text-sm lg:border-l lg:border-y-0 lg:pl-10">
+        <div className="flex items-baseline justify-between gap-4 py-3">
+          <dt className="eyebrow">Kode</dt>
           <dd className="font-semibold text-ink tabular">{order.code}</dd>
         </div>
-        <div>
-          <dt className="text-xs text-ink-muted">Nominal</dt>
-          <dd className="font-semibold text-ink tabular">{formatRupiah(order.amount)}</dd>
+        <div className="flex items-baseline justify-between gap-4 py-3">
+          <dt className="eyebrow">Nominal</dt>
+          <dd className="font-display text-xl text-ink tabular">{formatRupiah(order.amount)}</dd>
         </div>
         {order.claimed_at && (
-          <div className="col-span-2">
-            <dt className="text-xs text-ink-muted">Dikonfirmasi</dt>
+          <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="eyebrow">Dikonfirmasi</dt>
             <dd className="text-ink">{timeFmt.format(new Date(order.claimed_at))}</dd>
           </div>
         )}
       </dl>
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-        <Button
-          variant="secondary"
-          loading={checking}
-          onClick={async () => {
-            setChecking(true)
-            await refresh()
-            setChecking(false)
-          }}
-          icon={<RefreshCw className="size-4" aria-hidden />}
-        >
-          Cek status
-        </Button>
-        {wa && (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-success px-4 text-sm font-semibold text-white hover:brightness-110">
-            <MessageCircle className="size-4" aria-hidden /> Kirim bukti via WhatsApp
-          </a>
-        )}
-      </div>
-    </Card>
+    </section>
   )
 }
 
@@ -480,40 +554,41 @@ function ActiveState() {
   const { entitlement, isDemo } = usePremium()
   const { couple } = useWorkspace()
   const names = couple.map((c) => firstName(c.name)).join(' & ')
-  const links = [
-    { to: '/app/guests', label: 'Daftar tamu tanpa batas' },
-    { to: '/app/kita/kepribadian', label: 'Analisis kepribadian lengkap' },
-    { to: '/app/kita/deeptalk', label: 'Semua pertanyaan deep talk' },
-    { to: '/app/budget', label: 'Foto barang & bukti di anggaran' },
+  const links: { to: string; label: string; icon: LucideIcon }[] = [
+    { to: '/app/guests', label: 'Daftar tamu tanpa batas', icon: Users },
+    { to: '/app/kita/kepribadian', label: 'Analisis kepribadian lengkap', icon: Brain },
+    { to: '/app/kita/deeptalk', label: 'Semua pertanyaan deep talk', icon: MessageCircleHeart },
+    { to: '/app/budget', label: 'Foto barang & bukti di anggaran', icon: ImagePlus },
   ]
   return (
-    <div className="space-y-5">
-      <m.div
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative overflow-hidden rounded-card bg-primary p-5 text-on-primary lg:p-6"
-      >
-        <div className="relative">
-          <Crown className="size-6 text-gold-on-dark" aria-hidden />
-          <h2 className="mt-3 font-display text-[1.375rem] font-semibold leading-tight lg:text-[1.75rem]">Premium aktif{names ? ` untuk ${names}` : ''}</h2>
-          <p className="mt-1.5 text-meta text-on-primary/80">
-            {isDemo
-              ? 'Akun demo Premium: semua fitur terbuka untuk dicoba.'
-              : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))} · berlaku selamanya.`}
-          </p>
-        </div>
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-14">
+      <m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE_OUT }} className="border-l-2 border-gold pl-5 lg:pl-8">
+        <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
+          <Crown className="size-3" aria-hidden /> Paket kalian
+        </p>
+        <h2 className="mt-2 font-display text-[1.75rem] leading-tight text-ink lg:text-[2.5rem]">
+          Premium aktif{names ? <> untuk <span className="italic text-primary">{names}</span></> : ''}
+        </h2>
+        <p className="mt-2 text-meta text-ink-muted">
+          {isDemo ? 'Akun demo Premium: semua fitur terbuka untuk dicoba.' : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))} · berlaku selamanya.`}
+        </p>
       </m.div>
-      <Card className="divide-y divide-border">
-        {links.map((l) => (
-          <Link key={l.to} to={l.to} className="flex min-h-14 items-center justify-between gap-3 px-4 text-body font-medium text-ink hover:bg-surface-muted/60">
-            <span className="flex items-center gap-2.5">
-              <Check className="size-4 text-success" aria-hidden />
-              {l.label}
-            </span>
-            <ArrowRight className="size-4 text-ink-subtle" aria-hidden />
-          </Link>
-        ))}
-      </Card>
+      <Section eyebrow="Sudah terbuka" title="Mulai dari sini">
+        <Stagger inView={false} className="divide-y divide-border/70 border-b border-border/70">
+          {links.map((l) => {
+            const Icon = l.icon
+            return (
+              <StaggerItem key={l.to}>
+                <Link to={l.to} className="group flex min-h-14 items-center gap-4 py-3 text-ink transition-colors hover:text-primary">
+                  <Icon className="size-5 shrink-0 text-gold" strokeWidth={1.5} aria-hidden />
+                  <span className="min-w-0 flex-1 text-body font-medium">{l.label}</span>
+                  <ArrowUpRight className="size-4 shrink-0 text-ink-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+                </Link>
+              </StaggerItem>
+            )
+          })}
+        </Stagger>
+      </Section>
     </div>
   )
 }

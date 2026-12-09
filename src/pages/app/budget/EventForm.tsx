@@ -45,7 +45,7 @@ export function EventForm({ initial, existingNames = [], onSubmit, onCancel }: E
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label={isEdit ? `Ubah acara ${initial?.name}` : 'Acara baru'} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <TextField label="Nama acara" placeholder="Contoh: Lamaran" value={name} onChange={(e) => setName(e.target.value)} error={error ?? undefined} autoFocus maxLength={60} />
         <TextField label="Tanggal" optional type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </div>

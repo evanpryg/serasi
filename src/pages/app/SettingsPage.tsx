@@ -2,13 +2,14 @@ import { useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Camera, Crown, Download, Loader2, LogOut, Save, ShieldAlert, ShieldCheck, Trash2, UserMinus } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Camera, Crown, Database, Download, Loader2, LogOut, Save, ShieldAlert, ShieldCheck, Trash2, UserMinus } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { getCurrentDemoAccount } from '@/lib/demoData'
 import { updateDemoMemberName, updateDemoWedding } from '@/lib/demoStore'
 import { deleteProfileAvatar, uploadProfileAvatar, validateAvatarFile } from '@/lib/avatar'
-import { AvatarUploadButton, CoverImage, CoverPhotoControls, MemberAvatar } from '@/components/couple/Cover'
+import { CoverImage, CoverPhotoControls, MemberAvatar } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { SidePicker } from '@/components/couple/SidePicker'
 import { SIDE_LABEL, SIDE_TONE, applySideTheme } from '@/lib/side'
@@ -16,27 +17,138 @@ import { cn } from '@/lib/cn'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { PremiumBadge } from '@/components/premium/Premium'
 import { usePremium } from '@/hooks/usePremium'
-import { Card, CardBody, CardHeader } from '@/components/ui/Card'
 import { Alert } from '@/components/ui/Feedback'
-import { MoneyField, TextField } from '@/components/ui/Field'
-import { PageHeader } from '@/components/ui/PageKit'
-import { EventFields, StyleFields, type WeddingForm } from '@/components/wedding/WeddingFields'
+import { MoneyField, SelectField, TextField } from '@/components/ui/Field'
+import { PageHero, Section, StatPill } from '@/components/ui/Dream'
+import { Stagger, StaggerItem } from '@/components/motion'
+import { EventFields, type WeddingForm } from '@/components/wedding/WeddingFields'
+import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { db } from '@/lib/supabase'
 import { formatDate, formatRupiah, toDateOnly } from '@/lib/format'
-import { weddingSchema, type WeddingFormInput, type WeddingFormValues } from '@/lib/wedding'
+import { TRADITION_OPTIONS, WEDDING_STYLE_OPTIONS, weddingSchema, type WeddingFormInput, type WeddingFormValues } from '@/lib/wedding'
 
 type Status = { tone: 'success' | 'danger'; text: string } | null
 
+const SECTIONS = [
+  { id: 'profil', label: 'Profil & akun' },
+  { id: 'pasangan', label: 'Pasangan & peran' },
+  { id: 'acara', label: 'Tanggal, kota & acara' },
+  { id: 'sampul', label: 'Foto sampul' },
+  { id: 'paket', label: 'Paket' },
+  { id: 'data', label: 'Data kamu' },
+] as const
+
 export function SettingsPage() {
+  const { isPremium } = usePremium()
+  const { me, partner } = useWorkspace()
   return (
-    <div className="space-y-5 lg:space-y-8">
-      <PageHeader title="Pengaturan" description="Profil, data pernikahan, dan akun kalian." />
-      <CoupleCard />
-      <PlanCard />
-      <WeddingProfileCard />
-      <AccountCard />
-      <DataCard />
+    <div className="space-y-6 lg:space-y-10">
+      <PageHero tone="lilac" eyebrow="Akun & workspace" title="Pengaturan" mood="wink" description="Profil, data pernikahan, dan akun kalian.">
+        <div className="grid grid-cols-3 gap-3 lg:max-w-md">
+          <StatPill label="Paket" value={isPremium ? 'Premium' : 'Gratis'} className="lg:!border-l-0 lg:!pl-0" />
+          <StatPill label="Peranku" value={me?.side ? SIDE_LABEL[me.side].short : 'Belum'} />
+          <StatPill label="Pasangan" value={partner ? firstName(partner.name) : 'Belum'} />
+        </div>
+      </PageHero>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[18rem_minmax(0,1fr)] xl:gap-16">
+        <SettingsIndex />
+        <Stagger inView={false} className="min-w-0 space-y-10 lg:space-y-14">
+          <StaggerItem>
+            <AccountCard />
+          </StaggerItem>
+          <StaggerItem>
+            <CoupleCard />
+          </StaggerItem>
+          <StaggerItem>
+            <WeddingProfileCard />
+          </StaggerItem>
+          <StaggerItem>
+            <CoverCard />
+          </StaggerItem>
+          <StaggerItem>
+            <PlanCard />
+          </StaggerItem>
+          <StaggerItem>
+            <DataCard />
+          </StaggerItem>
+        </Stagger>
+      </div>
     </div>
+  )
+}
+
+/** Kolom kiri (desktop): ringkasan profil + daftar isi bernomor yang melompat ke tiap bagian. */
+function SettingsIndex() {
+  const { user } = useAuth()
+  const { me } = useWorkspace()
+  const { isPremium } = usePremium()
+  return (
+    <aside className="hidden lg:block">
+      <div className="sticky top-24 space-y-8">
+        {me && (
+          <div className="flex items-center gap-4 border-b border-border pb-6">
+            <MemberAvatar member={me} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate font-display text-xl leading-tight text-ink">{me.name}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-muted">{user?.email}</p>
+              <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
+                {me.side && <span aria-hidden className={cn('size-2 rounded-full', SIDE_TONE[me.side].bg)} />}
+                {me.side ? SIDE_LABEL[me.side].long : 'Peran belum dipilih'}
+              </p>
+              {isPremium && <PremiumBadge className="mt-2" />}
+            </div>
+          </div>
+        )}
+        <nav aria-label="Bagian pengaturan">
+          <p className="eyebrow mb-2">Daftar isi</p>
+          <ol>
+            {SECTIONS.map((s, i) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className="group flex min-h-11 items-center gap-3 border-b border-border/60 text-sm text-ink-muted transition-colors hover:text-ink"
+                >
+                  <span className="w-6 font-display text-base italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="flex-1">{s.label}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    </aside>
+  )
+}
+
+/** Bagian pengaturan: judul serif + garis rambut, isi langsung di atas kertas. */
+function Block({
+  id,
+  index,
+  title,
+  description,
+  action,
+  children,
+  className,
+}: {
+  id: (typeof SECTIONS)[number]['id']
+  index: number
+  title: string
+  description?: string
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <Section
+      id={id}
+      eyebrow={<span className="text-gold-text">{String(index).padStart(2, '0')}</span>}
+      title={title}
+      description={description}
+      action={action}
+      className={cn('scroll-mt-24', className)}
+    >
+      {children}
+    </Section>
   )
 }
 
@@ -44,33 +156,37 @@ export function SettingsPage() {
 function PlanCard() {
   const { isPremium, price, isAdmin, entitlement, isDemo } = usePremium()
   return (
-    <Card>
-      <CardHeader title="Paket" description="Satu paket untuk kalian berdua." />
-      <CardBody className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-body font-medium text-ink">
-              {isPremium ? <PremiumBadge label="Premium" /> : 'Gratis'}
-            </p>
-            <p className="mt-0.5 text-meta text-ink-muted">
-              {isPremium
-                ? isDemo
-                  ? 'Akun demo dengan semua fitur terbuka.'
-                  : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))}, berlaku selamanya.`
-                : `Upgrade ${formatRupiah(price)} sekali bayar: tamu tanpa batas, analisis lengkap, semua deep talk, foto di anggaran.`}
-            </p>
-          </div>
-          <ButtonLink to="/app/premium" variant={isPremium ? 'secondary' : 'primary'} icon={<Crown className="size-4" aria-hidden />}>
-            {isPremium ? 'Lihat paket' : 'Lihat Premium'}
-          </ButtonLink>
+    <Block id="paket" index={5} title="Paket" description="Satu paket untuk kalian berdua.">
+      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="eyebrow">Paket aktif</p>
+          <p className="mt-1 flex items-center gap-2 font-display text-[1.75rem] leading-none text-ink lg:text-[2.25rem]">
+            {isPremium ? (
+              <>
+                <Crown className="size-5 text-gold" aria-hidden /> <span className="italic">Premium</span>
+              </>
+            ) : (
+              'Gratis'
+            )}
+          </p>
+          <p className="mt-2 max-w-xl text-meta text-ink-muted">
+            {isPremium
+              ? isDemo
+                ? 'Akun demo dengan semua fitur terbuka.'
+                : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))}, berlaku selamanya.`
+              : `Upgrade ${formatRupiah(price)} sekali bayar: tamu tanpa batas, analisis lengkap, semua deep talk, foto di anggaran.`}
+          </p>
         </div>
-        {isAdmin && (
-          <ButtonLink to="/app/admin/pembayaran" variant="ghost" icon={<ShieldCheck className="size-4" aria-hidden />}>
-            Verifikasi pembayaran (admin)
-          </ButtonLink>
-        )}
-      </CardBody>
-    </Card>
+        <ButtonLink to="/app/premium" variant={isPremium ? 'secondary' : 'primary'} icon={<Crown className="size-4" aria-hidden />} className="self-start sm:self-auto">
+          {isPremium ? 'Lihat paket' : 'Lihat Premium'}
+        </ButtonLink>
+      </div>
+      {isAdmin && (
+        <ButtonLink to="/app/admin/pembayaran" variant="link" icon={<ShieldCheck className="size-4" aria-hidden />} className="mt-2">
+          Verifikasi pembayaran (admin)
+        </ButtonLink>
+      )}
+    </Block>
   )
 }
 
@@ -139,26 +255,62 @@ function WeddingProfileCard() {
   }
 
   return (
-    <Card>
-      <CardHeader title="Profil pernikahan" description="Tanggal, kota, target tabungan, dan gaya acara kalian." />
-      <CardBody>
-        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-6">
-          <EventFields form={form} />
-          <div className="border-t border-border pt-6">
-            <MoneyFields form={form} />
-          </div>
-          <div className="border-t border-border pt-6">
-            <StyleFields form={form} />
-          </div>
-          {status && <Alert tone={status.tone}>{status.text}</Alert>}
-          <div className="flex justify-end">
-            <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty} icon={<Save className="size-4" aria-hidden />}>
+    <Block id="acara" index={3} title="Tanggal, kota & acara" description="Tanggal, kota, target tabungan, dan gaya acara kalian.">
+      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-8">
+        <EventFields form={form} />
+        <div className="border-t border-border/70 pt-6">
+          <p className="eyebrow mb-4">Uang & tamu</p>
+          <MoneyFields form={form} />
+        </div>
+        <div className="border-t border-border/70 pt-6">
+          <p className="eyebrow mb-4">Gaya & tradisi</p>
+          <SettingsStyleFields form={form} />
+        </div>
+        {status && <Alert tone={status.tone}>{status.text}</Alert>}
+        {/* Tombol simpan baru muncul setelah ada perubahan, agar kertas tetap bersih. */}
+        {(form.formState.isDirty || form.formState.isSubmitting) && (
+          <div className="flex justify-end border-t border-border/70 pt-5">
+            <Button type="submit" loading={form.formState.isSubmitting} icon={<Save className="size-4" aria-hidden />}>
               Simpan perubahan
             </Button>
           </div>
-        </form>
-      </CardBody>
-    </Card>
+        )}
+      </form>
+    </Block>
+  )
+}
+
+/** Opsi pilihan + nilai tersimpan lama yang tidak ada di daftar, agar select tidak tampil kosong. */
+function withCurrent(options: { value: string; label: string }[], current: string | null | undefined) {
+  return current && !options.some((o) => o.value === current) ? [{ value: current, label: current }, ...options] : options
+}
+
+/** Gaya & tradisi: sama dengan StyleFields, tetapi nilai lama di luar daftar tetap tampil. */
+function SettingsStyleFields({ form }: { form: WeddingForm }) {
+  const wedding = useWedding()
+  const {
+    register,
+    formState: { errors },
+  } = form
+  return (
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <SelectField
+        label="Gaya pernikahan"
+        optional
+        placeholder="Belum ditentukan"
+        options={withCurrent(WEDDING_STYLE_OPTIONS, wedding.wedding_style)}
+        error={errors.weddingStyle?.message}
+        {...register('weddingStyle', { setValueAs: (v) => v ?? '' })}
+      />
+      <SelectField
+        label="Adat atau tradisi"
+        optional
+        placeholder="Belum ditentukan"
+        options={withCurrent(TRADITION_OPTIONS, wedding.tradition)}
+        error={errors.tradition?.message}
+        {...register('tradition', { setValueAs: (v) => v ?? '' })}
+      />
+    </div>
   )
 }
 
@@ -173,7 +325,7 @@ function MoneyFields({ form }: { form: WeddingForm }) {
     formState: { errors },
   } = form
   return (
-    <div className="space-y-5">
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 xl:gap-8">
       <Controller
         control={control}
         name="budgetTarget"
@@ -222,6 +374,7 @@ function ProfilePhotoSection() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [status, setStatus] = useState<Status>(null)
+  const isDesktop = useIsDesktop()
 
   if (!user || !me) return null
 
@@ -274,14 +427,9 @@ function ProfilePhotoSection() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="text-section font-semibold text-ink">Foto profil</h3>
-        <p className="mt-0.5 text-meta text-ink-muted">Tampil di profil, halaman Kita, dan menu aplikasi.</p>
-      </div>
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative inline-flex self-start">
-          <MemberAvatar member={me} size="xl" className="ring-4 ring-primary/20 shadow-sm" />
+      <div className="flex flex-row items-center gap-4 sm:gap-6">
+        <div className="relative inline-flex shrink-0 rounded-full p-1 ring-1 ring-gold/40">
+          <MemberAvatar member={me} size={isDesktop ? 'xl' : 'lg'} />
           {uploading && (
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-[1px]">
               <Loader2 className="size-6 animate-spin" aria-hidden />
@@ -289,7 +437,11 @@ function ProfilePhotoSection() {
           )}
         </div>
 
-        <div className="flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div>
+            <p className="eyebrow">Foto profil</p>
+            <p className="mt-0.5 text-meta text-ink-muted">Tampil di profil, halaman Kita, dan menu aplikasi.</p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileInputRef}
@@ -372,14 +524,13 @@ function AccountCard() {
   }
 
   return (
-    <Card>
-      <CardHeader title="Profil & akun" description="Foto profil, nama, dan email." />
-      <CardBody className="space-y-6">
+    <Block id="profil" index={1} title="Profil & akun" description="Foto profil, nama, dan email.">
+      <div className="space-y-6">
         <ProfilePhotoSection />
 
-        <div className="border-t border-border pt-6">
+        <div className="border-t border-border/70 pt-6">
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:gap-8">
               <TextField label="Nama lengkap" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
               <TextField
                 label="Email"
@@ -394,14 +545,16 @@ function AccountCard() {
               <Button variant="secondary" onClick={() => void signOut()} icon={<LogOut className="size-4" aria-hidden />}>
                 Keluar
               </Button>
-              <Button type="submit" loading={isSubmitting} disabled={!isDirty} icon={<Save className="size-4" aria-hidden />}>
-                Simpan nama
-              </Button>
+              {(isDirty || isSubmitting) && (
+                <Button type="submit" loading={isSubmitting} icon={<Save className="size-4" aria-hidden />}>
+                  Simpan nama
+                </Button>
+              )}
             </div>
           </form>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </Block>
   )
 }
 
@@ -438,21 +591,27 @@ function DataCard() {
   }
 
   return (
-    <Card>
-      <CardHeader title="Data kamu" description="Data pernikahan kalian tetap milik kalian." />
-      <CardBody className="space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+    <Block id="data" index={6} title="Data kamu" description="Data pernikahan kalian tetap milik kalian.">
+      <div className="divide-y divide-border/70 border-b border-border/70">
+        <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <div className="flex min-w-0 gap-3">
+            <Database className="mt-0.5 size-5 shrink-0 text-gold" strokeWidth={1.5} aria-hidden />
+            <div className="min-w-0">
             <p className="text-body font-medium text-ink">Unduh semua data</p>
             <p className="text-meta text-ink-muted">Anggaran, vendor, pembayaran, tugas, tamu, rundown, tes kepribadian, dan deep talk dalam format JSON.</p>
+            </div>
           </div>
           <Button variant="secondary" loading={exporting} onClick={() => void exportData()} icon={<Download className="size-4" aria-hidden />}>
             Unduh data
           </Button>
         </div>
-        {error && <Alert tone="danger">{error}</Alert>}
-        <div className="flex gap-3 border-t border-border pt-5">
-          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-ink-subtle" aria-hidden />
+        {error && (
+          <div className="py-3">
+            <Alert tone="danger">{error}</Alert>
+          </div>
+        )}
+        <div className="flex gap-3 py-5">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
           <div>
             <p className="text-body font-medium text-ink">Hapus akun</p>
             <p className="text-meta text-ink-muted">
@@ -461,20 +620,31 @@ function DataCard() {
             </p>
           </div>
         </div>
-      </CardBody>
-    </Card>
+      </div>
+    </Block>
+  )
+}
+
+/** Foto sampul berdua (tampil di Ruang kita dan undangan). */
+function CoverCard() {
+  const wedding = useWedding()
+  return (
+    <Block id="sampul" index={4} title="Foto sampul" description="Foto prewedding kalian, tampil di Ruang kita.">
+      <div className="relative overflow-hidden rounded-card ring-1 ring-gold/30">
+        <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-48 sm:h-60 lg:h-72 xl:h-80" />
+        <CoverPhotoControls className="absolute bottom-3 right-3" />
+      </div>
+    </Block>
   )
 }
 
 function CoupleCard() {
   const wedding = useWedding()
-  const { user } = useAuth()
   const { me, partner, members, refresh, sidesSupported, setMySide } = useWorkspace()
   const [sideSaving, setSideSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarStatus, setAvatarStatus] = useState<Status>(null)
   if (!me) return null
 
@@ -500,44 +670,14 @@ function CoupleCard() {
     }
   }
 
-  async function handleAvatarUpload(file: File) {
-    if (!user) return
-    const errorMsg = validateAvatarFile(file)
-    if (errorMsg) {
-      setAvatarStatus({ tone: 'danger', text: errorMsg })
-      return
-    }
-    setAvatarUploading(true)
-    setAvatarStatus(null)
-    try {
-      await uploadProfileAvatar({ userId: user.id, weddingId: wedding?.id, file, previousUrl: me?.avatarUrl })
-      await refresh()
-      setAvatarStatus({ tone: 'success', text: 'Foto profil diperbarui.' })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengunggah foto. Coba lagi.'
-      setAvatarStatus({ tone: 'danger', text: msg })
-    } finally {
-      setAvatarUploading(false)
-    }
-  }
-
   return (
-    <Card>
-      <CardHeader title="Pasangan & foto sampul" description="Workspace ini dipakai bersama oleh kalian berdua." />
-      <CardBody className="space-y-6">
-        <div className="relative overflow-hidden rounded-xl">
-          <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-36 lg:h-44" />
-          <CoverPhotoControls className="absolute bottom-3 right-3" />
-        </div>
+    <Block id="pasangan" index={2} title="Pasangan & peran" description="Workspace ini dipakai bersama oleh kalian berdua.">
+      <div className="space-y-6">
         {avatarStatus && <Alert tone={avatarStatus.tone}>{avatarStatus.text}</Alert>}
-        <ul className="divide-y divide-border rounded-xl border border-border">
+        <ul className="grid grid-cols-1 border-y border-border/70 md:grid-cols-2 md:divide-x md:divide-border/70 max-md:divide-y max-md:divide-border/70">
           {members.map((mem) => (
-            <li key={mem.userId} className="flex min-h-14 items-center gap-3 px-3.5 py-3">
-              {mem.isMe ? (
-                <AvatarUploadButton member={mem} onUpload={(f) => void handleAvatarUpload(f)} loading={avatarUploading} />
-              ) : (
-                <MemberAvatar member={mem} />
-              )}
+            <li key={mem.userId} className="flex min-h-16 items-center gap-3 py-3.5 md:px-5 md:first:pl-0">
+              <MemberAvatar member={mem} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-medium text-ink">
                   {mem.name} {mem.isMe && <span className="font-normal text-ink-muted">(kamu)</span>}
@@ -548,7 +688,8 @@ function CoupleCard() {
                 </p>
               </div>
               {mem.side && (
-                <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', SIDE_TONE[mem.side].soft, SIDE_TONE[mem.side].text)}>
+                <span className={cn('inline-flex shrink-0 items-center gap-1.5 font-display text-base italic', SIDE_TONE[mem.side].text)}>
+                  <span aria-hidden className={cn('size-1.5 rounded-full', SIDE_TONE[mem.side].bg)} />
                   {SIDE_LABEL[mem.side].short}
                 </span>
               )}
@@ -557,7 +698,7 @@ function CoupleCard() {
         </ul>
         {sidesSupported && (
           <div>
-            <h3 className="text-section font-semibold text-ink">Peranku</h3>
+            <p className="eyebrow">Peranku</p>
             <p className="mt-0.5 text-meta text-ink-muted">
               Menentukan warna aplikasi (CPP biru, CPW pink) dan pembagian berkas KUA.
               {partner ? ` Peran ${firstName(partner.name)} ikut bertukar.` : ''}
@@ -583,7 +724,7 @@ function CoupleCard() {
         )}
         {!partner && <PartnerInvite />}
         {partner && (
-          <div className="border-t border-border pt-5">
+          <div className="border-t border-border/70 pt-5">
             {!confirming ? (
               <Button variant="secondary" onClick={() => setConfirming(true)} icon={<UserMinus className="size-4" aria-hidden />}>
                 {me.role === 'owner' ? `Keluarkan ${firstName(partner.name)}` : 'Keluar dari workspace'}
@@ -608,7 +749,7 @@ function CoupleCard() {
             {error && <Alert tone="danger" className="mt-3">{error}</Alert>}
           </div>
         )}
-      </CardBody>
-    </Card>
+      </div>
+    </Block>
   )
 }

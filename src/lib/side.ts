@@ -15,7 +15,7 @@ export const SIDE_TONE: Record<MemberSide, { bg: string; text: string; soft: str
 }
 
 /** Warna meta theme-color (bilah browser mobile) per tema. */
-const THEME_COLOR: Record<MemberSide, string> = { cpp: '#1E3A6E', cpw: '#A3385E' }
+const THEME_COLOR: Record<MemberSide, string> = { cpp: '#F8F5F0', cpw: '#FAF5F2' }
 
 const STORAGE_KEY = 'serasi:side'
 

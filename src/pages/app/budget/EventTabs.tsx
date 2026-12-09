@@ -18,21 +18,22 @@ type EventTabsProps = {
   value: string
   onChange: (key: string) => void
   onManage: () => void
+  /** Jumlah kebutuhan per kunci acara (angka kecil di chip). */
+  counts?: (key: string) => number
   /** Ringkasan acara terpilih untuk baris meta di bawah chip. */
   selected?: { date: string | null; planned: number; left: number } | null
 }
 
-/** Chip acara yang menempel di bawah header HP, plus chip "Atur" untuk mengelola acara. */
-export function EventTabs({ events, showOrphans, value, onChange, onManage, selected }: EventTabsProps) {
+/** Chip acara yang menempel di bawah topbar HP, plus chip "Atur" untuk mengelola acara. */
+export function EventTabs({ events, showOrphans, value, onChange, onManage, counts, selected }: EventTabsProps) {
   const options: ChipOption<string>[] = [
     { value: ALL, label: 'Semua' },
-    ...events.map((e) => ({ value: e.id, label: e.name })),
-    ...(showOrphans ? [{ value: NO_EVENT, label: 'Tanpa acara' }] : []),
+    ...events.map((e) => ({ value: e.id, label: e.name, count: counts?.(e.id) })),
+    ...(showOrphans ? [{ value: NO_EVENT, label: 'Tanpa acara', count: counts?.(NO_EVENT) }] : []),
   ]
 
   return (
-    // Elemen sticky harus anak langsung kolom daftar agar tetap menempel selama daftar digulir.
-    <div className="sticky top-14 z-20 -mx-4 bg-canvas/95 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+    <div className="sticky top-[4.25rem] z-20 -mx-4 bg-canvas/80 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
       <ScrollChips
         label="Pilih acara"
         options={options}
@@ -46,8 +47,8 @@ export function EventTabs({ events, showOrphans, value, onChange, onManage, sele
             aria-haspopup="dialog"
             className="group flex min-h-11 shrink-0 cursor-pointer items-center focus-visible:outline-none"
           >
-            <span className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-3 text-meta font-semibold text-ink-muted transition-colors group-hover:border-border-strong group-hover:text-ink group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary">
-              <Settings2 className="size-4" aria-hidden />
+            <span className="flex h-9 items-center gap-1.5 whitespace-nowrap border-l border-border pl-3.5 pr-1 text-meta font-semibold text-ink-muted transition-colors duration-200 group-hover:text-ink group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary">
+              <Settings2 className="size-4" strokeWidth={1.75} aria-hidden />
               Atur
             </span>
           </button>

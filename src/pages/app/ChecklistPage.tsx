@@ -1,32 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Ellipsis, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays, CalendarRange, CheckCheck, CircleDashed, Ellipsis, Plus, RotateCcw } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router'
 import { useWedding } from '@/auth/WorkspaceProvider'
 import { useChecklistData } from '@/hooks/usePlanningData'
 import { useDocuments } from '@/hooks/useDocuments'
-import { docProgress, toStatusMap } from '@/lib/kuaDocuments'
 import { BerkasPage } from './BerkasPage'
-import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
+import { ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { Sheet } from '@/components/ui/Sheet'
-import {
-  ConfirmDialog,
-  Disclosure,
-  IconButton,
-  InlineSuccess,
-  ListCard,
-  PageHeader,
-  ScrollChips,
-  SectionLabel,
-  Segmented,
-  Snackbar,
-  StackBar,
-  useConfirm,
-  useSnackbar,
-  type ChipOption,
-} from '@/components/ui/PageKit'
-import { AnimatePresence } from '@/components/motion'
+import { ConfirmDialog, HelpButton, InlineSuccess, ScrollChips, Snackbar, useConfirm, useSnackbar, type ChipOption } from '@/components/ui/PageKit'
+import { PageHero, Section, StarterTemplate, StatPill, type Tone } from '@/components/ui/Dream'
+import { Sera } from '@/components/brand/Sera'
+import { AnimatePresence, EASE_OUT, m } from '@/components/motion'
 import { cn } from '@/lib/cn'
 import { daysBetween, parseDateOnly } from '@/lib/format'
 import type { ChecklistEventKey, ChecklistItem } from '@/lib/checklistTypes'
@@ -34,6 +19,11 @@ import { buildInitialTasks, calculateOverallSummary } from '@/lib/checklistTempl
 import { CUSTOM_CATEGORY, EVENT_LABEL, buildChecklistSections, eventOf, groupByCategory, nextAfterThisWeek, shortDate } from '@/lib/checklistView'
 import { ChoicePill, DUE_PRESETS, TaskSheet, presetDue, type DuePresetKey } from './checklist/TaskSheet'
 import { TaskRow } from './checklist/TaskRow'
+import { UrgentCard } from './checklist/UrgentCard'
+import { BoardColumn, type BoardGroup } from './checklist/BoardColumn'
+import { ProgressRing } from './checklist/ProgressRing'
+import { starterTasks, toCreateInput } from './checklist/template'
+import { toneAt } from './checklist/tones'
 
 type Filter = 'all' | Exclude<ChecklistEventKey, 'legalitas'>
 type Segment = 'tugas' | 'berkas'
@@ -46,11 +36,20 @@ const QUICK_PRESETS = DUE_PRESETS.filter((p) => p.key === 'none' || p.key === 'w
 
 const VIEW_KEY = 'serasi:checklist-view'
 const SHOW_DONE_KEY = 'serasi:checklist-show-done'
-const OPEN_KEYS = { later: 'serasi:checklist-open-nanti', noDate: 'serasi:checklist-open-tanpa-target', done: 'serasi:checklist-open-beres' } as const
+/** Kolom papan yang diingat terbuka penuh ("Lihat semua") per browser. */
+const OPEN_KEYS: Record<string, string> = { later: 'serasi:checklist-open-nanti', noDate: 'serasi:checklist-open-tanpa-target', done: 'serasi:checklist-open-beres' }
 const PERSON_HASH = /^#(cpp|cpw|joint)$/
 /** Lama baris tercoret sebelum pindah ke "Sudah beres". */
 const LEAVE_MS = 600
 const HIGHLIGHT_MS = 1200
+/** Statistik kecil di hero: angka didorong ke bawah agar sebaris walau labelnya terlipat dua. */
+const STAT_ALIGN = 'flex flex-col [&>p:last-child]:mt-auto [&>p:last-child]:pt-1'
+
+const HELP = [
+  'Ketik tugas di kolom tambah lalu tekan Enter. Pilih target kalau perlu.',
+  'Ketuk lingkaran untuk menandai beres, ketuk judul untuk mengubah detail.',
+  'Pakai chip acara untuk menyaring. Papan bisa dikelompokkan per waktu atau per kategori.',
+]
 
 function readStorage(key: string): string | null {
   try {
@@ -68,33 +67,25 @@ function writeStorage(key: string, value: string) {
   }
 }
 
+type Column = { id: string; title: string; icon: ReactNode; tone: Tone; groups: BoardGroup[] }
+
 export function ChecklistPage() {
   const wedding = useWedding()
   const { state, reload, toggleTask, createTask, updateTask, deleteTask, resetToTemplates } = useChecklistData(wedding.id, wedding.wedding_date)
   const documents = useDocuments(wedding.id)
   const location = useLocation()
 
+  // Tugas / Berkas KUA dipilih lewat URL (?tab=legalitas) — tautan sub-menu di atas halaman.
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
   const segment: Segment = tabParam === 'legalitas' ? 'berkas' : 'tugas'
   const filter: Filter = FILTERS.includes(tabParam as Exclude<Filter, 'all'>) ? (tabParam as Filter) : 'all'
-  const lastFilter = useRef<Filter>(filter)
-  if (segment === 'tugas') lastFilter.current = filter
-
-  const docStats = useMemo(() => {
-    if (documents.state.status !== 'ready') return null
-    const map = toStatusMap(documents.state.data)
-    const progress = (['cpp', 'cpw', 'joint'] as const).map((c) => docProgress(c, map))
-    return { done: progress.reduce((a, p) => a + p.done, 0), total: progress.reduce((a, p) => a + p.total, 0) }
-  }, [documents.state])
 
   const [view, setView] = useState<View>(() => (readStorage(VIEW_KEY) === 'kategori' ? 'kategori' : 'prioritas'))
   const [showDone, setShowDone] = useState(() => readStorage(SHOW_DONE_KEY) !== '0')
-  const [openSec, setOpenSec] = useState(() => ({
-    later: readStorage(OPEN_KEYS.later) === '1',
-    noDate: readStorage(OPEN_KEYS.noDate) === '1',
-    done: readStorage(OPEN_KEYS.done) === '1',
-  }))
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(Object.entries(OPEN_KEYS).map(([id, key]) => [id, readStorage(key) === '1'])),
+  )
   const [showAllNow, setShowAllNow] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -107,6 +98,8 @@ export function ChecklistPage() {
   const [addError, setAddError] = useState<string | null>(null)
   const [addedMsg, setAddedMsg] = useState<string | null>(null)
   const [highlightId, setHighlightId] = useState<string | null>(null)
+  const [applying, setApplying] = useState(false)
+  const [templateError, setTemplateError] = useState<string | null>(null)
   const addRef = useRef<HTMLInputElement>(null)
 
   // Baris yang baru dicentang tetap tampil tercoret sebentar sebelum pindah ke "Sudah beres".
@@ -140,16 +133,20 @@ export function ChecklistPage() {
 
   if (state.status === 'loading') {
     return (
-      <div className="space-y-5" aria-busy>
-        <div className="space-y-3">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-1.5 w-full rounded-full" />
+      <div className="space-y-6" aria-busy>
+        <Skeleton className="h-48 rounded-card lg:h-64" />
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <Skeleton className="h-11 flex-1 rounded-full" />
+          <Skeleton className="h-12 rounded-xl lg:w-[26rem]" />
         </div>
-        <Skeleton className="h-11 rounded-xl" />
-        <Skeleton className="h-8 w-72 rounded-full" />
-        <Skeleton className="h-14 rounded-card" />
-        <Skeleton className="h-72 rounded-card" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
+            <Skeleton className="h-80 rounded-xl" />
+            <Skeleton className="hidden h-80 rounded-xl lg:block" />
+            <Skeleton className="hidden h-80 rounded-xl xl:block" />
+          </div>
+          <Skeleton className="h-72 rounded-xl lg:col-start-2 lg:row-start-1" />
+        </div>
       </div>
     )
   }
@@ -160,29 +157,32 @@ export function ChecklistPage() {
 
   const today = new Date()
   const tasks = state.data.filter((t) => !t.is_archived)
-  const overall = calculateOverallSummary(tasks.filter((t) => eventOf(t) !== 'legalitas'))
+  const nonLegal = tasks.filter((t) => eventOf(t) !== 'legalitas')
+  const overall = calculateOverallSummary(nonLegal)
+  // Angka banner: semua acara, langsung dari data (tanpa jeda "tercoret").
+  const all = buildChecklistSections(nonLegal, today, { limitNow: Number.POSITIVE_INFINITY })
+  const lateCount = all.now.filter((t) => t.due_date && daysBetween(today, parseDateOnly(t.due_date)) < 0).length
+  const weekCount = all.now.length - lateCount
+  const pct = overall.totalCount > 0 ? Math.round((overall.doneCount / overall.totalCount) * 100) : 0
+
   // Tampilan: tugas yang sedang "pergi" masih dihitung belum beres agar tetap di tempatnya.
   const display = tasks.map((t) => (leaving.has(t.id) && t.status === 'done' ? { ...t, status: 'todo' as const } : t))
   const scoped = display.filter((t) => eventOf(t) !== 'legalitas' && (filter === 'all' || eventOf(t) === filter))
   const sections = buildChecklistSections(scoped, today)
-  const openCount = sections.now.length + sections.nowOverflow.length + sections.month.length + sections.noDate.length + sections.later.reduce((a, g) => a + g.tasks.length, 0)
   const laterCount = sections.later.reduce((a, g) => a + g.tasks.length, 0)
+  const openCount = sections.now.length + sections.nowOverflow.length + sections.month.length + sections.noDate.length + laterCount
   const legalTasks = display
     .filter((t) => eventOf(t) === 'legalitas')
     .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.sort_order - b.sort_order)
   const showEvent = filter === 'all'
 
-  function setSection(key: keyof typeof OPEN_KEYS, open: boolean) {
-    setOpenSec((s) => ({ ...s, [key]: open }))
-  }
-
-  function changeSegment(next: Segment) {
-    const params: Record<string, string> = next === 'berkas' ? { tab: 'legalitas' } : lastFilter.current === 'all' ? {} : { tab: lastFilter.current }
-    setSearchParams(params, { replace: true, preventScrollReset: true })
+  function setColumnExpanded(id: string, open: boolean) {
+    setExpanded((s) => ({ ...s, [id]: open }))
+    const key = OPEN_KEYS[id]
+    if (key) writeStorage(key, open ? '1' : '0')
   }
 
   function changeFilter(next: Filter) {
-    lastFilter.current = next
     setShowAllNow(false)
     setSearchParams(next === 'all' ? {} : { tab: next }, { replace: true, preventScrollReset: true })
   }
@@ -195,6 +195,13 @@ export function ChecklistPage() {
   function changeShowDone(next: boolean) {
     setShowDone(next)
     writeStorage(SHOW_DONE_KEY, next ? '1' : '0')
+  }
+
+  function focusAdd() {
+    const input = addRef.current
+    if (!input) return
+    input.focus({ preventScroll: true })
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
   function stopLeaving(id: string) {
@@ -231,11 +238,14 @@ export function ChecklistPage() {
     })
   }
 
-  /** Nama bagian tempat tugas baru muncul, dan buka bagian itu bila tertutup. */
+  /** Nama bagian tempat tugas baru muncul, dan buka kolom itu bila terpotong. */
   function revealNewTask(created: ChecklistItem): string {
-    if (view === 'kategori') return CUSTOM_CATEGORY
+    if (view === 'kategori') {
+      setColumnExpanded(`cat-${CUSTOM_CATEGORY}`, true)
+      return CUSTOM_CATEGORY
+    }
     if (!created.due_date) {
-      setSection('noDate', true)
+      setColumnExpanded('noDate', true)
       return 'Tanpa target'
     }
     const days = daysBetween(today, parseDateOnly(created.due_date))
@@ -244,8 +254,11 @@ export function ChecklistPage() {
       if (after.nowOverflow.some((t) => t.id === created.id)) setShowAllNow(true)
       return 'Kerjakan dulu'
     }
-    if (days <= 30) return 'Bulan ini'
-    setSection('later', true)
+    if (days <= 30) {
+      setColumnExpanded('month', true)
+      return 'Bulan ini'
+    }
+    setColumnExpanded('later', true)
     return 'Nanti'
   }
 
@@ -274,6 +287,34 @@ export function ChecklistPage() {
     }
   }
 
+  /**
+   * Template awal: belum ada tugas sama sekali → daftar bawaan lengkap (sekali simpan);
+   * masih ada tugas lain (mis. tugas Berkas KUA atau yang diarsipkan) → tugas bawaan ditambahkan
+   * satu per satu agar tidak ada yang terhapus; satu acara kosong → tugas bawaan acara itu.
+   */
+  async function applyTemplate() {
+    if (state.status !== 'ready') return
+    setApplying(true)
+    setTemplateError(null)
+    try {
+      if (state.data.length === 0) {
+        await resetToTemplates(buildInitialTasks(wedding.id, wedding.wedding_date, { fresh: true }))
+      } else {
+        const list = nonLegal.length === 0 ? starterTasks(wedding.id, wedding.wedding_date) : filter !== 'all' ? starterTasks(wedding.id, wedding.wedding_date, filter) : []
+        for (const t of list) {
+          await createTask(toCreateInput(t))
+        }
+      }
+    } catch {
+      setTemplateError('Template gagal dipasang. Periksa koneksi lalu coba lagi.')
+      void reload()
+    } finally {
+      setApplying(false)
+    }
+  }
+
+  const openTask = (t: ChecklistItem) => setEditing(tasks.find((x) => x.id === t.id) ?? t)
+
   const row = (t: ChecklistItem) => (
     <TaskRow
       key={t.id}
@@ -282,7 +323,7 @@ export function ChecklistPage() {
       highlight={highlightId === t.id}
       leaving={leaving.has(t.id)}
       onToggle={() => handleToggle(t.id)}
-      onOpen={() => setEditing(tasks.find((x) => x.id === t.id) ?? t)}
+      onOpen={() => openTask(t)}
     />
   )
 
@@ -290,68 +331,137 @@ export function ChecklistPage() {
   const next = nextAfterThisWeek(sections)
   const nowRows = showAllNow ? [...sections.now, ...sections.nowOverflow] : sections.now
 
-  const doneDisclosure =
-    showDone && sections.done.length > 0 ? (
-      <Disclosure
-        summary="Sudah beres"
-        meta={`${sections.done.length} tugas`}
-        storageKey={OPEN_KEYS.done}
-        open={openSec.done}
-        onOpenChange={(v) => setSection('done', v)}
-      >
-        <div className="divide-y divide-border border-t border-border">
-          <AnimatePresence initial={false}>{sections.done.map(row)}</AnimatePresence>
-        </div>
-      </Disclosure>
-    ) : null
+  // ---------------------------------------------------------------- papan
+  const doneColumn: Column[] =
+    showDone && sections.done.length > 0
+      ? [{ id: 'done', title: 'Sudah beres', icon: <CheckCheck aria-hidden />, tone: 'lilac', groups: [{ key: 'done', tasks: sections.done }] }]
+      : []
+  const columns: Column[] =
+    view === 'kategori'
+      ? [
+          ...groupByCategory(scoped.filter((t) => t.status !== 'done')).map(([name, items], i) => ({
+            id: `cat-${name}`,
+            title: name,
+            icon: undefined,
+            tone: toneAt(i + 1),
+            groups: [{ key: name, tasks: items }],
+          })),
+          ...doneColumn,
+        ]
+      : [
+          ...(sections.month.length > 0
+            ? [{ id: 'month', title: 'Bulan ini', icon: <CalendarDays aria-hidden />, tone: 'mint' as Tone, groups: [{ key: 'month', tasks: sections.month }] }]
+            : []),
+          ...(laterCount > 0
+            ? [{ id: 'later', title: 'Nanti', icon: <CalendarRange aria-hidden />, tone: 'sky' as Tone, groups: sections.later.map((g) => ({ key: g.monthKey, label: g.label, tasks: g.tasks })) }]
+            : []),
+          ...(sections.noDate.length > 0
+            ? [{ id: 'noDate', title: 'Tanpa target', icon: <CircleDashed aria-hidden />, tone: 'butter' as Tone, groups: [{ key: 'noDate', tasks: sections.noDate }] }]
+            : []),
+          ...doneColumn,
+        ]
+  // Rel kanan "Kerjakan dulu" hanya di tampilan per waktu; papan mengisi sisa lebar.
+  const hasRail = view === 'prioritas' && openCount > 0
+  const nowTotal = sections.now.length + sections.nowOverflow.length
+  const n = columns.length
+  const gridCols = hasRail
+    ? n >= 4
+      ? 'lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
+      : n === 3
+        ? 'lg:grid-cols-2 xl:grid-cols-3'
+        : n === 2
+          ? 'lg:grid-cols-2'
+          : 'lg:grid-cols-1'
+    : view === 'kategori' || n >= 4
+      ? 'lg:grid-cols-3 xl:grid-cols-4'
+      : n === 3
+        ? 'lg:grid-cols-3'
+        : 'lg:grid-cols-2'
+
+  const needsTemplate = nonLegal.length === 0 || scoped.length === 0
+  const templateTasks = !needsTemplate
+    ? []
+    : nonLegal.length === 0
+      ? starterTasks(wedding.id, wedding.wedding_date)
+      : filter !== 'all'
+        ? starterTasks(wedding.id, wedding.wedding_date, filter)
+        : []
+  const step = Math.max(1, Math.ceil(templateTasks.length / 9))
 
   return (
-    <div className="space-y-5 lg:space-y-6">
-      <div className="space-y-3">
-        <PageHeader
-          title="Checklist"
-          meta={`${overall.doneCount} dari ${overall.totalCount} tugas beres`}
-          actions={
-            <IconButton label="Pilihan lain" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
-              <Ellipsis className="size-5" aria-hidden />
-            </IconButton>
-          }
+    <div className="space-y-5 lg:space-y-7">
+      {segment === 'berkas' ? (
+        <BerkasPage
+          documents={documents}
+          extraTasks={legalTasks}
+          leavingIds={leaving}
+          onToggleTask={(t) => handleToggle(t.id)}
+          onOpenTask={openTask}
         />
-        <StackBar segments={[{ value: overall.doneCount, tone: 'primary', label: 'Beres' }]} total={overall.totalCount} label="Progres checklist" />
-      </div>
+      ) : (
+        <>
+          <PageHero
+            tone="mint"
+            title="Checklist"
+            accent="nikah"
+            slot="checklist-hero"
+            mood="happy"
+            description="Dari lamaran sampai hari H, dicentang berdua."
+            actions={
+              <>
+                <Button onClick={focusAdd} icon={<Plus className="size-4" aria-hidden />}>
+                  Tambah tugas
+                </Button>
+                <HelpButton steps={HELP} />
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Pilihan lain"
+                  aria-haspopup="dialog"
+                  title="Pilihan lain"
+                  className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-subtle shadow-[inset_0_0_0_1px_var(--color-border-strong)] transition-[color,background-color] duration-300 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:size-10"
+                >
+                  <Ellipsis className="size-5" aria-hidden />
+                </button>
+              </>
+            }
+          >
+            <div className="flex items-center gap-4 lg:gap-5">
+              <ProgressRing
+                value={overall.doneCount}
+                total={overall.totalCount}
+                size={76}
+                stroke={3}
+                label={`Progres checklist ${pct} persen`}
+              >
+                <span className="font-display text-xl leading-none text-ink tabular lg:text-2xl">
+                  {pct}
+                  <span className="text-sm text-ink-muted">%</span>
+                </span>
+              </ProgressRing>
+              <div className="min-w-0">
+                <p className="eyebrow">Sudah beres</p>
+                <p className="mt-1 font-display text-[2.25rem] leading-none tracking-tight text-ink tabular lg:text-[2.75rem]">
+                  {overall.doneCount}
+                  <span className="ml-1.5 font-sans text-base tracking-normal text-ink-muted lg:text-lg">dari {overall.totalCount} tugas</span>
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-3 lg:mt-6 lg:gap-5">
+              <StatPill size="sm" className={STAT_ALIGN} label="Minggu ini" value={weekCount} />
+              <StatPill size="sm" className={STAT_ALIGN} label="Terlambat" value={<span className={lateCount > 0 ? 'text-danger' : undefined}>{lateCount}</span>} />
+              <StatPill size="sm" className={STAT_ALIGN} label="Tanpa target" value={all.noDate.length} />
+            </div>
+          </PageHero>
 
-      <Segmented
-        label="Bagian checklist"
-        options={[
-          { value: 'tugas', label: 'Tugas' },
-          { value: 'berkas', label: docStats ? `Berkas KUA ${docStats.done}/${docStats.total}` : 'Berkas KUA' },
-        ]}
-        value={segment}
-        onChange={changeSegment}
-        asTabs={{ idPrefix: 'checklist-seg', panelId: 'checklist-panel' }}
-      />
-
-      <div id="checklist-panel" role="tabpanel" aria-labelledby={`checklist-seg-${segment}`} className="space-y-5">
-        {segment === 'berkas' ? (
-          <BerkasPage
-            showHeader={false}
-            documents={documents}
-            extraTasks={legalTasks}
-            leavingIds={leaving}
-            onToggleTask={(t) => handleToggle(t.id)}
-            onOpenTask={(t) => setEditing(tasks.find((x) => x.id === t.id) ?? t)}
-          />
-        ) : (
-          <>
-            <div className="space-y-2">
-              <ScrollChips label="Saring per acara" options={FILTER_OPTIONS} value={filter} onChange={changeFilter} />
-
+          {/* Saring + tambah cepat */}
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-6">
+            <ScrollChips label="Saring per acara" options={FILTER_OPTIONS} value={filter} onChange={changeFilter} className="lg:min-w-0 lg:flex-1 lg:pt-0.5" />
+            <div className="lg:w-[26rem] lg:shrink-0 xl:w-[30rem]">
               <form onSubmit={quickAdd} noValidate>
-                <Card className="overflow-hidden transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15">
-                  <div className="flex items-center gap-1 pl-1.5 pr-2">
-                    <span className="flex size-11 shrink-0 items-center justify-center" aria-hidden>
-                      <span className="size-5 rounded-full border-[1.5px] border-dashed border-border-strong" />
-                    </span>
+                <div className="overflow-hidden rounded-xl border border-border/80 bg-surface/60 transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+                  <div className="flex items-center gap-1.5 pl-3.5 pr-1.5">
+                    <Plus className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                     <label htmlFor="quick-task" className="sr-only">
                       Tambah tugas{filter === 'all' ? '' : ` di ${EVENT_LABEL[filter]}`}
                     </label>
@@ -363,141 +473,202 @@ export function ChecklistPage() {
                         setNewTitle(e.target.value)
                         if (addError) setAddError(null)
                       }}
-                      placeholder="Tambah tugas…"
+                      placeholder={filter === 'all' ? 'Tambah tugas, mis. booking MUA' : `Tambah tugas ${EVENT_LABEL[filter]}…`}
                       maxLength={160}
                       autoComplete="off"
                       enterKeyHint="done"
-                      className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-subtle focus:outline-none"
+                      className="h-12 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-subtle focus:outline-none lg:text-sm"
                     />
-                    {typing && (
-                      <Button type="submit" variant="link" loading={adding} className="shrink-0 px-2">
-                        Tambah
-                      </Button>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {typing && (
+                        <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
+                          <Button type="submit" loading={adding} className="shrink-0 px-4">
+                            Tambah
+                          </Button>
+                        </m.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                  {typing && (
-                    <div role="radiogroup" aria-label="Target selesai" className="flex flex-wrap gap-x-1.5 border-t border-border px-3">
-                      {QUICK_PRESETS.map((p) => (
-                        <ChoicePill key={p.key} role="radio" aria-checked={preset === p.key} active={preset === p.key} onClick={() => setPreset(p.key)}>
-                          {p.label}
-                        </ChoicePill>
-                      ))}
-                    </div>
-                  )}
-                </Card>
+                  <AnimatePresence initial={false}>
+                    {typing && (
+                      <m.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25, ease: EASE_OUT }}
+                        className="overflow-hidden"
+                      >
+                        <div role="radiogroup" aria-label="Target selesai" className="flex flex-wrap items-center gap-x-1.5 border-t border-border/70 px-3">
+                          <span className="eyebrow mr-1">Target</span>
+                          {QUICK_PRESETS.map((p) => (
+                            <ChoicePill key={p.key} role="radio" aria-checked={preset === p.key} active={preset === p.key} onClick={() => setPreset(p.key)}>
+                              {p.label}
+                            </ChoicePill>
+                          ))}
+                        </div>
+                      </m.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </form>
               {addError && (
-                <p role="alert" className="text-meta text-danger">
+                <p role="alert" className="mt-1.5 px-1 text-meta text-danger">
                   {addError}
                 </p>
               )}
-              {addedMsg && !addError && <InlineSuccess message={addedMsg} onDone={() => setAddedMsg(null)} />}
+              {addedMsg && !addError && <InlineSuccess message={addedMsg} onDone={() => setAddedMsg(null)} className="mt-1.5 px-1" />}
             </div>
+          </div>
 
-            {openCount === 0 ? (
-              <EmptyState
-                title={scoped.length > 0 ? 'Semua beres di sini.' : 'Belum ada tugas di sini'}
-                description={scoped.length > 0 ? (showDone ? 'Yang sudah beres ada di bawah.' : 'Tidak ada tugas yang tersisa.') : 'Ketik tugas di kolom atas lalu tekan Enter.'}
+          {/* Di luar cabang template: begitu tugas pertama masuk, template hilang tapi galat tetap terlihat. */}
+          {templateError && (
+            <p role="alert" className="px-2 text-meta text-danger">
+              {templateError}
+            </p>
+          )}
+          {applying && !needsTemplate && (
+            <p role="status" className="px-2 text-meta text-ink-muted">
+              Menyiapkan template…
+            </p>
+          )}
+
+          {needsTemplate && templateTasks.length > 0 ? (
+            <div className="space-y-2">
+              <StarterTemplate
+                tone="mint"
+                mood="love"
+                title={nonLegal.length === 0 ? 'Checklist lengkap dari lamaran sampai hari H' : `Tugas ${EVENT_LABEL[filter === 'all' ? 'pernikahan' : filter]} yang biasa disiapkan`}
+                description={`${templateTasks.length} tugas siap pakai${wedding.wedding_date ? ', target tanggal sudah menyesuaikan hari akad.' : '. Target tanggal terisi setelah tanggal akad diisi.'}`}
+                items={templateTasks
+                  .filter((_, i) => i % step === 0)
+                  .slice(0, 9)
+                  .map((t) => ({
+                    title: t.title,
+                    meta: [EVENT_LABEL[eventOf(t)], t.due_date ? shortDate(t.due_date, today) : null].filter(Boolean).join(' · '),
+                    icon: <CheckCheck aria-hidden />,
+                  }))}
+                onApply={applyTemplate}
+                applying={applying}
+                secondary={
+                  <Button variant="ghost" onClick={focusAdd}>
+                    Isi sendiri
+                  </Button>
+                }
               />
-            ) : view === 'kategori' ? (
-              groupByCategory(scoped.filter((t) => t.status !== 'done')).map(([name, items]) => (
-                <section key={name} aria-label={name}>
-                  <SectionLabel>
-                    {name}
-                    <Count n={items.length} />
-                  </SectionLabel>
-                  <ListCard>
-                    <AnimatePresence initial={false}>{items.map(row)}</AnimatePresence>
-                  </ListCard>
-                </section>
-              ))
-            ) : (
-              <>
-                <section aria-labelledby="sec-now">
-                  <SectionLabel id="sec-now">
-                    Kerjakan dulu
-                    {sections.now.length > 0 && <Count n={sections.now.length + sections.nowOverflow.length} />}
-                  </SectionLabel>
-                  {sections.now.length === 0 ? (
-                    <Card className="p-4 text-body text-ink-muted">
-                      Minggu ini aman.
-                      {next?.due_date && (
-                        <>
-                          {' '}
-                          Berikutnya: <span className="text-ink">{next.title}</span> ({shortDate(next.due_date, today)}).
-                        </>
-                      )}
-                    </Card>
-                  ) : (
-                    <ListCard>
-                      <AnimatePresence initial={false}>{nowRows.map(row)}</AnimatePresence>
-                      {sections.nowOverflow.length > 0 && (
-                        <button
-                          type="button"
-                          aria-expanded={showAllNow}
-                          onClick={() => setShowAllNow((v) => !v)}
-                          className="flex min-h-12 w-full cursor-pointer items-center px-4 text-left text-sm font-semibold text-primary transition-colors hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-                        >
-                          {showAllNow ? 'Tampilkan lebih sedikit' : `Lihat ${sections.nowOverflow.length} lainnya`}
-                        </button>
-                      )}
-                    </ListCard>
+            </div>
+          ) : (
+            <>
+              {openCount === 0 && (
+                <m.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, ease: EASE_OUT }}
+                  className="flex items-center gap-4 border-y border-border/70 py-5"
+                >
+                  <Sera mood="love" size={52} sparkles={false} />
+                  <div className="min-w-0">
+                    <p className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
+                      Semua <span className="text-dream">beres</span> di sini.
+                    </p>
+                    <p className="mt-0.5 text-meta text-ink-muted">{showDone && sections.done.length > 0 ? 'Yang sudah beres ada di papan bawah.' : 'Tidak ada tugas yang tersisa.'}</p>
+                  </div>
+                </m.div>
+              )}
+
+              {(hasRail || columns.length > 0) && (
+                <div
+                  className={cn(
+                    'grid grid-cols-1 gap-y-10 lg:items-start',
+                    hasRail && columns.length > 0 && 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-14',
                   )}
-                </section>
-
-                {sections.month.length > 0 && (
-                  <section aria-labelledby="sec-month">
-                    <SectionLabel id="sec-month">
-                      Bulan ini
-                      <Count n={sections.month.length} />
-                    </SectionLabel>
-                    <ListCard>
-                      <AnimatePresence initial={false}>{sections.month.map(row)}</AnimatePresence>
-                    </ListCard>
-                  </section>
-                )}
-              </>
-            )}
-
-            {(view === 'prioritas' && openCount > 0 && (laterCount > 0 || sections.noDate.length > 0)) || doneDisclosure ? (
-              <ListCard>
-                {view === 'prioritas' && openCount > 0 && laterCount > 0 && (
-                  <Disclosure
-                    summary="Nanti"
-                    meta={`${laterCount} tugas`}
-                    storageKey={OPEN_KEYS.later}
-                    open={openSec.later}
-                    onOpenChange={(v) => setSection('later', v)}
-                  >
-                    {sections.later.map((g) => (
-                      <div key={g.monthKey} className="border-t border-border">
-                        <p className="px-4 pb-1 pt-3 text-xs font-semibold text-ink-muted">{g.label}</p>
-                        <div className="divide-y divide-border">
-                          <AnimatePresence initial={false}>{g.tasks.map(row)}</AnimatePresence>
+                >
+                  {hasRail && (
+                    <Section
+                      eyebrow="Tujuh hari ke depan"
+                      title={
+                        <>
+                          Kerjakan <span className="text-dream">dulu</span>
+                          {nowTotal > 0 && <span className="ml-2 align-middle font-num text-base text-ink-subtle">{nowTotal}</span>}
+                        </>
+                      }
+                      action={
+                        sections.nowOverflow.length > 0 ? (
+                          <button
+                            type="button"
+                            aria-expanded={showAllNow}
+                            onClick={() => setShowAllNow((v) => !v)}
+                            className="inline-flex min-h-11 cursor-pointer items-center text-meta font-semibold text-primary hover:underline"
+                          >
+                            {showAllNow ? 'Lebih sedikit' : `Lihat ${sections.nowOverflow.length} lainnya`}
+                          </button>
+                        ) : undefined
+                      }
+                      className={cn(columns.length > 0 && 'lg:col-start-2 lg:row-start-1')}
+                    >
+                      {sections.now.length === 0 ? (
+                        <div className="-mt-1 flex items-center gap-3 border-b border-border/70 pb-4">
+                          <Sera mood="wink" size={40} sparkles={false} />
+                          <p className="text-sm text-ink-muted">
+                            <span className="font-semibold text-ink">Minggu ini aman.</span>
+                            {next?.due_date && (
+                              <>
+                                {' '}
+                                Berikutnya: <span className="text-ink">{next.title}</span> ({shortDate(next.due_date, today)}).
+                              </>
+                            )}
+                          </p>
                         </div>
+                      ) : (
+                        <ol className={cn('-mt-1', columns.length === 0 && 'lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3')}>
+                          <AnimatePresence initial={false}>
+                            {nowRows.map((t, i) => (
+                              <UrgentCard
+                                key={t.id}
+                                task={t}
+                                index={i}
+                                highlight={highlightId === t.id}
+                                leaving={leaving.has(t.id)}
+                                onToggle={() => handleToggle(t.id)}
+                                onOpen={() => openTask(t)}
+                              />
+                            ))}
+                          </AnimatePresence>
+                        </ol>
+                      )}
+                    </Section>
+                  )}
+
+                  {columns.length > 0 && (
+                    <Section
+                      eyebrow={view === 'kategori' ? 'Per kategori' : 'Per waktu'}
+                      title="Papan tugas"
+                      action={<ViewToggle value={view} onChange={changeView} />}
+                      className={cn(hasRail && 'lg:col-start-1 lg:row-start-1')}
+                    >
+                      <div className={cn('grid grid-cols-1 gap-y-9 lg:gap-x-12 lg:gap-y-10 lg:overflow-x-clip', gridCols)}>
+                        {columns.map((col, i) => (
+                          <BoardColumn
+                            key={col.id}
+                            id={col.id}
+                            index={i}
+                            title={col.title}
+                            icon={col.icon}
+                            tone={col.tone}
+                            groups={col.groups}
+                            renderRow={row}
+                            expanded={Boolean(expanded[col.id])}
+                            onExpandedChange={(v) => setColumnExpanded(col.id, v)}
+                          />
+                        ))}
                       </div>
-                    ))}
-                  </Disclosure>
-                )}
-                {view === 'prioritas' && openCount > 0 && sections.noDate.length > 0 && (
-                  <Disclosure
-                    summary="Tanpa target"
-                    meta={`${sections.noDate.length} tugas`}
-                    storageKey={OPEN_KEYS.noDate}
-                    open={openSec.noDate}
-                    onOpenChange={(v) => setSection('noDate', v)}
-                  >
-                    <div className="divide-y divide-border border-t border-border">
-                      <AnimatePresence initial={false}>{sections.noDate.map(row)}</AnimatePresence>
-                    </div>
-                  </Disclosure>
-                )}
-                {doneDisclosure}
-              </ListCard>
-            ) : null}
-          </>
-        )}
-      </div>
+                    </Section>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Pilihan lain">
         <div className="-mx-2">
@@ -562,8 +733,36 @@ export function ChecklistPage() {
   )
 }
 
-function Count({ n }: { n: number }) {
-  return <span className="ml-1.5 font-normal text-ink-muted tabular">{n}</span>
+/** Pengelompokan papan: per waktu (prioritas) atau per kategori. */
+function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => void }) {
+  const options: { value: View; label: string }[] = [
+    { value: 'prioritas', label: 'Per waktu' },
+    { value: 'kategori', label: 'Per kategori' },
+  ]
+  return (
+    <div role="radiogroup" aria-label="Kelompokkan papan" className="flex rounded-full border border-border/80 p-0.5">
+      {options.map((o) => {
+        const active = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={cn(
+              'relative flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-meta font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+              'before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]',
+              active ? 'text-surface' : 'text-ink-muted hover:text-ink',
+            )}
+          >
+            {active && <m.span layoutId="checklist-view-toggle" transition={{ duration: 0.3, ease: EASE_OUT }} className="absolute inset-0 rounded-full bg-ink" aria-hidden />}
+            <span className="relative">{o.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function SwitchRow({ label, checked, onChange }: { label: ReactNode; checked: boolean; onChange: (on: boolean) => void }) {

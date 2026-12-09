@@ -22,6 +22,7 @@ import { cn } from '@/lib/cn'
 import { Card } from './Card'
 import { Button } from './Button'
 import { Sheet } from './Sheet'
+import { TextReveal } from './Dream'
 
 // ---------------------------------------------------------------------------
 // Kepala halaman + bantuan
@@ -46,9 +47,13 @@ export function PageHeader({
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-page font-semibold text-ink lg:text-page-lg">{title}</h1>
-        {meta && <div className="mt-0.5 text-meta text-ink-muted tabular">{meta}</div>}
-        {description && <p className="mt-1 hidden max-w-2xl text-body text-ink-muted lg:block">{description}</p>}
+        {typeof title === 'string' ? (
+          <TextReveal text={title} className="font-display text-[2rem] font-normal leading-[1.05] tracking-tight text-ink lg:text-[3.25rem]" />
+        ) : (
+          <h1 className="font-display text-[2rem] font-normal leading-[1.05] tracking-tight text-ink lg:text-[3.25rem]">{title}</h1>
+        )}
+        {meta && <div className="mt-1 text-meta text-ink-muted tabular">{meta}</div>}
+        {description && <p className="mt-1 max-w-2xl text-meta text-ink-muted lg:text-body">{description}</p>}
       </div>
       {(help?.length || actions) && (
         <div className="flex shrink-0 items-center gap-2">
@@ -71,7 +76,7 @@ export function HelpButton({ steps, title = 'Cara pakai' }: { steps: ReactNode[]
         aria-label={title}
         aria-haspopup="dialog"
         title={title}
-        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink lg:size-10"
+        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-subtle shadow-[inset_0_0_0_1px_var(--color-border-strong)] transition-[color,background-color] duration-300 hover:bg-surface hover:text-primary lg:size-10"
       >
         <CircleHelp className="size-5" aria-hidden />
       </button>
@@ -130,13 +135,13 @@ export function StackBar({ segments, total, label, className }: { segments: Stac
     <m.div
       role="img"
       aria-label={description}
-      className={cn('flex h-1.5 w-full origin-left overflow-hidden rounded-full bg-surface-muted', className)}
+      className={cn('flex h-1.5 w-full origin-left gap-px overflow-hidden rounded-full bg-surface-muted', className)}
       initial={{ scaleX: 0 }}
       animate={{ scaleX: 1 }}
       transition={{ duration: 0.6, ease: EASE_OUT }}
     >
       {segments.map((s, i) => (
-        <div key={i} className={cn('h-full', barToneClass[s.tone])} style={{ width: `${widths[i] ?? 0}%` }} />
+        <div key={i} className={cn('h-full rounded-full', barToneClass[s.tone])} style={{ width: `${widths[i] ?? 0}%` }} />
       ))}
     </m.div>
   )
@@ -169,14 +174,14 @@ export function SummaryCard({
 }) {
   const body = (
     <>
-      <p className="text-meta text-ink-muted">{label}</p>
-      <p className={cn('mt-1 break-words font-num text-money font-semibold lg:text-money-lg', tone === 'danger' ? 'text-danger' : 'text-ink')}>
+      <p className="eyebrow relative">{label}</p>
+      <p className={cn('relative mt-1 break-words font-num text-money font-semibold lg:text-money-lg', tone === 'danger' ? 'text-danger' : 'text-ink')}>
         {value}
       </p>
-      {sub && <p className="mt-1 text-meta text-ink-muted">{sub}</p>}
-      {bar && <StackBar className="mt-3" segments={bar.segments} total={bar.total} label={bar.label} />}
+      {sub && <p className="relative mt-1 text-meta text-ink-muted">{sub}</p>}
+      {bar && <StackBar className="relative mt-3" segments={bar.segments} total={bar.total} label={bar.label} />}
       {rows && rows.length > 0 && (
-        <dl className="mt-3 divide-y divide-border text-sm">
+        <dl className="relative mt-3 divide-y divide-border/70 text-sm">
           {rows.map((r, i) => (
             <div key={i} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
               <dt className="flex min-w-0 items-center gap-2 text-ink-muted">
@@ -195,7 +200,7 @@ export function SummaryCard({
           ))}
         </dl>
       )}
-      {note && <div className="mt-3 text-meta text-ink">{note}</div>}
+      {note && <div className="relative mt-3 text-meta text-ink">{note}</div>}
     </>
   )
 
@@ -204,7 +209,7 @@ export function SummaryCard({
       <Link
         to={to}
         className={cn(
-          'block rounded-card border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong lg:p-6',
+          'lift relative block overflow-hidden rounded-card border border-border/80 bg-surface/60 p-5 lg:p-7',
           className,
         )}
       >
@@ -212,7 +217,7 @@ export function SummaryCard({
       </Link>
     )
   }
-  return <Card className={cn('p-4 lg:p-6', className)}>{body}</Card>
+  return <Card className={cn('relative overflow-hidden p-5 lg:p-7', className)}>{body}</Card>
 }
 
 /** Satu angka ringkasan dengan label (pola lama; untuk halaman baru pakai SummaryCard). */
@@ -238,7 +243,7 @@ export function Stat({ label, value, hint, tone = 'ink', icon }: { label: string
 export function SectionLabel({ children, action, id, className }: { children: ReactNode; action?: ReactNode; id?: string; className?: string }) {
   return (
     <div className={cn('mb-2 flex min-h-6 items-center justify-between gap-3', className)}>
-      <h2 id={id} className="text-section font-semibold text-ink lg:text-base">
+      <h2 id={id} className="font-display text-lg leading-tight text-ink lg:text-xl">
         {children}
       </h2>
       {action && (
@@ -253,7 +258,7 @@ export function SectionLabel({ children, action, id, className }: { children: Re
 /** Satu kartu berisi baris-baris bergaris pemisah. */
 export function ListCard({ children, className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card className={cn('divide-y divide-border overflow-hidden', className)} {...rest}>
+    <Card className={cn('divide-y divide-border/60 overflow-hidden', className)} {...rest}>
       {children}
     </Card>
   )
@@ -303,10 +308,10 @@ export function ListRow({
         {meta && <span className={cn('mt-0.5 block text-meta text-ink-muted', metaLines === 2 ? 'line-clamp-2' : 'truncate')}>{meta}</span>}
       </span>
       {trailing != null && trailing !== false && <span className="shrink-0 text-right text-sm font-semibold text-ink tabular">{trailing}</span>}
-      {chevron && <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />}
+      {chevron && <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-300 group-hover/row:translate-x-1 group-hover/row:text-primary" aria-hidden />}
     </>
   )
-  const cls = cn(rowBase, interactive && 'cursor-pointer hover:bg-surface-muted/60', className)
+  const cls = cn(rowBase, 'group/row', interactive && 'cursor-pointer hover:bg-surface-muted/70', className)
   if (to != null) {
     return (
       <Link to={to} id={id} aria-label={ariaLabel} className={cls}>
@@ -335,12 +340,14 @@ export function AddRow({ label, onClick, className }: { label: ReactNode; onClic
       type="button"
       onClick={onClick}
       className={cn(
-        'flex min-h-12 w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-semibold text-primary transition-colors hover:bg-surface-muted/60',
+        'group/add flex min-h-12 w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-semibold text-primary transition-colors hover:bg-surface-muted/70',
         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
         className,
       )}
     >
-      <Plus className="size-4 shrink-0" aria-hidden />
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 transition-transform duration-300 group-hover/add:rotate-90">
+        <Plus className="size-3.5" aria-hidden />
+      </span>
       {label}
     </button>
   )
@@ -387,7 +394,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange, c
             onClick={() => onChange(opt.value)}
             className={cn(
               'inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border px-3.5 text-meta font-semibold transition-colors',
-              active ? 'border-primary bg-primary text-on-primary' : 'border-border bg-surface text-ink-muted hover:border-border-strong hover:text-ink',
+              active ? 'border-primary bg-primary text-on-primary' : 'border-border-strong/70 bg-transparent text-ink-muted hover:border-ink/40 hover:text-ink',
             )}
           >
             {opt.label}
@@ -421,6 +428,7 @@ export function ScrollChips<T extends string>({
   /** Di dalam Sheet: tepi geser mengikuti padding badan Sheet (px-5), bukan padding halaman. */
   inSheet?: boolean
 }) {
+  const chipId = useId()
   const onKeyDown = useRovingKeys(
     options.map((o) => o.value),
     value,
@@ -451,13 +459,14 @@ export function ScrollChips<T extends string>({
             >
               <span
                 className={cn(
-                  'flex h-8 items-center whitespace-nowrap rounded-full px-3.5 text-meta font-semibold transition-colors',
+                  'relative flex h-9 items-center whitespace-nowrap rounded-full px-4 text-meta font-semibold transition-[color,background-color,transform] duration-200',
                   'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
-                  active ? 'bg-primary text-on-primary' : 'bg-surface-muted text-ink-muted group-hover:text-ink',
+                  active ? 'text-on-primary' : 'text-ink-muted shadow-[inset_0_0_0_1px_var(--color-border-strong)] group-hover:text-ink group-hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]',
                 )}
               >
-                {opt.label}
-                {opt.count != null && <span className="ml-1 tabular opacity-70">{opt.count}</span>}
+                {active && <m.span layoutId={`chip-${chipId}`} transition={SPRING} className="absolute inset-0 rounded-full bg-primary" aria-hidden />}
+                <span className="relative">{opt.label}</span>
+                {opt.count != null && <span className="relative ml-1 tabular opacity-75">{opt.count}</span>}
               </span>
             </button>
           )
@@ -503,7 +512,7 @@ export function Segmented<T extends string>({
       role={asTabs ? 'tablist' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('flex w-full gap-1 rounded-xl bg-surface-muted p-1', className)}
+      className={cn('flex w-full gap-1 rounded-full bg-surface-muted p-1', className)}
     >
       {options.map((opt) => {
         const active = opt.value === value
@@ -519,7 +528,7 @@ export function Segmented<T extends string>({
             data-roving
             onClick={() => onChange(opt.value)}
             className={cn(
-              'relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-lg text-center transition-colors',
+              'relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full text-center transition-colors',
               dense ? 'px-1' : 'px-2',
               'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
               hasSub ? 'min-h-14 py-1.5' : 'min-h-11',
@@ -527,7 +536,7 @@ export function Segmented<T extends string>({
             )}
           >
             {active && (
-              <m.span layoutId={`seg-${layoutId}`} transition={SPRING} className="absolute inset-0 rounded-lg bg-surface shadow-sm" aria-hidden />
+              <m.span layoutId={`seg-${layoutId}`} transition={SPRING} className="absolute inset-0 rounded-full bg-surface shadow-[0_2px_8px_-4px_rgb(31_26_23/0.25)]" aria-hidden />
             )}
             <span className={cn('relative block max-w-full truncate font-semibold', dense ? 'text-meta lg:text-sm' : 'text-sm')}>{opt.label}</span>
             {opt.sub != null && <span className="relative block max-w-full truncate text-xs tabular text-ink-muted">{opt.sub}</span>}

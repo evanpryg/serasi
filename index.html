@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1E3A6E" />
+    <meta name="theme-color" content="#F8F5F0" />
     <script>
       // Pasang tema CPP/CPW sebelum aplikasi dimuat agar tidak berkedip (lihat src/lib/side.ts).
       try {
         var s = localStorage.getItem('serasi:side')
         if (s === 'cpp' || s === 'cpw') {
           document.documentElement.dataset.side = s
-          if (s === 'cpw') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#A3385E')
+          if (s === 'cpw') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAF5F2')
         }
       } catch (e) {}
     </script>
@@ -20,7 +20,7 @@
     <link rel="preload" as="image" href="/images/default-cover.webp" type="image/webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

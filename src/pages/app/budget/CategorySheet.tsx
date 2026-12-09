@@ -175,8 +175,8 @@ export function CategorySheet({
           <section aria-labelledby="rincian-label">
             <SectionLabel id="rincian-label">Rincian</SectionLabel>
             {items.length === 0 ? (
-              <p className="rounded-card border border-dashed border-border-strong px-4 py-4 text-meta text-ink-muted">
-                Belum ada rincian. Tambah barang atau biaya yang mau dibayar, lalu ketuk Bayar saat sudah dibayar.
+              <p className="rounded-xl border border-dashed border-border-strong px-4 py-4 text-meta text-ink-muted">
+                Belum ada rincian, misalnya DP, sewa, atau barang yang mau dibeli.
               </p>
             ) : (
               <ListCard>
