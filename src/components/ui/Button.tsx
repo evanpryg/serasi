@@ -14,10 +14,10 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: 'btn-dream text-on-primary disabled:!bg-surface-muted disabled:!text-ink-subtle disabled:!shadow-none disabled:opacity-100',
-  secondary: 'bg-surface/70 text-ink border border-border-strong hover:border-ink/35 hover:bg-surface hover:-translate-y-px',
-  ghost: 'text-ink-muted hover:text-ink hover:bg-surface-muted',
+  secondary: 'bg-surface text-ink border border-border-strong hover:border-ink/30 hover:bg-surface-muted',
+  ghost: 'text-ink-muted hover:text-ink hover:bg-active',
   danger: 'bg-danger text-white hover:bg-[#931c13]',
-  gold: 'bg-gold-soft text-gold-text border border-gold/50 hover:-translate-y-px hover:border-gold hover:bg-[color-mix(in_srgb,var(--color-gold-soft)_70%,var(--color-gold))]',
+  gold: 'bg-gold-soft text-gold-text border border-gold/50 hover:border-gold hover:bg-[color-mix(in_srgb,var(--color-gold-soft)_70%,var(--color-gold))]',
   // Teks tautan dengan area sentuh 44px; tanpa latar dan tanpa padding samping.
   link: 'text-primary hover:underline underline-offset-4 decoration-2 decoration-primary/40 rounded-none',
 }

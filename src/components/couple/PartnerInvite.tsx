@@ -68,7 +68,7 @@ export function PartnerInvite({ className, wide = false }: { className?: string;
 
   if (partner) {
     return (
-      <div className={cn('flex items-center gap-4 rounded-card border border-border/80 bg-surface/60 p-4 lg:p-5', className)}>
+      <div className={cn('flex items-center gap-4 rounded-card border border-border bg-surface p-4 lg:p-5', className)}>
         <div className="flex -space-x-3">
           {couple.map((mb) => (
             <MemberAvatar key={mb.userId} member={mb} />
@@ -90,10 +90,9 @@ export function PartnerInvite({ className, wide = false }: { className?: string;
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
       className={cn(
-        // wide (Beranda): catatan bergaris tegak warna pasangan, langsung di atas kertas. Lainnya: panel tenang.
-        wide
-          ? 'border-l-2 border-partner/45 py-1 pl-4 sm:pl-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12 lg:pl-8'
-          : 'rounded-card border border-border/80 bg-surface/60 p-4 lg:p-6',
+        // wide (Beranda): panel selebar halaman, desktop mendatar (teks kiri, kode & tombol kanan).
+        'rounded-card border border-border bg-surface p-4 lg:p-5',
+        wide && 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-10',
         className,
       )}
     >
@@ -105,9 +104,8 @@ export function PartnerInvite({ className, wide = false }: { className?: string;
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="eyebrow !text-gold-text">Berdua lebih ringan</p>
-          <h2 className="mt-1 font-display text-[1.25rem] font-normal leading-snug text-ink lg:text-[1.625rem]">
-            Ajak <span className="text-dream">pasanganmu</span> bergabung
+          <h2 className="text-base font-semibold leading-snug text-ink">
+            Ajak pasanganmu bergabung
           </h2>
           <p className="mt-1 text-meta text-ink-muted">
             Satu workspace untuk berdua: anggaran, checklist, tes kepribadian, dan deep talk bisa diisi bersama.
@@ -125,7 +123,7 @@ export function PartnerInvite({ className, wide = false }: { className?: string;
                 <div className="flex flex-col gap-3 border-y border-border/70 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="eyebrow">Kode undangan</p>
-                    <p className="mt-1 font-display text-[1.75rem] leading-none tracking-[0.1em] text-ink tabular lg:text-[2.125rem]">{formatInviteCode(invite.code)}</p>
+                    <p className="mt-1 font-num text-2xl font-semibold leading-none tracking-wider text-ink tabular">{formatInviteCode(invite.code)}</p>
                     <p className="mt-1.5 text-xs text-ink-muted">Berlaku sampai {formatDate(invite.expires_at.slice(0, 10))}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">

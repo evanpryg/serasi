@@ -33,7 +33,7 @@ export function EventTabs({ events, showOrphans, value, onChange, onManage, coun
   ]
 
   return (
-    <div className="sticky top-[4.25rem] z-20 -mx-4 bg-canvas/80 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+    <div className="sticky top-14 z-20 -mx-4 border-b border-border bg-canvas px-4 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
       <ScrollChips
         label="Pilih acara"
         options={options}

@@ -275,7 +275,7 @@ export function VendorsPage() {
           </>
         }
       >
-        <div className="grid max-w-2xl grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
           <StatPill size="sm" label="Dilirik & diurus" value={`${active.length - deals.length} vendor`} />
           <StatPill size="sm" label="Sudah deal" value={`${deals.length} dari ${active.length}`} />
           <StatPill size="sm" label="Nilai deal" value={formatRupiahShort(finance.contractTotal)} />
@@ -286,7 +286,7 @@ export function VendorsPage() {
             type="button"
             onClick={() => openVendor(urgentVendor.id)}
             className={cn(
-              'group mt-5 flex min-h-11 w-full max-w-2xl cursor-pointer items-center gap-2 border-t border-border pt-3 text-left text-meta font-semibold',
+              'group mt-4 flex min-h-11 w-full cursor-pointer items-center gap-2 border-t border-border pt-3 text-left text-meta font-semibold',
               focusRing,
               urgentLate ? 'text-danger' : 'text-primary',
             )}
@@ -327,10 +327,10 @@ export function VendorsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12 2xl:grid-cols-[minmax(0,1fr)_24rem] 2xl:gap-16">
+        <div className="grid grid-cols-1 gap-5 lg:gap-6 min-[1700px]:grid-cols-[minmax(0,1fr)_24rem]">
           <Section
             title="Semua vendor"
-            eyebrow={`${shown.length} di daftar`}
+            description={`${shown.length} di daftar`}
             action={<ViewToggle value={view} onChange={setView} />}
             className="min-w-0"
           >
@@ -344,7 +344,7 @@ export function VendorsPage() {
 
               {shown.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 border-y border-border py-12 text-center">
-                  <p className="font-display text-xl text-ink">{q ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor di tahap ini'}</p>
+                  <p className="text-base font-semibold lg:text-lg text-ink">{q ? 'Tidak ada vendor yang cocok' : 'Belum ada vendor di tahap ini'}</p>
                   {q ? (
                     <Button variant="secondary" onClick={() => setQuery('')}>
                       Hapus pencarian
@@ -374,7 +374,7 @@ export function VendorsPage() {
             </div>
           </Section>
 
-          <aside aria-label="Ringkasan vendor" className="grid min-w-0 grid-cols-1 content-start gap-10 lg:grid-cols-2 lg:gap-12 xl:grid-cols-1">
+          <aside aria-label="Ringkasan vendor" className="grid min-w-0 grid-cols-1 content-start items-start gap-5 lg:grid-cols-2 lg:gap-6 min-[1700px]:grid-cols-1">
             {allDue.length > 0 && (
               <Section title="Bayar berikutnya" eyebrow="Jadwal bayar">
                 <ol className="divide-y divide-border/70">
@@ -387,8 +387,8 @@ export function VendorsPage() {
                       <li key={d.id}>
                         <button type="button" onClick={() => openVendor(v.id)} className={cn('group flex min-h-16 w-full cursor-pointer items-center gap-4 py-3 text-left', focusRing)}>
                           <span className="flex w-10 shrink-0 flex-col items-center leading-none" aria-hidden>
-                            <span className="font-display text-[1.625rem] text-ink tabular">{day}</span>
-                            <span className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-text">{month}</span>
+                            <span className="font-num font-semibold text-xl text-ink tabular">{day}</span>
+                            <span className="mt-1 text-xs font-semibold text-gold-text">{month}</span>
                           </span>
                           <span className="min-w-0 flex-1 border-l border-border pl-4">
                             <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink transition-colors group-hover:text-primary">
@@ -407,7 +407,7 @@ export function VendorsPage() {
               </Section>
             )}
 
-            <Section title="Kebutuhan vendor" eyebrow={`${coveredCount} dari ${coverage.length} sudah deal`}>
+            <Section title="Kebutuhan vendor" description={`${coveredCount} dari ${coverage.length} sudah deal`}>
               <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 lg:divide-y">
                 {coverage.map((c) => {
                   const tone = categoryTone(c.key)
@@ -581,7 +581,7 @@ type ListProps = {
   onOpen: (id: string) => void
 }
 
-const TH = 'py-3 pr-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle'
+const TH = 'py-3 pr-4 text-xs font-medium text-ink-muted'
 
 /** Buku besar vendor (desktop): garis rambut, tanpa kartu. */
 function VendorTable({ vendors, payments, nextDue, onOpen }: ListProps) {
@@ -592,10 +592,7 @@ function VendorTable({ vendors, payments, nextDue, onOpen }: ListProps) {
         <caption className="sr-only">Daftar vendor. Klik baris untuk membuka rincian.</caption>
         <thead>
           <tr className="border-y border-border">
-            <th scope="col" className={cn(TH, 'w-12 pl-1')}>
-              No.
-            </th>
-            <th scope="col" className={TH}>
+            <th scope="col" className={cn(TH, 'pl-3')}>
               Vendor
             </th>
             <th scope="col" className={cn(TH, 'w-36')}>
@@ -629,17 +626,16 @@ function VendorTable({ vendors, payments, nextDue, onOpen }: ListProps) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(i, 12) * 0.025 }}
                 onClick={() => onOpen(v.id)}
-                className={cn('group cursor-pointer border-b border-border/70 transition-colors hover:bg-surface/70', `tone-${tone}`, v.status === 'dibatalkan' && 'opacity-70')}
+                className={cn('group cursor-pointer border-b border-border/70 transition-colors hover:bg-active/40', `tone-${tone}`, v.status === 'dibatalkan' && 'opacity-70')}
               >
-                <td className="py-4 pl-1 pr-4 align-top font-display text-base italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</td>
-                <td className="py-4 pr-4">
+                <td className="py-4 pl-3 pr-4">
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       onOpen(v.id)
                     }}
-                    className={cn('block max-w-[22rem] cursor-pointer truncate rounded text-left font-display text-[1.125rem] leading-snug text-ink transition-colors group-hover:text-primary', focusRing)}
+                    className={cn('block max-w-[22rem] cursor-pointer truncate rounded text-left text-body font-semibold leading-snug text-ink transition-colors group-hover:text-primary', focusRing)}
                   >
                     {v.custom_name ?? 'Tanpa nama'}
                   </button>
@@ -651,7 +647,7 @@ function VendorTable({ vendors, payments, nextDue, onOpen }: ListProps) {
                 <td className="py-4 pr-4">
                   <StageMark status={v.status} />
                 </td>
-                <td className="py-4 pr-4 text-right font-num font-semibold text-ink">
+                <td className="whitespace-nowrap py-4 pr-4 text-right font-num font-semibold text-ink">
                   {price != null ? formatRupiah(price) : <span className="font-sans font-normal text-ink-subtle">Belum ada</span>}
                 </td>
                 <td className="py-4 pl-4 pr-4">
@@ -671,11 +667,10 @@ function VendorTable({ vendors, payments, nextDue, onOpen }: ListProps) {
         </tbody>
         <tfoot>
           <tr className="border-b border-border-strong">
-            <td />
-            <td colSpan={2} className="py-3 pr-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+            <td colSpan={2} className="py-3 pl-3 pr-4 text-xs font-medium text-ink-muted">
               Jumlah · <span className="tabular">{vendors.length} vendor</span>
             </td>
-            <td className="py-3 pr-4 text-right font-num text-base font-semibold text-ink">{formatRupiah(total)}</td>
+            <td className="whitespace-nowrap py-3 pr-4 text-right font-num text-base font-semibold text-ink">{formatRupiah(total)}</td>
             <td colSpan={3} />
           </tr>
         </tfoot>
@@ -707,13 +702,13 @@ function VendorGrid({ vendors, payments, nextDue, onOpen }: ListProps) {
               className={cn('group flex h-full w-full cursor-pointer flex-col py-5 text-left', focusRing, `tone-${tone}`, v.status === 'dibatalkan' && 'opacity-70')}
             >
               <span className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-muted">
                   <CategoryGlyph category={v.vendor_category} className="size-3.5 shrink-0 text-[color:var(--tone-ink)]" />
                   <span className="truncate">{vendorCategoryLabel(v.vendor_category)}</span>
                 </span>
                 <StageMark status={v.status} />
               </span>
-              <span className="mt-2.5 line-clamp-2 font-display text-[1.375rem] leading-tight text-ink transition-colors group-hover:text-primary">
+              <span className="mt-2.5 line-clamp-2 text-base font-semibold lg:text-lg leading-tight text-ink transition-colors group-hover:text-primary">
                 {v.custom_name ?? 'Tanpa nama'}
               </span>
               <span className="mt-auto block pt-5">

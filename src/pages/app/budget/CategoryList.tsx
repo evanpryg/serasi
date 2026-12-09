@@ -1,5 +1,4 @@
-import { ArrowRight, Plus, Sparkles, Tag } from 'lucide-react'
-import { EASE_OUT, m } from '@/components/motion'
+import { ArrowRight, ChevronRight, Plus, Sparkles, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { IconBlob, type Tone } from '@/components/ui/Dream'
 import { cn } from '@/lib/cn'
@@ -81,18 +80,21 @@ type CategoryListProps = {
 
 const MAX_ROWS = 5
 
-const thCls = 'pb-2.5 pt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle'
-const linkBtn =
-  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const thCls = 'h-10 text-xs font-medium text-ink-muted'
+const addBtn =
+  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-meta font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-active/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const moreBtn =
+  'group inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-meta font-semibold text-ink-muted transition-colors hover:bg-active/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary'
 
 /**
- * Semua acara. HP/tablet: tiap acara satu "bab" di atas kertas (judul serif, garis uang, baris bergaris).
- * Layar lebar: satu buku besar (tabel) dengan kepala tiap acara dan baris kebutuhannya.
+ * Buku anggaran semua acara, di dalam satu panel.
+ * HP/tablet: tiap acara satu blok (kepala acara yang bisa diklik, garis uang, baris kebutuhan ber-chevron).
+ * Layar lebar: satu tabel dengan baris kepala per acara; setiap baris kebutuhan membuka lembar rinciannya.
  */
 export function CategoryList(props: CategoryListProps) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:hidden">
+      <div className="divide-y divide-border lg:hidden">
         {props.groups.map((group, gi) => (
           <EventChapter key={group.key} group={group} index={gi} {...props} />
         ))}
@@ -106,50 +108,38 @@ export function CategoryList(props: CategoryListProps) {
 
 type GroupProps = CategoryListProps & { group: CategoryGroup; index: number }
 
-function EventChapter({ group, index, summaries, onOpen, onAdd, onShow, onApplyTemplate, applying, searching = false }: GroupProps) {
+function EventChapter({ group, summaries, onOpen, onAdd, onShow, onApplyTemplate, applying, searching = false }: GroupProps) {
   const headingId = `bab-${group.key}`
   const rows = searching ? group.categories : group.categories.slice(0, MAX_ROWS)
   const hidden = group.categories.length - rows.length
   const empty = group.categories.length === 0
   return (
-    <m.section
-      aria-labelledby={headingId}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE_OUT, delay: Math.min(index, 6) * 0.06 }}
-      className={cn('min-w-0', `tone-${group.tone}`)}
-    >
-      {/* Eyebrow selebar penuh di atas; judul dan sisa berbagi satu garis dasar di bawahnya. */}
-      <div className="border-b border-border pb-3">
-        <p className="eyebrow flex min-w-0 items-center gap-2">
-          <ToneDot tone={group.tone} />
-          <span className="truncate">{groupSubtitle(group)}</span>
-        </p>
-        <div className="mt-1 flex items-baseline gap-3">
-          <h3 id={headingId} className="min-w-0 flex-1 truncate font-display text-[1.375rem] leading-tight text-ink">
-            {group.title}
-          </h3>
-          {!empty && (
-            <p className="shrink-0 whitespace-nowrap text-right">
-              <span className="eyebrow mr-1.5">{group.left < 0 ? 'lebih' : 'sisa'}</span>
-              <span className={cn('font-num text-lg font-semibold leading-tight', group.left < 0 ? 'text-danger' : 'text-ink')}>
-                {formatRupiahShort(Math.abs(group.left))}
-              </span>
-            </p>
-          )}
-        </div>
+    <section aria-labelledby={headingId} className={cn('min-w-0 px-4 py-4', `tone-${group.tone}`)}>
+      <div className="flex items-start gap-3">
+        <button
+          type="button"
+          onClick={() => onShow(group.key)}
+          className="group -my-1 flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="flex items-center gap-2">
+            <ToneDot tone={group.tone} />
+            <h3 id={headingId} className="truncate text-body font-semibold text-ink group-hover:underline group-hover:underline-offset-4">
+              {group.title}
+            </h3>
+            <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+          </span>
+          <span className="mt-0.5 block truncate pl-4 text-xs text-ink-muted tabular">{groupSubtitle(group)}</span>
+        </button>
+        {!empty && (
+          <p className="shrink-0 pt-1 text-right">
+            <span className={cn('block font-num text-body font-semibold leading-tight', group.left < 0 ? 'text-danger' : 'text-ink')}>{leftText(group.left)}</span>
+            <span className="block text-xs text-ink-muted tabular">dari {formatRupiahShort(group.planned)}</span>
+          </p>
+        )}
       </div>
 
       {!empty && (
-        <div className="pt-3">
-          <MoneyBar paid={group.paid} unpaid={group.unpaid} total={group.planned} label={`Pemakaian ${group.title}`} delay={0.2 + index * 0.06} />
-          <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-ink-muted tabular">
-            <span>
-              dibayar {formatRupiahShort(group.paid)} · belum {formatRupiahShort(group.unpaid)}
-            </span>
-            <span>anggaran {formatRupiahShort(group.planned)}</span>
-          </p>
-        </div>
+        <MoneyBar className="mt-3" paid={group.paid} unpaid={group.unpaid} total={group.planned} label={`Pemakaian ${group.title}`} />
       )}
 
       {empty ? (
@@ -173,23 +163,24 @@ function EventChapter({ group, index, summaries, onOpen, onAdd, onShow, onApplyT
       )}
 
       {!empty && (
-        <div className="flex items-center justify-between gap-2 border-t border-border">
+        <div className="mt-2 flex items-center justify-between gap-2">
           {group.canAdd ? (
-            <button type="button" onClick={() => onAdd(group.key)} className={cn(linkBtn, 'text-[color:var(--tone-ink)] hover:text-ink')}>
+            <button type="button" onClick={() => onAdd(group.key)} className={addBtn}>
               <Plus className="size-4" aria-hidden />
-              Tambah kebutuhan
+              Kebutuhan
+              <span className="sr-only"> di {group.title}</span>
             </button>
           ) : (
             <span />
           )}
-          <button type="button" onClick={() => onShow(group.key)} className={cn(linkBtn, 'group gap-1 text-ink-muted hover:text-ink')}>
-            {hidden > 0 ? `${hidden} lainnya` : 'Detail'}
-            <span className="sr-only"> di {group.title}</span>
-            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+          <button type="button" onClick={() => onShow(group.key)} className={moreBtn}>
+            {hidden > 0 ? `${hidden} lainnya` : 'Buka acara'}
+            <span className="sr-only"> {group.title}</span>
+            <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
           </button>
         </div>
       )}
-    </m.section>
+    </section>
   )
 }
 
@@ -199,9 +190,9 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
     <table className="w-full border-collapse text-left text-sm">
       <caption className="sr-only">Kebutuhan semua acara</caption>
       <thead>
-        <tr className="border-b border-border-strong/70">
-          <th scope="col" className={cn(thCls, 'pr-3')}>
-            Acara &amp; kebutuhan
+        <tr>
+          <th scope="col" className={cn(thCls, 'pl-5 pr-3')}>
+            Acara dan kebutuhan
           </th>
           <th scope="col" className={cn(thCls, 'px-3 text-right')}>
             Anggaran
@@ -215,64 +206,51 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
           <th scope="col" className={cn(thCls, 'pl-3 text-right')}>
             Sisa
           </th>
+          <th scope="col" className="w-12 pr-4">
+            <span className="sr-only">Buka</span>
+          </th>
         </tr>
       </thead>
-      {groups.map((group, gi) => {
+      {groups.map((group) => {
         const rows = searching ? group.categories : group.categories.slice(0, MAX_ROWS)
         const hidden = group.categories.length - rows.length
         const empty = group.categories.length === 0
         const headingId = `buku-${group.key}`
         return (
           <tbody key={group.key} aria-labelledby={headingId} className={`tone-${group.tone}`}>
-            {/* Kepala acara */}
-            <tr className="border-b border-border">
-              <th scope="rowgroup" className="pb-3 pr-3 pt-8 text-left align-bottom font-normal">
-                <p className="eyebrow flex items-center gap-2">
-                  <ToneDot tone={group.tone} />
-                  {groupSubtitle(group)}
-                </p>
+            {/* Kepala acara: nama bisa diklik ke halaman acara; angkanya subtotal acara. */}
+            <tr className="border-t border-border">
+              <th scope="rowgroup" className="pb-2 pl-5 pr-3 pt-4 text-left align-top font-normal">
                 <button
                   type="button"
                   onClick={() => onShow(group.key)}
-                  className="group mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="group -ml-1 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1 text-left transition-colors hover:bg-active/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span id={headingId} className="font-display text-[1.5rem] leading-tight text-ink xl:text-[1.75rem]">
+                  <ToneDot tone={group.tone} />
+                  <span id={headingId} className="text-[0.9375rem] font-semibold text-ink">
                     {group.title}
                   </span>
-                  <ArrowRight
-                    className="size-4 text-ink-subtle opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
-                    aria-hidden
-                  />
-                  <span className="sr-only">, buka detail</span>
+                  <ChevronRight className="size-4 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                  <span className="sr-only">, buka halaman acara</span>
                 </button>
+                <p className="pl-5 text-xs text-ink-muted tabular">{groupSubtitle(group)}</p>
               </th>
               {empty ? (
-                <td colSpan={4} className="pb-3 pt-8" />
+                <td colSpan={5} />
               ) : (
                 <>
-                  <td className="whitespace-nowrap px-3 pb-4 pt-8 text-right align-bottom font-semibold text-ink tabular">{formatRupiah(group.planned)}</td>
-                  <td className="hidden whitespace-nowrap px-3 pb-4 pt-8 text-right align-bottom text-ink-muted tabular xl:table-cell">
-                    {group.paid > 0 ? formatRupiah(group.paid) : '–'}
+                  <td className="whitespace-nowrap px-3 pt-5 text-right align-top font-semibold text-ink tabular">{formatRupiah(group.planned)}</td>
+                  <td className="hidden whitespace-nowrap px-3 pt-5 text-right align-top font-semibold text-ink tabular xl:table-cell">
+                    {group.paid > 0 ? formatRupiah(group.paid) : <span className="font-normal text-ink-subtle">–</span>}
                   </td>
-                  <td className="hidden whitespace-nowrap px-3 pb-4 pt-8 text-right align-bottom text-ink-muted tabular xl:table-cell">
-                    {group.unpaid > 0 ? formatRupiah(group.unpaid) : '–'}
+                  <td className="hidden whitespace-nowrap px-3 pt-5 text-right align-top font-semibold text-ink tabular xl:table-cell">
+                    {group.unpaid > 0 ? formatRupiah(group.unpaid) : <span className="font-normal text-ink-subtle">–</span>}
                   </td>
-                  {/* Garis uang menggantung di bawah angka (di dalam pb) agar semua angka kepala acara segaris. */}
-                  <td className="pb-4 pl-3 pt-8 text-right align-bottom">
-                    <span className="relative inline-block">
-                      <span className={cn('whitespace-nowrap font-num text-base font-semibold leading-5', group.left < 0 ? 'text-danger' : 'text-ink')}>
-                        {leftText(group.left)}
-                      </span>
-                      <MoneyBar
-                        className="absolute right-0 top-full mt-1.5 w-28"
-                        paid={group.paid}
-                        unpaid={group.unpaid}
-                        total={group.planned}
-                        label={`Pemakaian ${group.title}`}
-                        delay={0.15 + gi * 0.05}
-                      />
-                    </span>
+                  <td className="pl-3 pt-5 text-right align-top">
+                    <span className={cn('block whitespace-nowrap font-semibold tabular', group.left < 0 ? 'text-danger' : 'text-ink')}>{leftText(group.left)}</span>
+                    <MoneyBar className="ml-auto mt-1.5 w-24" paid={group.paid} unpaid={group.unpaid} total={group.planned} label={`Pemakaian ${group.title}`} />
                   </td>
+                  <td className="pr-4" />
                 </>
               )}
             </tr>
@@ -280,7 +258,7 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
             {empty ? (
               searching ? null : (
                 <tr>
-                  <td colSpan={5} className="pb-2">
+                  <td colSpan={6} className="px-5 pb-4">
                     <InlineTemplate
                       group={group}
                       applying={applying === group.key}
@@ -300,9 +278,9 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
                   <tr
                     key={cat.id}
                     onClick={() => onOpen(cat.id)}
-                    className="group cursor-pointer border-b border-border/60 transition-colors hover:bg-surface-muted/50"
+                    className="group cursor-pointer border-t border-border/60 transition-colors duration-150 hover:bg-active/40"
                   >
-                    <td className="py-0.5 pr-3">
+                    <td className="py-0.5 pl-5 pr-3">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -310,9 +288,9 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
                           onOpen(cat.id)
                         }}
                         aria-haspopup="dialog"
-                        className="flex min-h-12 w-full cursor-pointer items-center gap-3 pl-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-3 pl-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                       >
-                        <Icon className="size-4 shrink-0 text-ink-subtle transition-colors group-hover:text-[color:var(--tone-ink)]" strokeWidth={1.6} aria-hidden />
+                        <Icon className="size-4 shrink-0 text-ink-subtle" strokeWidth={1.6} aria-hidden />
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-ink">{cat.name}</span>
                           {cat.is_reserve && <span className="block text-xs text-ink-muted">dana darurat</span>}
@@ -325,7 +303,10 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
                     <td className="hidden whitespace-nowrap px-3 text-right text-ink-muted tabular xl:table-cell">{(s?.actual ?? 0) > 0 ? formatRupiah(s?.actual ?? 0) : '–'}</td>
                     <td className="hidden whitespace-nowrap px-3 text-right text-ink-muted tabular xl:table-cell">{(s?.unpaid ?? 0) > 0 ? formatRupiah(s?.unpaid ?? 0) : '–'}</td>
                     <td className="whitespace-nowrap pl-3 text-right">
-                      <span className={cn('font-medium tabular', left < 0 ? 'text-danger' : 'text-ink')}>{leftText(left)}</span>
+                      <span className={cn('tabular', left < 0 ? 'font-semibold text-danger' : 'text-ink')}>{leftText(left)}</span>
+                    </td>
+                    <td className="pr-4 text-right">
+                      <ChevronRight className="ml-auto size-4 text-ink-subtle transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                     </td>
                   </tr>
                 )
@@ -333,23 +314,23 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
             )}
 
             {!empty && (
-              <tr>
-                <td colSpan={5}>
-                  <div className="flex items-center justify-between gap-2 pl-4">
+              <tr className="border-t border-border/60">
+                <td colSpan={6} className="px-5 py-2">
+                  <div className="flex items-center justify-between gap-2 pl-5">
                     {group.canAdd ? (
-                      <button type="button" onClick={() => onAdd(group.key)} className={cn(linkBtn, 'text-[color:var(--tone-ink)] hover:text-ink')}>
+                      <button type="button" onClick={() => onAdd(group.key)} className={addBtn}>
                         <Plus className="size-4" aria-hidden />
-                        Tambah kebutuhan
+                        Kebutuhan
                         <span className="sr-only"> di {group.title}</span>
                       </button>
                     ) : (
                       <span />
                     )}
                     {hidden > 0 && (
-                      <button type="button" onClick={() => onShow(group.key)} className={cn(linkBtn, 'group gap-1 text-ink-muted hover:text-ink')}>
+                      <button type="button" onClick={() => onShow(group.key)} className={moreBtn}>
                         {hidden} kebutuhan lainnya
                         <span className="sr-only"> di {group.title}</span>
-                        <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden />
+                        <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                       </button>
                     )}
                   </div>
@@ -383,11 +364,11 @@ export function CategoryRow({
       onClick={onOpen}
       aria-haspopup="dialog"
       className={cn(
-        'group flex min-h-14 w-full cursor-pointer items-center gap-3 py-2 text-left transition-colors duration-200 hover:bg-surface-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+        'group flex min-h-14 w-full cursor-pointer items-center gap-3 py-2 text-left transition-colors duration-150 hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
         `tone-${tone}`,
       )}
     >
-      <Icon className="size-4 shrink-0 text-ink-subtle transition-colors group-hover:text-[color:var(--tone-ink)]" strokeWidth={1.6} aria-hidden />
+      <Icon className="size-4 shrink-0 text-ink-subtle" strokeWidth={1.6} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-ink">{category.name}</span>
         <span className="block truncate text-xs text-ink-muted tabular">{categoryMeta(category, summary)}</span>
@@ -396,6 +377,7 @@ export function CategoryRow({
         <span className={cn('whitespace-nowrap text-right text-sm font-semibold tabular', left < 0 ? 'text-danger' : 'text-ink')}>{leftText(left)}</span>
         <MoneyBar size="thin" className="w-14" paid={summary?.actual ?? 0} unpaid={summary?.unpaid ?? 0} total={category.planned_amount} label={category.name} />
       </span>
+      <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
     </button>
   )
 }
@@ -417,10 +399,7 @@ function InlineTemplate({
   const items = group.template
   return (
     <div className="pt-3">
-      <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
-        <Sparkles className="size-3" aria-hidden />
-        Isi cepat {group.title}
-      </p>
+      <p className="text-meta text-ink-muted">Belum ada kebutuhan. Saran untuk {group.title}:</p>
       {items.length > 0 && (
         <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3" aria-label={`Contoh kebutuhan ${group.title}`}>
           {items.map((it) => (

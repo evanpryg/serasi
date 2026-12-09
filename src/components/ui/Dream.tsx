@@ -9,11 +9,9 @@
  */
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { EASE_OUT, m } from "@/components/motion";
+import { ArrowRight } from "lucide-react";
 import { Sera, type SeraMood } from "@/components/brand/Sera";
 import { cn } from "@/lib/cn";
-import { useIsDesktop } from "@/hooks/useIsDesktop";
 import type { Tone } from "@/components/layout/nav";
 
 export type { Tone };
@@ -22,52 +20,24 @@ export type { Tone };
 // Teks
 // ---------------------------------------------------------------------------
 
-/** Judul yang muncul per kata. `accent` = kata (atau beberapa kata) terakhir diberi kilau gradien. */
+/**
+ * Judul halaman. Dulu muncul per kata; di layar kerja judul langsung tampil (tanpa animasi masuk)
+ * dan `accent` hanya disambung sebagai kata biasa (satu gaya, satu warna).
+ */
 export function TextReveal({
   text,
   accent,
   as: Tag = "h1",
   className,
-  delay = 0,
 }: {
   text: string;
-  /** Bagian di akhir judul yang diberi warna kilau (text-dream). */
   accent?: string;
   as?: "h1" | "h2" | "h3" | "p" | "span";
   className?: string;
+  /** Tidak dipakai lagi (dipertahankan agar pemanggil lama tetap valid). */
   delay?: number;
 }) {
-  const words = text.split(" ").filter(Boolean);
-  const accentWords = accent ? accent.split(" ").filter(Boolean) : [];
-  const all = [
-    ...words.map((w) => ({ w, accent: false })),
-    ...accentWords.map((w) => ({ w, accent: true })),
-  ];
-  const MTag = m[Tag];
-  return (
-    <MTag
-      className={className}
-      aria-label={[text, accent].filter(Boolean).join(" ")}
-    >
-      {all.map(({ w, accent: isAccent }, i) => (
-        <span key={i} aria-hidden className="inline-block overflow-visible">
-          <m.span
-            className={cn("inline-block", isAccent && "text-dream italic")}
-            initial={{ opacity: 0, y: "0.35em" }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.6,
-              ease: EASE_OUT,
-              delay: delay + i * 0.06,
-            }}
-          >
-            {w}
-          </m.span>
-          {i < all.length - 1 && " "}
-        </span>
-      ))}
-    </MTag>
-  );
+  return <Tag className={className}>{[text, accent].filter(Boolean).join(" ")}</Tag>;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,158 +181,122 @@ export function ArchFrame({
 // ---------------------------------------------------------------------------
 
 /**
- * Kepala halaman editorial (tanpa kartu): eyebrow, judul serif besar yang muncul per kata,
- * satu kalimat, angka utama dalam baris bergaris rambut, aksi; di kanan foto berbingkai gapura.
- * Ditutup garis rambut tipis agar konten di bawahnya langsung "mengalir" di atas kertas.
+ * Kepala halaman layar kerja: judul (h1) + satu kalimat di kiri, tombol aksi di kanan, lalu
+ * (bila ada) panel ringkasan berisi angka utama. Tanpa ilustrasi, tanpa eyebrow, tanpa animasi masuk.
+ * Prop `eyebrow`, `slot`, `mood`, `tone` dipertahankan agar halaman lama tetap valid, tapi tidak ditampilkan.
  */
 export function PageHero({
   title,
   accent,
-  eyebrow,
   description,
   actions,
   children,
   aside,
-  tone = "lilac",
-  slot,
-  mood = "happy",
   className,
 }: {
   title: string;
   accent?: string;
-  /** Label kecil kapital di atas judul. */
   eyebrow?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
-  /** Isi di bawah judul (angka utama, statistik, progress). */
+  /** Isi panel ringkasan di bawah judul (angka utama, statistik, progress). */
   children?: ReactNode;
-  /** Pengganti foto kanan. */
+  /** Visual data di sisi kanan panel ringkasan (mis. cincin target). */
   aside?: ReactNode;
   tone?: Tone;
-  /** Nama slot foto (public/images/slots/<slot>.webp). Tanpa ini tampil Sera. */
   slot?: string;
   mood?: SeraMood;
   className?: string;
 }) {
-  // aside cukup dirender sekali: di pojok judul (HP) atau di kolom kanan (desktop).
-  const isDesktop = useIsDesktop();
-  const mobileArt =
-    aside ??
-    (slot ? (
-      <ArchFrame slot={slot} tone={tone} mood={mood} className="h-24 w-[4.5rem]" />
-    ) : (
-      <Sera mood={mood} size={60} sparkles={false} />
-    ));
+  const hasPanel = Boolean(children || aside);
   return (
-    <m.header
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: EASE_OUT }}
-      className={cn(
-        "relative border-b border-border pb-5 lg:pb-8",
-        `tone-${tone}`,
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-5 lg:items-center lg:gap-10 xl:gap-14",
-          children
-            ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto]"
-            : "lg:grid-cols-[minmax(0,1fr)_auto]",
-        )}
-      >
+    <header className={cn("space-y-4 lg:space-y-5", className)}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              {eyebrow && <p className="eyebrow mb-2 lg:mb-3">{eyebrow}</p>}
-              <TextReveal
-                text={title}
-                accent={accent}
-                className="font-display text-[2rem] font-normal leading-[1.04] tracking-tight text-ink sm:text-[2.5rem] lg:text-[3.5rem] xl:text-[4rem]"
-              />
-              {description && (
-                <p className="mt-2.5 max-w-xl text-body text-ink-muted lg:mt-4 lg:text-[1.0625rem]">
-                  {description}
-                </p>
-              )}
-            </div>
-            {!isDesktop && <div className="shrink-0 pt-1">{mobileArt}</div>}
-          </div>
-          {!isDesktop && children && <div className="mt-5">{children}</div>}
-          {actions && (
-            <div className="mt-5 flex flex-wrap items-center gap-2 lg:mt-7">
-              {actions}
-            </div>
+          <h1 className="font-display text-page text-ink lg:text-page-lg">
+            {[title, accent].filter(Boolean).join(" ")}
+          </h1>
+          {description && (
+            <p className="mt-1 max-w-2xl text-meta text-ink-muted lg:text-sm">
+              {description}
+            </p>
           )}
         </div>
-        {isDesktop && children && (
-          <div className="min-w-0">
-            {children}
-          </div>
-        )}
-        {isDesktop && (
-          <div className="relative">
-            {aside ?? (
-              <ArchFrame
-                slot={slot}
-                tone={tone}
-                mood={mood}
-                className="h-[15rem] w-[12rem] xl:h-[17rem] xl:w-[13.5rem]"
-              >
-                <div className="float-soft">
-                  <Sera mood={mood} size={124} waving />
-                </div>
-              </ArchFrame>
-            )}
+        {actions && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {actions}
           </div>
         )}
       </div>
-    </m.header>
+      {hasPanel && (
+        <div
+          className={cn(
+            "rounded-card border border-border bg-surface p-4 lg:p-5",
+            Boolean(aside && children) &&
+              "grid grid-cols-1 items-center gap-5 sm:grid-cols-[minmax(0,1fr)_auto]",
+          )}
+        >
+          {children && <div className="min-w-0">{children}</div>}
+          {aside && <div className="justify-self-center">{aside}</div>}
+        </div>
+      )}
+    </header>
   );
 }
 
 /**
- * Judul bagian editorial: eyebrow opsional, judul serif, garis rambut di bawah.
- * Konten bagian langsung di atas kertas (tanpa kartu pembungkus).
+ * Bagian halaman sebagai panel kerja: kepala (judul + keterangan + aksi) dipisah garis 1px,
+ * isi di bawahnya. Satu tingkat wadah saja.
  */
 export function Section({
   title,
-  eyebrow,
   description,
   action,
   children,
   className,
+  bodyClassName,
+  flush = false,
   id,
 }: {
   title: ReactNode;
+  /** Tidak ditampilkan lagi (label kecil di atas judul). */
   eyebrow?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  bodyClassName?: string;
+  /** Isi tanpa padding (tabel/daftar yang barisnya mengatur padding sendiri). */
+  flush?: boolean;
   id?: string;
 }) {
   return (
-    <section id={id} className={cn("min-w-0", className)}>
-      <div className="mb-4 flex items-end justify-between gap-4 border-b border-border pb-3 lg:mb-5">
-        <div className="min-w-0">
-          {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-          <h2 className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
+    <section
+      id={id}
+      className={cn(
+        "min-w-0 scroll-mt-20 rounded-card border border-border bg-surface",
+        className,
+      )}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold leading-snug text-ink">
             {title}
           </h2>
           {description && (
-            <p className="mt-1 text-meta text-ink-muted">{description}</p>
+            <p className="mt-0.5 text-meta text-ink-muted">{description}</p>
           )}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      {children}
+      <div className={cn(!flush && "px-4 py-3 lg:px-5 lg:py-4", bodyClassName)}>
+        {children}
+      </div>
     </section>
   );
 }
 
-/** Angka dengan label kecil; dipisah garis rambut kiri (bukan kotak). */
+/** Angka dengan label kecil (kalimat biasa); dipisah garis 1px kiri, bukan kotak. */
 export function StatPill({
   label,
   value,
@@ -380,15 +314,14 @@ export function StatPill({
   return (
     <div
       className={cn(
-        "min-w-0 border-l border-[color:color-mix(in_srgb,var(--tone,var(--color-gold))_80%,var(--color-border))] pl-3",
-        sm ? "py-0.5" : "py-1",
+        "min-w-0 border-l border-border pl-3",
         tone && `tone-${tone}`,
         className,
       )}
     >
       <p
         className={cn(
-          "text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-ink-subtle",
+          "text-meta text-ink-muted",
           sm ? "line-clamp-2 leading-tight" : "truncate",
         )}
       >
@@ -396,8 +329,8 @@ export function StatPill({
       </p>
       <p
         className={cn(
-          "mt-1 truncate font-num font-semibold text-ink",
-          sm ? "text-base lg:text-lg" : "text-lg lg:text-[1.375rem]",
+          "mt-0.5 truncate font-num font-semibold text-ink",
+          sm ? "text-base lg:text-lg" : "text-lg lg:text-xl",
         )}
       >
         {value}
@@ -440,7 +373,7 @@ export function IconBlob({
   );
 }
 
-/** Panel tenang: kertas sedikit lebih terang, garis rambut, tanpa bayangan; terangkat saat hover bila interaktif. */
+/** Panel putih bergaris 1px; bila bisa diklik, garis menebal dan kursor tangan saat hover. */
 export function BentoCard({
   children,
   to,
@@ -453,14 +386,14 @@ export function BentoCard({
   to?: string;
   className?: string;
   tone?: Tone;
-  /** Latar sapuan nada (untuk sorotan). */
+  /** Latar sedikit lebih gelap (untuk sorotan). */
   mesh?: boolean;
   "aria-label"?: string;
   id?: string;
 }) {
   const cls = cn(
-    "group relative block overflow-hidden rounded-[1.25rem] border border-border/80 p-5 lg:p-6",
-    mesh ? "dream-mesh" : "bg-surface/60",
+    "group relative block overflow-hidden rounded-card border border-border p-4 lg:p-5",
+    mesh ? "bg-surface-muted" : "bg-surface",
     tone && `tone-${tone}`,
     to &&
       "lift cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
@@ -493,8 +426,7 @@ export type TemplatePreviewItem = {
 
 /**
  * Saat daftar masih kosong: jangan biarkan kosong. Tampilkan pratinjau isi contoh yang lazim
- * (mis. susunan acara akad & resepsi) sebagai daftar bernomor bergaya menu undangan,
- * dan satu tombol untuk memakainya. User tinggal ganti/hapus.
+ * dalam satu panel, dengan satu tombol untuk memakainya. User tinggal ganti/hapus.
  */
 export function StarterTemplate({
   title,
@@ -504,7 +436,6 @@ export function StarterTemplate({
   applying,
   applyLabel = "Pakai template ini",
   secondary,
-  tone = "lilac",
   mood = "happy",
   className,
 }: {
@@ -521,46 +452,34 @@ export function StarterTemplate({
   className?: string;
 }) {
   return (
-    <m.section
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, ease: EASE_OUT }}
+    <section
       className={cn(
-        "ring-dream relative overflow-hidden rounded-[1.25rem] bg-surface/70",
-        `tone-${tone}`,
+        "overflow-hidden rounded-card border border-border bg-surface",
         className,
       )}
     >
-      <div className="flex items-center gap-4 border-b border-border/80 px-5 py-5 lg:px-8 lg:py-6">
-        <Sera mood={mood} size={52} sparkles={false} />
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3 lg:px-5">
+        <Sera mood={mood} size={36} sparkles={false} bob={false} />
         <div className="min-w-0 flex-1">
-          <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
-            <Sparkles className="size-3" aria-hidden /> Template siap pakai
-          </p>
-          <h2 className="mt-1 font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
+          <h2 className="text-base font-semibold leading-snug text-ink">
             {title}
           </h2>
-          <p className="mt-1 text-meta text-ink-muted">{description}</p>
+          <p className="mt-0.5 text-meta text-ink-muted">{description}</p>
         </div>
       </div>
-      <ol className="grid grid-cols-1 gap-x-10 px-5 py-2 sm:grid-cols-2 lg:grid-cols-3 lg:px-8 lg:py-3">
+      <ul className="grid grid-cols-1 gap-x-8 px-4 py-1 sm:grid-cols-2 lg:grid-cols-3 lg:px-5">
         {items.map((it, i) => (
-          <m.li
+          <li
             key={i}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.4,
-              ease: EASE_OUT,
-              delay: 0.12 + i * 0.035,
-            }}
-            className="flex min-h-14 items-center gap-3 border-b border-border/60 py-2.5"
+            className="flex min-h-12 items-center gap-3 border-b border-border/70 py-2"
           >
-            <span className="w-7 shrink-0 font-display text-lg italic text-gold-text tabular">
-              {String(i + 1).padStart(2, "0")}
+            <span className="flex size-4 shrink-0 items-center justify-center text-ink-subtle [&>svg]:size-4 [&>svg]:stroke-[1.6]">
+              {it.icon ?? (
+                <span className="size-1.5 rounded-full bg-border-strong" />
+              )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-ink">
+              <span className="block truncate text-sm font-medium text-ink">
                 {it.title}
               </span>
               {it.meta && (
@@ -570,19 +489,19 @@ export function StarterTemplate({
               )}
             </span>
             {it.trailing && (
-              <span className="shrink-0 text-xs font-semibold text-ink-muted tabular">
+              <span className="shrink-0 text-sm text-ink-muted tabular">
                 {it.trailing}
               </span>
             )}
-          </m.li>
+          </li>
         ))}
-      </ol>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pb-5 pt-3 lg:px-8 lg:pb-7">
+      </ul>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-4 pt-3 lg:px-5">
         <button
           type="button"
           onClick={() => void onApply()}
           disabled={applying}
-          className="btn-dream inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 text-sm font-semibold text-on-primary disabled:opacity-60"
+          className="btn-dream inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold text-on-primary disabled:opacity-60"
         >
           {applying ? "Menyiapkan…" : applyLabel}
           <ArrowRight className="size-4" aria-hidden />
@@ -592,6 +511,6 @@ export function StarterTemplate({
           Semua bisa kamu ganti atau hapus nanti.
         </p>
       </div>
-    </m.section>
+    </section>
   );
 }

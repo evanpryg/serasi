@@ -3,7 +3,7 @@
  * baris bergaris (HP), filter cepat, dan daftar rincian belanja acara itu. Semua langsung di atas kertas.
  */
 import { useState } from 'react'
-import { Camera, Check, Plus } from 'lucide-react'
+import { Camera, Check, ChevronRight, Plus } from 'lucide-react'
 import { AnimatePresence, EASE_OUT, m } from '@/components/motion'
 import { Button } from '@/components/ui/Button'
 import { Section, StarterTemplate, StatPill } from '@/components/ui/Dream'
@@ -33,7 +33,7 @@ type EventDetailProps = {
 
 const ITEM_PREVIEW = 8
 
-const thCls = 'pb-2.5 pt-1 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle'
+const thCls = 'h-10 text-xs font-medium text-ink-muted'
 
 export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTemplate, applying }: EventDetailProps) {
   const [filter, setFilter] = useState<Filter>('semua')
@@ -90,14 +90,11 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
   const shownItems = allItems ? sortedItems : sortedItems.slice(0, ITEM_PREVIEW)
 
   return (
-    <div className={cn('space-y-10 lg:space-y-14', `tone-${group.tone}`)}>
+    <div className={cn('space-y-5 lg:space-y-6', `tone-${group.tone}`)}>
       <Section
         eyebrow={`${group.categories.length} kebutuhan`}
-        title={
-          <>
-            Kebutuhan <span className="text-dream">{group.title}</span>
-          </>
-        }
+        title={`Kebutuhan ${group.title}`}
+        description="Klik kebutuhan untuk isi rincian dan tandai lunas."
         action={
           group.categories.length > 6 ? (
             <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan" className="w-40 sm:w-60" />
@@ -157,6 +154,9 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
               <th scope="col" className={cn(thCls, 'pl-3 text-right')}>
                 Sisa
               </th>
+              <th scope="col" className="w-8">
+                <span className="sr-only">Buka</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -174,7 +174,7 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(i, 10) * 0.025 }}
                     onClick={() => onOpen(cat.id)}
-                    className="group cursor-pointer border-b border-border/60 transition-colors hover:bg-surface-muted/50"
+                    className="group cursor-pointer border-b border-border/60 transition-colors hover:bg-active/40"
                   >
                     <td className="py-0.5 pr-3">
                       <button
@@ -186,7 +186,7 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
                         aria-haspopup="dialog"
                         className="flex min-h-12 w-full cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                       >
-                        <Icon className="size-4 shrink-0 text-ink-subtle transition-colors group-hover:text-[color:var(--tone-ink)]" strokeWidth={1.6} aria-hidden />
+                        <Icon className="size-4 shrink-0 text-ink-subtle" strokeWidth={1.6} aria-hidden />
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-ink">{cat.name}</span>
                           {cat.is_reserve && <span className="block text-xs text-ink-muted">dana darurat</span>}
@@ -203,6 +203,9 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
                         <span className={cn('whitespace-nowrap font-medium tabular', left < 0 ? 'text-danger' : 'text-ink')}>{leftText(left)}</span>
                         <MoneyBar size="thin" className="w-24" paid={s?.actual ?? 0} unpaid={s?.unpaid ?? 0} total={cat.planned_amount} label={cat.name} />
                       </div>
+                    </td>
+                    <td className="pl-2 text-right">
+                      <ChevronRight className="ml-auto size-4 text-ink-subtle transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                     </td>
                   </m.tr>
                 )
@@ -222,13 +225,14 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
                     Tambah kebutuhan
                   </button>
                 ) : (
-                  <span className="eyebrow">Total</span>
+                  <span className="text-meta text-ink-muted">Total</span>
                 )}
               </td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular">{formatRupiah(group.planned)}</td>
               <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular xl:table-cell">{formatRupiah(group.paid)}</td>
               <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular xl:table-cell">{formatRupiah(group.unpaid)}</td>
               <td className={cn('whitespace-nowrap py-2 pl-3 text-right tabular', group.left < 0 && 'text-danger')}>{leftText(group.left)}</td>
+              <td />
             </tr>
           </tfoot>
         </table>
@@ -241,7 +245,7 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
       </Section>
 
       {items.length > 0 && (
-        <Section eyebrow={`${items.length} rincian`} title="Rincian belanja">
+        <Section description={`${items.length} rincian`} title="Rincian belanja">
           <ul className="grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {shownItems.map((item, i) => (
               <m.li
@@ -282,7 +286,7 @@ function ItemRow({ item, posName, onOpen }: { item: Expense; posName: string; on
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className="group flex min-h-14 w-full cursor-pointer items-center gap-3 py-2.5 text-left transition-colors hover:bg-surface-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      className="group flex min-h-14 w-full cursor-pointer items-center gap-3 py-2.5 text-left transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       <Icon className="size-4 shrink-0 text-ink-subtle transition-colors group-hover:text-[color:var(--tone-ink)]" strokeWidth={1.6} aria-hidden />
       <span className="min-w-0 flex-1">
@@ -307,7 +311,7 @@ export function EventSummary({ group }: { group: CategoryGroup }) {
     <section aria-label={`Ringkasan ${group.title}`} className="space-y-4">
       <div>
         <p className={cn('eyebrow', over && '!text-danger')}>{over ? 'Melebihi anggaran acara' : `Sisa anggaran ${group.title}`}</p>
-        <p className={cn('mt-2 break-words font-num text-[2.25rem] font-medium leading-none sm:text-[2.75rem] lg:text-[3.25rem]', over ? 'text-danger' : 'text-ink')}>
+        <p className={cn('mt-1 break-words font-num text-money font-semibold lg:text-money-lg', over ? 'text-danger' : 'text-ink')}>
           {over ? `Lebih ${formatRupiah(-group.left)}` : formatRupiah(group.left)}
         </p>
         <p className="mt-2 text-meta text-ink-muted tabular">dari anggaran {formatRupiah(group.planned)}</p>

@@ -67,7 +67,7 @@ export function BoardColumn({
         ) : (
           <span className="size-1.5 shrink-0 rounded-full bg-[color:var(--tone-ink)]" aria-hidden />
         )}
-        <h3 id={headingId} className="min-w-0 flex-1 truncate font-display text-lg leading-tight text-ink lg:text-xl">
+        <h3 id={headingId} className="min-w-0 flex-1 truncate text-body font-semibold leading-tight text-ink">
           {title}
         </h3>
         <span className="shrink-0 font-num text-sm font-medium text-ink-subtle">{total}</span>

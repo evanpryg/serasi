@@ -170,7 +170,7 @@ function BerkasView({ showHeader = true, documents, extraTasks, onToggleTask, on
           eyebrow="Di luar daftar berkas"
           title={
             <>
-              Tugas lain soal <span className="text-dream">berkas</span>
+              Tugas lain soal berkas
               <span className="ml-2 align-middle font-num text-base text-ink-subtle">{extraTasks.length}</span>
             </>
           }
@@ -325,7 +325,7 @@ function PersonColumn({
       <header className="flex items-center gap-3 border-b border-border-strong/80 pb-3">
         <Avatar side={side} name={name} member={member} />
         <div className="min-w-0 flex-1">
-          <h2 id={headingId} className="truncate font-display text-xl leading-tight text-ink lg:text-[1.375rem]">
+          <h2 id={headingId} className="truncate text-base font-semibold lg:text-lg leading-tight text-ink">
             {name}
             {isMe && <span className="font-sans text-sm text-ink-muted"> (kamu)</span>}
           </h2>
@@ -424,14 +424,14 @@ function DeadlineInfo({ weddingDate, totals }: { weddingDate: string | null; tot
     <div>
       <p className="eyebrow">{left >= 0 ? 'Batas daftar ke KUA' : 'Batas daftar terlewat'}</p>
       {left >= 0 ? (
-        <p className={cn('mt-1.5 font-display text-[2.75rem] leading-none tracking-tight tabular lg:text-[3.25rem]', urgent ? 'text-warning' : 'text-ink')}>
+        <p className={cn('mt-1.5 font-num text-money font-semibold leading-none tabular lg:text-money-lg', urgent ? 'text-warning' : 'text-ink')}>
           {left === 0 ? 'Hari ini' : left}
-          {left > 0 && <span className="ml-2 font-sans text-base tracking-normal text-ink-muted">hari lagi</span>}
+          {left > 0 && <span className="ml-2 font-sans text-base font-normal text-ink-muted">hari lagi</span>}
         </p>
       ) : (
-        <p className="mt-1.5 font-display text-[2rem] leading-none text-warning lg:text-[2.5rem]">
+        <p className="mt-1.5 font-num text-money font-semibold leading-none text-warning lg:text-money-lg">
           Sudah lewat
-          <span className="ml-2 font-sans text-sm text-ink-muted">perlu dispensasi camat</span>
+          <span className="ml-2 font-sans text-sm font-normal text-ink-muted">perlu dispensasi camat</span>
         </p>
       )}
       <div className="mt-5 grid grid-cols-2 gap-3 lg:gap-5">
@@ -466,7 +466,7 @@ function DocRow({
   const meta = na ? 'Tidak diminta KUA-ku' : conditional ? 'Kondisi khusus' : doc.kind === 'umum' ? 'biasanya diminta KUA' : null
 
   return (
-    <div className={cn('border-b border-border/60 transition-colors', open ? 'bg-surface/60' : 'hover:bg-surface/60')}>
+    <div className={cn('border-b border-border/60 transition-colors', open ? 'bg-active/30' : 'hover:bg-active/40')}>
       <div className="flex items-center gap-1 pr-1">
         <button
           type="button"
@@ -549,7 +549,7 @@ function ConditionRow({
       aria-checked={on}
       aria-label={`${doc.title} perlu untuk ${who}`}
       onClick={() => onUpdate(doc.key, side, on ? null : 'todo')}
-      className="flex min-h-12 w-full cursor-pointer items-center gap-3 border-b border-border/50 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-surface/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      className="flex min-h-12 w-full cursor-pointer items-center gap-3 border-b border-border/50 px-4 py-2 text-left transition-colors last:border-b-0 hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       <span className="block min-w-0 flex-1">
         <span className="line-clamp-2 text-sm font-medium text-ink">{doc.title}</span>

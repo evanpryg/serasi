@@ -13,8 +13,6 @@ import { paymentTitle } from '@/lib/financeLabels'
 import { posIcon } from '@/lib/budgetIcons'
 import type { BudgetCategory, BudgetEvent, Expense, Payment } from '@/lib/database.types'
 import { removeItemPhoto, uploadItemPhoto } from '@/lib/itemPhoto'
-import { cn } from '@/lib/cn'
-import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { BudgetSummary } from './budget/BudgetSummary'
 import { CategoryList, groupSubtitle, type CategoryGroup } from './budget/CategoryList'
 import { CategorySheet } from './budget/CategorySheet'
@@ -28,7 +26,7 @@ import { eventToneOf } from './budget/look'
 import { PaySheet } from './budget/PaySheet'
 import { PaymentSchedule, SCHEDULE_ID } from './budget/PaymentSchedule'
 import { QuickAddSheet } from './budget/QuickAddSheet'
-import { templateFor, templateKeyFor, templateTotal, withoutExisting, type TemplatePos } from './budget/template'
+import { templateFor, templateTotal, withoutExisting, type TemplatePos } from './budget/template'
 
 const HELP_STEPS = [
   'Pilih acara di deretan atas.',
@@ -74,8 +72,7 @@ export function BudgetPage() {
   const [managerOpen, setManagerOpen] = useState(false)
   // null = belum disentuh: terbuka di layar lebar (mengisi kolom samping), terlipat di HP.
   const [scheduleChoice, setScheduleChoice] = useState<boolean | null>(null)
-  const isDesktop = useIsDesktop()
-  const scheduleOpen = scheduleChoice ?? isDesktop
+  const scheduleOpen = scheduleChoice ?? false
   const [query, setQuery] = useState('')
   const [applying, setApplying] = useState<string | null>(null)
   const confirmItem = useConfirm<Expense>()
@@ -302,8 +299,6 @@ export function BudgetPage() {
 
   const isEmpty = categories.length === 0
   const showShare = !isEmpty && allGroups.length > 1
-  // Kolom samping (Perlu dibayar, Bagi per acara, Jadwal bayar) kosong → konten utama selebar halaman.
-  const hasSide = showShare || payments.length > 0
   const showOverviewTemplate = isEmpty && !activeGroup
 
   // Template semua acara sekaligus (pengguna baru tanpa kebutuhan sama sekali).
@@ -328,12 +323,11 @@ export function BudgetPage() {
     ? allGroups.map((g) => ({ ...g, categories: g.categories.filter((c) => c.name.toLowerCase().includes(q)) })).filter((g) => g.categories.length > 0)
     : allGroups
 
-  const activeTemplateKey = activeGroup?.event ? templateKeyFor(activeGroup.event) : null
   const eventCount = events.length
   const overviewDescription =
     eventCount > 0 && !isEmpty
-      ? `${eventCount} acara · ${categories.length} kebutuhan. Uang tiap acara dan apa yang sudah dibayar.`
-      : 'Uang tiap acara dan apa yang sudah dibayar.'
+      ? `${eventCount} acara · ${categories.length} kebutuhan · uang tiap acara dan yang sudah dibayar`
+      : 'Uang tiap acara dan yang sudah dibayar'
 
   const manageButton = eventsReady ? (
     <Button variant="secondary" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
@@ -341,17 +335,16 @@ export function BudgetPage() {
     </Button>
   ) : null
 
+  const searchInput = (cls: string) =>
+    showSearch ? <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan di semua acara" className={cls} /> : null
+
   return (
-    <div className="space-y-6 lg:space-y-10">
+    <div className="space-y-5 lg:space-y-6">
       {activeGroup ? (
         <PageHero
           key={activeGroup.key}
-          tone={activeGroup.tone}
-          eyebrow="Anggaran acara"
           title={activeGroup.title}
-          description={groupSubtitle(activeGroup)}
-          slot={activeTemplateKey ? `anggaran-${activeTemplateKey}` : undefined}
-          mood="love"
+          description={`Anggaran acara · ${groupSubtitle(activeGroup)}`}
           actions={
             <>
               {activeGroup.canAdd ? (
@@ -372,26 +365,21 @@ export function BudgetPage() {
         </PageHero>
       ) : (
         <PageHero
-          tone="butter"
-          eyebrow="Keuangan pernikahan"
           title="Anggaran"
-          accent="kita"
           description={overviewDescription}
-          slot="anggaran-hero"
-          mood="love"
           actions={
             <>
               <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
-                Catat
+                Catat pengeluaran
               </Button>
               {manageButton}
               <HelpButton steps={HELP_STEPS} />
             </>
           }
-        >
-          {!isEmpty && <BudgetSummary fin={fin} />}
-        </PageHero>
+        />
       )}
+
+      {!activeGroup && !isEmpty && <BudgetSummary fin={fin} />}
 
       {import.meta.env.DEV && !eventsReady && (
         <p className="flex items-start gap-2 rounded-card border border-warning/30 bg-warning-soft px-4 py-3 text-meta text-warning">
@@ -402,6 +390,8 @@ export function BudgetPage() {
           </span>
         </p>
       )}
+
+      {!isEmpty && <DueList payments={payments} vendorName={vendorName} onPay={(p) => setPayingId(p.id)} onShowAll={showAllPayments} />}
 
       {eventsReady && events.length > 0 && !showOverviewTemplate && (
         <EventTabs
@@ -414,111 +404,70 @@ export function BudgetPage() {
         />
       )}
 
-      {/* Konten utama + kolom samping (Perlu dibayar, Bagi per acara, Jadwal bayar) mulai lg.
-          Di HP urutannya: Perlu dibayar → konten → Bagi per acara → Jadwal bayar. */}
-      <div
-        className={cn(
-          'grid grid-cols-1 gap-10',
-          hasSide && 'lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-14',
-        )}
-      >
-        <div className="min-w-0 max-lg:order-2">
-          {showOverviewTemplate ? (
-            <StarterTemplate
-              tone="butter"
-              mood="love"
-              title="Anggaran nikah siap pakai"
-              description={`${allTemplateCount} kebutuhan${events.length > 0 ? ` untuk ${events.map((e) => e.name).join(', ')}` : ''} · total ${formatRupiahShort(allTemplateTotal)}`}
-              items={allTemplatePreview}
-              applying={applying === TEMPLATE_ALL}
-              onApply={() => applyTemplate(TEMPLATE_ALL, allTargets)}
-              secondary={
-                <>
-                  <Button variant="ghost" size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
-                    Isi sendiri
-                  </Button>
-                  {eventsReady && (
-                    <Button variant="ghost" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
-                      Atur acara
-                    </Button>
-                  )}
-                </>
-              }
-            />
-          ) : activeGroup ? (
-            <EventDetail
-              key={activeGroup.key}
-              group={activeGroup}
+      {showOverviewTemplate ? (
+        <StarterTemplate
+          tone="butter"
+          mood="love"
+          title="Anggaran nikah siap pakai"
+          description={`${allTemplateCount} kebutuhan${events.length > 0 ? ` untuk ${events.map((e) => e.name).join(', ')}` : ''} · total ${formatRupiahShort(allTemplateTotal)}`}
+          items={allTemplatePreview}
+          applying={applying === TEMPLATE_ALL}
+          onApply={() => applyTemplate(TEMPLATE_ALL, allTargets)}
+          secondary={
+            <>
+              <Button variant="ghost" size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
+                Isi sendiri
+              </Button>
+              {eventsReady && (
+                <Button variant="ghost" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
+                  Atur acara
+                </Button>
+              )}
+            </>
+          }
+        />
+      ) : activeGroup ? (
+        <EventDetail
+          key={activeGroup.key}
+          group={activeGroup}
+          summaries={catSummary}
+          items={expenses.filter((e) => activeGroup.categories.some((c) => c.id === e.category_id))}
+          onOpen={openCategory}
+          onAdd={() => openCatat(activeGroup.key === NO_EVENT ? null : activeGroup.key)}
+          onApplyTemplate={() => applyGroupTemplate(activeGroup.key)}
+          applying={applying === activeGroup.key}
+        />
+      ) : (
+        <Section
+          title={events.length > 0 ? 'Buku anggaran' : 'Kebutuhan'}
+          description="Klik kebutuhan untuk isi rincian dan tandai lunas."
+          action={searchInput('hidden sm:block sm:w-64')}
+          flush
+        >
+          {/* HP: kolom cari selebar layar di bawah judul (di samping judul terlalu sempit). */}
+          {showSearch && <div className="border-b border-border px-4 py-3 sm:hidden">{searchInput('')}</div>}
+          {shownGroups.length > 0 ? (
+            <CategoryList
+              groups={shownGroups}
               summaries={catSummary}
-              items={expenses.filter((e) => activeGroup.categories.some((c) => c.id === e.category_id))}
               onOpen={openCategory}
-              onAdd={() => openCatat(activeGroup.key === NO_EVENT ? null : activeGroup.key)}
-              onApplyTemplate={() => applyGroupTemplate(activeGroup.key)}
-              applying={applying === activeGroup.key}
+              onAdd={(key) => openCatat(key === NO_EVENT ? null : key)}
+              onShow={selectTab}
+              onApplyTemplate={applyGroupTemplate}
+              applying={applying}
+              searching={q.length > 0}
             />
           ) : (
-            <Section
-              eyebrow="Buku anggaran"
-              title={events.length > 0 ? 'Semua acara' : 'Kebutuhan'}
-              action={
-                showSearch ? (
-                  <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan di semua acara" className="hidden sm:block sm:w-64" />
-                ) : undefined
-              }
-            >
-              {/* HP: kolom cari selebar layar di bawah judul (di samping judul terlalu sempit). */}
-              {showSearch && (
-                <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan di semua acara" className="mb-4 sm:hidden" />
-              )}
-              {shownGroups.length > 0 ? (
-                <CategoryList
-                  groups={shownGroups}
-                  summaries={catSummary}
-                  onOpen={openCategory}
-                  onAdd={(key) => openCatat(key === NO_EVENT ? null : key)}
-                  onShow={selectTab}
-                  onApplyTemplate={applyGroupTemplate}
-                  applying={applying}
-                  searching={q.length > 0}
-                />
-              ) : (
-                <p className="border-b border-border/70 py-4 text-meta text-ink-muted">Tidak ada kebutuhan bernama "{query.trim()}".</p>
-              )}
-            </Section>
+            <p className="px-4 py-4 text-meta text-ink-muted lg:px-5">Tidak ada kebutuhan bernama "{query.trim()}".</p>
           )}
-        </div>
+        </Section>
+      )}
 
-        {hasSide && (
-          <div className="contents lg:block lg:space-y-12">
-            <DueList
-              className="max-lg:order-1"
-              payments={payments}
-              vendorName={vendorName}
-              onPay={(p) => setPayingId(p.id)}
-              onShowAll={showAllPayments}
-            />
-            {showShare && (
-              <EventShare
-                className="max-lg:order-3"
-                wide
-                groups={allGroups}
-                activeKey={activeGroup?.key}
-                onSelect={selectTab}
-                fin={activeGroup ? fin : undefined}
-                onShowAll={activeGroup ? () => selectTab(ALL) : undefined}
-              />
-            )}
-            <PaymentSchedule
-              className="max-lg:order-4"
-              payments={payments}
-              vendorName={vendorName}
-              open={scheduleOpen}
-              onOpenChange={setScheduleChoice}
-              onPay={(p) => setPayingId(p.id)}
-            />
-          </div>
-        )}
-      </div>
+      {activeGroup && showShare && (
+        <EventShare wide groups={allGroups} activeKey={activeGroup.key} onSelect={selectTab} fin={fin} onShowAll={() => selectTab(ALL)} />
+      )}
+
+      <PaymentSchedule payments={payments} vendorName={vendorName} open={scheduleOpen} onOpenChange={setScheduleChoice} onPay={(p) => setPayingId(p.id)} />
 
       {sheetCategory && (
         <CategorySheet

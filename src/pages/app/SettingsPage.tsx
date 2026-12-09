@@ -84,12 +84,12 @@ function SettingsIndex() {
   const { isPremium } = usePremium()
   return (
     <aside className="hidden lg:block">
-      <div className="sticky top-24 space-y-8">
+      <div className="sticky top-8 space-y-8">
         {me && (
           <div className="flex items-center gap-4 border-b border-border pb-6">
             <MemberAvatar member={me} size="lg" />
             <div className="min-w-0">
-              <p className="truncate font-display text-xl leading-tight text-ink">{me.name}</p>
+              <p className="truncate text-base font-semibold lg:text-lg leading-tight text-ink">{me.name}</p>
               <p className="mt-0.5 truncate text-xs text-ink-muted">{user?.email}</p>
               <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
                 {me.side && <span aria-hidden className={cn('size-2 rounded-full', SIDE_TONE[me.side].bg)} />}
@@ -102,13 +102,12 @@ function SettingsIndex() {
         <nav aria-label="Bagian pengaturan">
           <p className="eyebrow mb-2">Daftar isi</p>
           <ol>
-            {SECTIONS.map((s, i) => (
+            {SECTIONS.map((s) => (
               <li key={s.id}>
                 <a
                   href={`#${s.id}`}
                   className="group flex min-h-11 items-center gap-3 border-b border-border/60 text-sm text-ink-muted transition-colors hover:text-ink"
                 >
-                  <span className="w-6 font-display text-base italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
                   <span className="flex-1">{s.label}</span>
                 </a>
               </li>
@@ -120,10 +119,9 @@ function SettingsIndex() {
   )
 }
 
-/** Bagian pengaturan: judul serif + garis rambut, isi langsung di atas kertas. */
+/** Bagian pengaturan: panel bersepasang judul + isi. */
 function Block({
   id,
-  index,
   title,
   description,
   action,
@@ -131,7 +129,6 @@ function Block({
   className,
 }: {
   id: (typeof SECTIONS)[number]['id']
-  index: number
   title: string
   description?: string
   action?: ReactNode
@@ -141,7 +138,6 @@ function Block({
   return (
     <Section
       id={id}
-      eyebrow={<span className="text-gold-text">{String(index).padStart(2, '0')}</span>}
       title={title}
       description={description}
       action={action}
@@ -156,14 +152,14 @@ function Block({
 function PlanCard() {
   const { isPremium, price, isAdmin, entitlement, isDemo } = usePremium()
   return (
-    <Block id="paket" index={5} title="Paket" description="Satu paket untuk kalian berdua.">
+    <Block id="paket" title="Paket" description="Satu paket untuk kalian berdua.">
       <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow">Paket aktif</p>
-          <p className="mt-1 flex items-center gap-2 font-display text-[1.75rem] leading-none text-ink lg:text-[2.25rem]">
+          <p className="mt-1 flex items-center gap-2 text-xl font-semibold leading-none text-ink">
             {isPremium ? (
               <>
-                <Crown className="size-5 text-gold" aria-hidden /> <span className="italic">Premium</span>
+                <Crown className="size-5 text-gold" aria-hidden /> <span>Premium</span>
               </>
             ) : (
               'Gratis'
@@ -255,7 +251,7 @@ function WeddingProfileCard() {
   }
 
   return (
-    <Block id="acara" index={3} title="Tanggal, kota & acara" description="Tanggal, kota, target tabungan, dan gaya acara kalian.">
+    <Block id="acara" title="Tanggal, kota & acara" description="Tanggal, kota, target tabungan, dan gaya acara kalian.">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-8">
         <EventFields form={form} />
         <div className="border-t border-border/70 pt-6">
@@ -428,7 +424,7 @@ function ProfilePhotoSection() {
   return (
     <div className="space-y-4">
       <div className="flex flex-row items-center gap-4 sm:gap-6">
-        <div className="relative inline-flex shrink-0 rounded-full p-1 ring-1 ring-gold/40">
+        <div className="relative inline-flex shrink-0 rounded-full p-1 border border-border">
           <MemberAvatar member={me} size={isDesktop ? 'xl' : 'lg'} />
           {uploading && (
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-[1px]">
@@ -524,7 +520,7 @@ function AccountCard() {
   }
 
   return (
-    <Block id="profil" index={1} title="Profil & akun" description="Foto profil, nama, dan email.">
+    <Block id="profil" title="Profil & akun" description="Foto profil, nama, dan email.">
       <div className="space-y-6">
         <ProfilePhotoSection />
 
@@ -591,7 +587,7 @@ function DataCard() {
   }
 
   return (
-    <Block id="data" index={6} title="Data kamu" description="Data pernikahan kalian tetap milik kalian.">
+    <Block id="data" title="Data kamu" description="Data pernikahan kalian tetap milik kalian.">
       <div className="divide-y divide-border/70 border-b border-border/70">
         <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
           <div className="flex min-w-0 gap-3">
@@ -629,8 +625,8 @@ function DataCard() {
 function CoverCard() {
   const wedding = useWedding()
   return (
-    <Block id="sampul" index={4} title="Foto sampul" description="Foto prewedding kalian, tampil di Ruang kita.">
-      <div className="relative overflow-hidden rounded-card ring-1 ring-gold/30">
+    <Block id="sampul" title="Foto sampul" description="Foto prewedding kalian, tampil di Ruang kita.">
+      <div className="relative overflow-hidden rounded-card border border-border">
         <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-48 sm:h-60 lg:h-72 xl:h-80" />
         <CoverPhotoControls className="absolute bottom-3 right-3" />
       </div>
@@ -671,7 +667,7 @@ function CoupleCard() {
   }
 
   return (
-    <Block id="pasangan" index={2} title="Pasangan & peran" description="Workspace ini dipakai bersama oleh kalian berdua.">
+    <Block id="pasangan" title="Pasangan & peran" description="Workspace ini dipakai bersama oleh kalian berdua.">
       <div className="space-y-6">
         {avatarStatus && <Alert tone={avatarStatus.tone}>{avatarStatus.text}</Alert>}
         <ul className="grid grid-cols-1 border-y border-border/70 md:grid-cols-2 md:divide-x md:divide-border/70 max-md:divide-y max-md:divide-border/70">
@@ -688,7 +684,7 @@ function CoupleCard() {
                 </p>
               </div>
               {mem.side && (
-                <span className={cn('inline-flex shrink-0 items-center gap-1.5 font-display text-base italic', SIDE_TONE[mem.side].text)}>
+                <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-body font-semibold', SIDE_TONE[mem.side].text)}>
                   <span aria-hidden className={cn('size-1.5 rounded-full', SIDE_TONE[mem.side].bg)} />
                   {SIDE_LABEL[mem.side].short}
                 </span>

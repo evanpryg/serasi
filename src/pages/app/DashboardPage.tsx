@@ -10,8 +10,7 @@ import { buildPriorities, isChecklistTask, nextOpenTask } from '@/lib/priorities
 import { getCurrentDemoAccount } from '@/lib/demoData'
 import type { Wedding } from '@/lib/database.types'
 import { clearFlash, peekFlash } from '@/lib/flash'
-import { cn } from '@/lib/cn'
-import { CoverHero } from './dashboard/CoverHero'
+import { HomeHeader } from './dashboard/HomeHeader'
 import { Journey, journeyStops } from './dashboard/Journey'
 import { Ledger, MoodArch, PriorityList, QuickLinks, type GuestSummary } from './dashboard/tiles'
 
@@ -23,15 +22,12 @@ function isDemo(): boolean {
   }
 }
 
-/** Kolom bawah: daftar utama + rel kanan (HP satu kolom; lg dua kolom; xl tiga kolom). */
-const COLUMNS =
-  'grid grid-cols-1 gap-y-9 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_19rem_18rem] xl:gap-x-10 2xl:grid-cols-[minmax(0,1fr)_22rem_21rem] 2xl:gap-x-14'
-/** Garis rambut tegak pemisah kolom rel (desktop). */
-const RAIL = 'lg:border-l lg:border-border/70 lg:pl-10 2xl:pl-14'
+/** Kolom bawah: daftar kerja utama + rel kanan (HP satu kolom). */
+const COLUMNS = 'grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_23rem]'
 
 /**
- * Beranda bergaya majalah: sampul editorial (nama, tanggal, hitung mundur), buku besar angka
- * selebar layar, lalu kolom: yang perlu diurus (daftar bergaris), catat cepat, dan foto Ruang kita.
+ * Beranda bergaya workspace: kepala ringkas (sapaan, tanggal, sisa hari), strip angka kunci yang
+ * bisa diklik, lalu kolom: yang perlu diurus (kiri) dan catat cepat + Ruang kita (rel kanan).
  */
 export function DashboardPage() {
   const wedding = useWedding()
@@ -42,12 +38,11 @@ export function DashboardPage() {
   const { state, reload } = useDashboardData(wedding.id)
 
   return (
-    <div className="space-y-7 lg:space-y-10">
+    <div className="space-y-5 lg:space-y-6">
       {demo && <DemoStrip />}
       {flash && <Alert tone="success">{flash}</Alert>}
 
-      {/* Sampul tetap terpasang (tidak beranimasi ulang) saat data selesai dimuat. */}
-      <CoverHero wedding={wedding} />
+      <HomeHeader wedding={wedding} />
 
       <div aria-busy={state.status === 'loading' || undefined}>
         {state.status === 'loading' && <DashboardSkeleton />}
@@ -58,16 +53,14 @@ export function DashboardPage() {
   )
 }
 
+/** Pengingat akun demo (HP saja; di desktop sudah ada di sidebar). */
 function DemoStrip() {
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border/70 text-meta text-ink-muted">
-      <span className="flex min-w-0 items-center gap-2.5 py-1.5 leading-snug">
-        <span className="size-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
-        Kamu sedang mencoba akun demo.
-      </span>
+    <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface py-1 pl-4 pr-2 text-meta text-ink-muted lg:hidden">
+      <span className="min-w-0 leading-snug">Kamu sedang mencoba akun demo.</span>
       <a
         href="/register"
-        className="inline-flex min-h-11 shrink-0 items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-semibold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
       >
         Daftar gratis
       </a>
@@ -106,7 +99,7 @@ function DashboardContent({ wedding, data, showInvite }: { wedding: Wedding; dat
   }, [guestState])
 
   return (
-    <div className="space-y-9 lg:space-y-12">
+    <div className="space-y-5 lg:space-y-6">
       <Ledger summary={summary} done={doneTasks} total={checklistTasks.length} vendors={data.vendors} duePayments={duePayments} guests={guests} />
 
       {showInvite && <PartnerInvite wide />}
@@ -114,7 +107,6 @@ function DashboardContent({ wedding, data, showInvite }: { wedding: Wedding; dat
       <div className={COLUMNS}>
         {isFresh ? (
           <Journey
-            className="lg:row-span-2 xl:row-span-1"
             stops={journeyStops({
               hasBudget: summary.totalBudget > 0,
               hasDoneTask: doneTasks > 0,
@@ -122,28 +114,24 @@ function DashboardContent({ wedding, data, showInvite }: { wedding: Wedding; dat
             })}
           />
         ) : (
-          <PriorityList items={priorities} total={allPriorities.length} next={next} className="lg:row-span-2 xl:row-span-1" />
+          <PriorityList items={priorities} total={allPriorities.length} next={next} />
         )}
-        <QuickLinks className={RAIL} />
-        <MoodArch className={cn(RAIL, 'lg:pt-2 xl:pt-0')} />
+        <div className="flex flex-col gap-5 lg:gap-6">
+          <QuickLinks />
+          <MoodArch className="lg:flex-1" />
+        </div>
       </div>
     </div>
   )
 }
 
-/** Kerangka buku besar + kolom (sampul sudah tampil di atasnya). */
+/** Kerangka strip angka + kolom (kepala sudah tampil di atasnya). */
 function DashboardSkeleton() {
   return (
-    <div className="space-y-9 lg:space-y-12">
-      <div className="grid grid-cols-3 gap-x-4 gap-y-4 border-y border-border py-5 lg:gap-x-8 lg:py-7 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <Skeleton className="col-span-3 h-24 rounded-xl lg:h-28 xl:col-span-1" />
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-20 rounded-xl lg:h-28" />
-        ))}
-      </div>
+    <div className="space-y-5 lg:space-y-6">
+      <Skeleton className="h-48 rounded-card xl:h-40" />
       <div className={COLUMNS}>
-        <Skeleton className="h-72 rounded-card lg:row-span-2 xl:row-span-1" />
-        <Skeleton className="h-64 rounded-card" />
+        <Skeleton className="h-80 rounded-card" />
         <Skeleton className="h-64 rounded-card" />
       </div>
     </div>

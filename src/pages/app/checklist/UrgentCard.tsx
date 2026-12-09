@@ -6,8 +6,8 @@ import { CheckDot } from './CheckDot'
 import { EVENT_DOT } from './tones'
 
 /**
- * Satu butir "Kerjakan dulu" bergaya daftar agenda: nomor serif emas · acara (eyebrow) · judul · target ·
- * centang. Baris bergaris rambut di atas kertas, tanpa kartu. Dirender sebagai <li> di dalam <ol>.
+ * Satu butir "Kerjakan dulu": acara · judul · target (klik untuk rincian) lalu tombol centang.
+ * Baris bergaris dengan hover; dirender sebagai <li> di dalam <ol> (urutan = posisi).
  */
 export function UrgentCard({
   task,
@@ -35,19 +35,16 @@ export function UrgentCard({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, transition: { duration: 0.2 } }}
-      transition={{ duration: 0.4, ease: EASE_OUT, delay: Math.min(index, 6) * 0.04 }}
-      className={cn('border-b border-border/70 transition-colors duration-500', highlight ? 'bg-primary-soft/70' : 'hover:bg-surface/70')}
+      transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(index, 6) * 0.03 }}
+      className={cn('border-b border-border/70 transition-colors duration-500', highlight ? 'bg-primary-soft/70' : 'hover:bg-active/40')}
     >
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="w-7 shrink-0 pt-3 font-display text-lg italic leading-none text-gold-text tabular">
-          {String(index + 1).padStart(2, '0')}
-        </span>
+      <div className="flex items-start gap-3 pl-3">
         <button
           type="button"
           onClick={onOpen}
           className="flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-start py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
             <span className={cn('size-1.5 rounded-full', EVENT_DOT[event])} aria-hidden />
             {EVENT_LABEL[event]}
           </span>

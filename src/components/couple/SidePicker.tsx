@@ -52,7 +52,7 @@ export function SidePicker({
             />
             <span
               className={cn(
-                'flex h-full min-h-16 items-center gap-3 rounded-xl border border-border/80 bg-surface/60 px-3.5 py-3 transition-[border-color,background-color] duration-200 hover:border-border-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary sm:px-4',
+                'flex h-full min-h-16 items-center gap-3 rounded-xl border border-border/80 bg-surface px-3.5 py-3 transition-[border-color,background-color] duration-200 hover:border-border-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary sm:px-4',
                 opt.ring,
               )}
             >
@@ -131,9 +131,8 @@ export function SideGate() {
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-gold/30 bg-surface p-0 shadow-pop backdrop:bg-ink/50 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
-        <p className="eyebrow !text-gold-text">Satu akun untuk berdua</p>
-        <h2 id="side-gate-title" className="mt-2 font-display text-[1.75rem] font-normal leading-tight text-ink">
-          Kamu calon <span className="italic text-primary">pengantin…</span>
+        <h2 id="side-gate-title" className="text-lg font-semibold leading-tight text-ink">
+          Kamu calon pengantin…
         </h2>
         <p className="mt-1.5 text-sm text-ink-muted">
           Warna aplikasi mengikuti peranmu, dan berkas KUA dipisah untuk masing-masing.

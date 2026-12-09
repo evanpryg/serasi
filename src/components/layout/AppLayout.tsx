@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { ArrowUpRight, ChevronDown, ChevronRight, Crown, Lock, LogOut, Music, UserPlus, X } from 'lucide-react'
+import { ChevronRight, Crown, Lock, LogOut, Music, UserPlus, VolumeX, X } from 'lucide-react'
 import { AnimatePresence, EASE_OUT, SPRING, m } from '@/components/motion'
 import { Logo } from '@/components/ui/Logo'
 import { Sheet } from '@/components/ui/Sheet'
-import { IconBlob } from '@/components/ui/Dream'
 import { Sera } from '@/components/brand/Sera'
 import { MemberAvatar } from '@/components/couple/Cover'
 import { SideGate } from '@/components/couple/SidePicker'
@@ -14,12 +13,19 @@ import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { PremiumProvider, usePremium } from '@/hooks/usePremium'
 import { getCurrentDemoAccount } from '@/lib/demoData'
 import { cn } from '@/lib/cn'
-import { daysBetween, formatDate, formatRupiahShort, parseDateOnly } from '@/lib/format'
+import { daysBetween, formatDateShort, formatRupiahShort, parseDateOnly } from '@/lib/format'
 import { GROUPS, NAV, activeGroup, itemActive, type NavGroup, type NavItem } from './nav'
+
+/**
+ * Shell aplikasi "workspace":
+ * - Laptop (>=1024px): sidebar berlabel di kiri (nama produk, ruang pasangan, menu per kelompok,
+ *   lalu Premium/Pengaturan/akun di bawah). Tidak ada topbar; judul halaman langsung di kanvas.
+ * - HP/tablet: bar atas 56px (logo + akun), sub-menu grup sebagai tab, dan tab bawah yang menempel.
+ */
 
 /** Route yang konten utamanya mengisi penuh lebar layar. */
 const FULL_WIDTH_ROUTES = ['/app/kita/curhat']
-/** Route tempat tombol Sera melayang disembunyikan. */
+/** Route tempat tombol Sera melayang (HP) disembunyikan. */
 const HIDE_SERA_ROUTES = ['/app/kita/curhat', '/app/undangan']
 
 const LAST_KEY = 'serasi:nav-last'
@@ -69,34 +75,34 @@ function AppShell() {
   const lastFor = useLastVisited()
   const group = activeGroup(location)
   const fullWidth = FULL_WIDTH_ROUTES.some((p) => location.pathname.startsWith(p))
+  const onSignOut = () => void signOut()
 
   return (
-    <div data-premium={isPremium || undefined} className="relative isolate min-h-dvh">
+    <div data-premium={isPremium || undefined} className="relative isolate min-h-dvh lg:flex">
       <div className="app-backdrop" aria-hidden />
       <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-on-primary focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Lewati ke konten utama
       </a>
 
-      <TopBar isDemo={isDemo} isAdmin={isAdmin} onSignOut={() => void signOut()} lastFor={lastFor} />
+      <Sidebar isDemo={isDemo} isAdmin={isAdmin} onSignOut={onSignOut} />
 
-      <main
-        id="main"
-        className={cn(
-          'mx-auto w-full px-4 pb-[calc(9.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:px-10 lg:pb-20 lg:pt-6 2xl:px-14',
-          fullWidth ? 'max-w-none' : 'max-w-[1760px]',
-        )}
-      >
-        {group && group.items.length > 1 && <GroupTabs group={group} />}
-        {/* Transisi halaman: masuk lembut setiap pindah route */}
-        <m.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: EASE_OUT }}
+      <div className="min-w-0 flex-1">
+        <MobileTopBar isDemo={isDemo} isAdmin={isAdmin} onSignOut={onSignOut} />
+
+        <main
+          id="main"
+          className={cn(
+            'mx-auto w-full px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 lg:pb-16 lg:pt-8 xl:px-10',
+            fullWidth ? 'max-w-none' : 'max-w-[1480px]',
+          )}
         >
-          <Outlet />
-        </m.div>
-      </main>
+          {group && group.items.length > 1 && <GroupTabs group={group} />}
+          {/* Pindah halaman: muncul cepat tanpa gerakan besar (layar kerja, bukan presentasi). */}
+          <m.div key={location.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: EASE_OUT }}>
+            <Outlet />
+          </m.div>
+        </main>
+      </div>
 
       <BottomNav lastFor={lastFor} />
       {!HIDE_SERA_ROUTES.some((p) => location.pathname.startsWith(p)) && <FloatingSera />}
@@ -106,10 +112,178 @@ function AppShell() {
 }
 
 // ---------------------------------------------------------------------------
-// Topbar
+// Sidebar (laptop)
 // ---------------------------------------------------------------------------
 
-function TopBar({ isDemo, isAdmin, onSignOut, lastFor }: { isDemo: boolean; isAdmin: boolean; onSignOut: () => void; lastFor: (g: NavGroup) => string }) {
+function Sidebar({ isDemo, isAdmin, onSignOut }: { isDemo: boolean; isAdmin: boolean; onSignOut: () => void }) {
+  return (
+    <aside
+      aria-label="Menu aplikasi"
+      className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-canvas lg:flex xl:w-64"
+    >
+      <div className="flex h-14 shrink-0 items-center px-5">
+        <Logo to="/app/dashboard" className="[&>span]:text-[1.375rem] [&>svg]:size-7" />
+      </div>
+
+      <CoupleSwitch className="mx-3 mb-2" />
+
+      <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1">
+        <ul>
+          <li>
+            <SideLink item={NAV.beranda} />
+          </li>
+        </ul>
+        {GROUPS.filter((g) => g.key !== 'beranda').map((g) => (
+          <div key={g.key} className="mt-4">
+            <p className="px-3 pb-1 text-xs font-medium text-ink-subtle">{g.label}</p>
+            <ul className="space-y-0.5">
+              {g.items.map((it) => (
+                <li key={it.to}>
+                  <SideLink item={it} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="shrink-0 space-y-0.5 border-t border-border px-3 py-2.5">
+        <PremiumRow />
+        <SideLink item={NAV.settings} />
+        {isAdmin && <SideLink item={NAV.admin} />}
+        <AccountRow isDemo={isDemo} onSignOut={onSignOut} />
+      </div>
+    </aside>
+  )
+}
+
+/** Ruang kerja pasangan di puncak sidebar: siapa, tanggal, hitung mundur. Menuju halaman Kita. */
+function CoupleSwitch({ className }: { className?: string }) {
+  const wedding = useWedding()
+  const { me, partner, couple } = useWorkspace()
+  const names = partner && me ? couple.map((mb) => firstName(mb.name)).join(' & ') : wedding.title
+  const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
+  const meta = [wedding.wedding_date ? formatDateShort(wedding.wedding_date) : null, daysLeft != null && daysLeft > 0 ? `${daysLeft} hari lagi` : null]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <NavLink
+      to="/app/kita"
+      end
+      className={({ isActive }) =>
+        cn(
+          'group flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-150',
+          isActive ? 'border-border-strong bg-surface' : 'border-border bg-surface hover:border-border-strong',
+          className,
+        )
+      }
+    >
+      <span className="flex shrink-0 -space-x-2">
+        {couple.map((mb) => (
+          <MemberAvatar key={mb.userId} member={mb} size="sm" className="ring-2 ring-surface" />
+        ))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-ink">{names}</span>
+        {meta && <span className="block truncate text-xs text-ink-muted tabular">{meta}</span>}
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+    </NavLink>
+  )
+}
+
+function SideLink({ item }: { item: NavItem }) {
+  const location = useLocation()
+  const active = itemActive(item, location)
+  const Icon = item.icon
+  const isCurhat = item.to === NAV.curhat.to
+  return (
+    <Link
+      to={item.to}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-8 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
+        active ? 'bg-active font-semibold text-ink' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
+      )}
+    >
+      {isCurhat ? (
+        <Sera size={18} bob={false} sparkles={false} face={false} className="shrink-0" />
+      ) : (
+        <Icon className={cn('size-4 shrink-0 stroke-[1.75]', active ? 'text-primary' : 'text-ink-subtle')} aria-hidden />
+      )}
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.private && <Lock className="size-3 shrink-0 text-ink-subtle" role="img" aria-label="Privat, hanya kamu" />}
+    </Link>
+  )
+}
+
+function PremiumRow() {
+  const { isPremium, price } = usePremium()
+  const location = useLocation()
+  const active = itemActive(NAV.premium, location)
+  return (
+    <Link
+      to="/app/premium"
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-8 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150',
+        active ? 'bg-active text-ink' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
+      )}
+    >
+      <Crown className="size-4 shrink-0 text-gold-text" aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{isPremium ? 'Premium aktif' : 'Upgrade Premium'}</span>
+      {!isPremium && <span className="shrink-0 text-xs text-gold-text tabular">{formatRupiahShort(price)}</span>}
+    </Link>
+  )
+}
+
+function AccountRow({ isDemo, onSignOut }: { isDemo: boolean; onSignOut: () => void }) {
+  const { user } = useAuth()
+  const { me } = useWorkspace()
+  const { isPlaying, toggleSound } = useSound()
+  return (
+    <div className="mt-1.5 flex items-center gap-1 border-t border-border pl-3 pt-2.5">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-ink">{me ? firstName(me.name) : 'Akun'}</span>
+        {isDemo ? (
+          <a href="/register" className="block truncate text-xs font-semibold text-primary hover:underline">
+            Akun demo · Daftar gratis
+          </a>
+        ) : (
+          <span className="block truncate text-xs text-ink-muted">{user?.email}</span>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-pressed={isPlaying}
+        aria-label="Musik latar"
+        title={isPlaying ? 'Matikan musik latar' : 'Putar musik latar'}
+        className={cn(
+          'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-active',
+          isPlaying ? 'text-ink' : 'text-ink-subtle hover:text-ink',
+        )}
+      >
+        {isPlaying ? <Music className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+      </button>
+      <button
+        type="button"
+        onClick={onSignOut}
+        aria-label={isDemo ? 'Keluar dari demo' : 'Keluar'}
+        title={isDemo ? 'Keluar dari demo' : 'Keluar'}
+        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-active hover:text-ink"
+      >
+        <LogOut className="size-4" aria-hidden />
+      </button>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Bar atas HP / tablet
+// ---------------------------------------------------------------------------
+
+function MobileTopBar({ isDemo, isAdmin, onSignOut }: { isDemo: boolean; isAdmin: boolean; onSignOut: () => void }) {
   const { isPremium } = usePremium()
   const { couple, me } = useWorkspace()
   const [accountOpen, setAccountOpen] = useState(false)
@@ -117,259 +291,73 @@ function TopBar({ isDemo, isAdmin, onSignOut, lastFor }: { isDemo: boolean; isAd
   useEffect(() => setAccountOpen(false), [location.pathname, location.search])
 
   return (
-    <header className={cn('glass sticky top-0 z-40 !border-x-0 !border-t-0', isPremium && '!border-b-gold/50')}>
-      <div className="mx-auto flex h-14 w-full max-w-[1760px] items-center gap-2 pl-4 pr-2 sm:pl-6 lg:h-[4.25rem] lg:px-10 2xl:px-14">
-        <Logo to="/app/dashboard" className="shrink-0 [&>span]:text-[1.375rem] [&>svg]:size-7 lg:[&>span]:text-[1.6rem] lg:[&>svg]:size-8" />
-
-        <nav aria-label="Navigasi utama" className="mx-auto hidden items-center gap-0.5 lg:flex">
-          {GROUPS.map((g) => (
-            <TopGroup key={g.key} group={g} to={lastFor(g)} />
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          {isPremium ? (
-            <NavLink to="/app/premium" aria-label="Premium aktif" className="flex min-h-11 items-center">
-              <span className="premium-sheen inline-flex h-8 items-center gap-1 rounded-full bg-primary-deep px-3 text-xs font-semibold text-gold-on-dark ring-1 ring-gold/50">
-                <Crown className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">Premium</span>
+    <header className="sticky top-0 z-40 border-b border-border bg-canvas lg:hidden">
+      <div className="flex h-14 items-center gap-2 pl-4 pr-2 sm:pl-6">
+        <Logo to="/app/dashboard" className="shrink-0 [&>span]:text-[1.3rem] [&>svg]:size-7" />
+        <div className="ml-auto flex items-center gap-1">
+          <NavLink to="/app/premium" aria-label={isPremium ? 'Premium aktif' : 'Upgrade ke Premium'} className="flex min-h-11 items-center">
+            <span
+              className={cn(
+                'inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold',
+                isPremium ? 'bg-primary-deep text-gold-on-dark' : 'border border-gold/50 bg-gold-soft text-gold-text',
+              )}
+            >
+              <Crown className="size-3.5" aria-hidden />
+              {isPremium ? 'Premium' : 'Upgrade'}
+            </span>
+          </NavLink>
+          {isDemo && <span className="hidden h-8 items-center rounded-full bg-active px-3 text-xs font-semibold text-ink-muted sm:inline-flex">Demo</span>}
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            aria-haspopup="dialog"
+            aria-label="Akun dan pengaturan"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-active"
+          >
+            {me ? (
+              <span className="flex -space-x-2.5">
+                {couple.map((mb) => (
+                  <MemberAvatar key={mb.userId} member={mb} size="sm" className="ring-2 ring-canvas" />
+                ))}
               </span>
-            </NavLink>
-          ) : (
-            <NavLink to="/app/premium" className="hidden min-h-11 items-center sm:flex">
-              <span className="inline-flex h-8 items-center gap-1 rounded-full bg-gold-soft px-3 text-xs font-semibold text-gold-text ring-1 ring-gold/50 transition-transform hover:-translate-y-px">
-                <Crown className="size-3.5" aria-hidden />
-                Upgrade
-              </span>
-            </NavLink>
-          )}
-          {isDemo && <span className="hidden h-8 items-center rounded-full bg-surface-muted px-3 text-xs font-semibold text-ink-muted sm:inline-flex">Demo</span>}
-          <AccountButton open={accountOpen} onToggle={() => setAccountOpen((v) => !v)} couple={couple} hasMe={Boolean(me)} />
+            ) : (
+              <Sera size={30} bob={false} sparkles={false} />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Desktop: panel akun turun; HP: lembar */}
-      <AccountPanel open={accountOpen} onClose={() => setAccountOpen(false)} isDemo={isDemo} isAdmin={isAdmin} onSignOut={onSignOut} />
+      <Sheet open={accountOpen} onClose={() => setAccountOpen(false)} title="Akun kita">
+        <AccountBody isDemo={isDemo} isAdmin={isAdmin} onSignOut={onSignOut} />
+      </Sheet>
     </header>
   )
 }
 
-function TopGroup({ group, to }: { group: NavGroup; to: string }) {
-  const location = useLocation()
-  const active = group.items.some((it) => itemActive(it, location))
-  const [open, setOpen] = useState(false)
-  const closeTimer = useRef<number | undefined>(undefined)
-  const panelId = useId()
-  const single = group.items.length === 1
-  useEffect(() => setOpen(false), [location.pathname, location.search])
-
-  const show = () => {
-    window.clearTimeout(closeTimer.current)
-    if (!single) setOpen(true)
-  }
-  const hide = () => {
-    window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => setOpen(false), 120)
-  }
-
-  return (
-    <div
-      className="relative"
-      onMouseEnter={show}
-      onMouseLeave={hide}
-      onFocus={show}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hide()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') setOpen(false)
-      }}
-    >
-      <Link
-        to={to}
-        aria-current={active ? 'page' : undefined}
-        aria-expanded={single ? undefined : open}
-        aria-controls={single ? undefined : panelId}
-        className={cn(
-          'group/top relative flex h-11 items-center gap-1.5 whitespace-nowrap px-3 text-sm font-semibold transition-colors duration-200 xl:px-4',
-          active ? 'text-ink' : 'text-ink-muted hover:text-ink',
-        )}
-      >
-        {active && <m.span layoutId="top-active" transition={SPRING} className="absolute inset-x-3 -bottom-[0.6rem] h-[2px] rounded-full bg-primary xl:inset-x-4" aria-hidden />}
-        {!active && <span className="absolute inset-x-3 -bottom-[0.6rem] h-px origin-left scale-x-0 bg-ink/40 transition-transform duration-300 group-hover/top:scale-x-100 xl:inset-x-4" aria-hidden />}
-        <span className="relative">{group.label}</span>
-        {!single && <ChevronDown className={cn('relative size-3.5 transition-transform duration-300', open && 'rotate-180')} aria-hidden />}
-      </Link>
-
-      <AnimatePresence>
-        {open && !single && (
-          <m.div
-            id={panelId}
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.15 } }}
-            transition={{ duration: 0.28, ease: EASE_OUT }}
-            className="absolute left-1/2 top-full z-50 w-[23rem] -translate-x-1/2 pt-3"
-          >
-            <div className={cn('glass overflow-hidden rounded-2xl p-2 shadow-pop', `tone-${group.tone}`)}>
-              <p className="eyebrow px-3 pb-1.5 pt-2">{group.label}</p>
-              <ul>
-                {group.items.map((it, i) => (
-                  <m.li key={it.to} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i, duration: 0.25, ease: EASE_OUT }}>
-                    <DropItem item={it} tone={group.tone} />
-                  </m.li>
-                ))}
-              </ul>
-            </div>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-function DropItem({ item, tone }: { item: NavItem; tone: NavGroup['tone'] }) {
-  const location = useLocation()
-  const active = itemActive(item, location)
-  const Icon = item.icon
-  return (
-    <Link
-      to={item.to}
-      aria-current={active ? 'page' : undefined}
-      className={cn(
-        'group flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors duration-200',
-        active ? 'bg-surface-muted' : 'hover:bg-surface-muted/70',
-      )}
-    >
-      <IconBlob tone={tone}>
-        <Icon aria-hidden />
-      </IconBlob>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-          {item.label}
-          {item.private && <Lock className="size-3 text-ink-subtle" role="img" aria-label="Privat, hanya kamu" />}
-        </span>
-        {item.desc && <span className="block truncate text-xs text-ink-muted">{item.desc}</span>}
-      </span>
-      <ArrowUpRight className="size-4 shrink-0 text-ink-subtle opacity-0 transition-[opacity,transform] duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
-    </Link>
-  )
-}
-
-function AccountButton({
-  open,
-  onToggle,
-  couple,
-  hasMe,
-}: {
-  open: boolean
-  onToggle: () => void
-  couple: ReturnType<typeof useWorkspace>['couple']
-  hasMe: boolean
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      aria-label="Akun dan pengaturan"
-      className="flex h-11 cursor-pointer items-center gap-1 rounded-full pl-1.5 pr-2.5 transition-colors hover:bg-primary-soft/60"
-    >
-      {hasMe ? (
-        <span className="flex -space-x-2.5">
-          {couple.map((mb) => (
-            <MemberAvatar key={mb.userId} member={mb} size="sm" />
-          ))}
-        </span>
-      ) : (
-        <Sera size={32} bob={false} sparkles={false} />
-      )}
-      <ChevronDown className={cn('size-3.5 text-ink-subtle transition-transform duration-300', open && 'rotate-180')} aria-hidden />
-    </button>
-  )
-}
-
-function AccountPanel({ open, onClose, isDemo, isAdmin, onSignOut }: { open: boolean; onClose: () => void; isDemo: boolean; isAdmin: boolean; onSignOut: () => void }) {
-  const isDesktop = useIsDesktop()
-  const body = <AccountBody isDemo={isDemo} isAdmin={isAdmin} onSignOut={onSignOut} />
-  if (!isDesktop) {
-    return (
-      <Sheet open={open} onClose={onClose} title="Akun kita">
-        {body}
-      </Sheet>
-    )
-  }
-  return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden />
-          <m.div
-            role="dialog"
-            aria-label="Akun kita"
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.15 } }}
-            transition={{ duration: 0.28, ease: EASE_OUT }}
-            onKeyDown={(e) => e.key === 'Escape' && onClose()}
-            className="glass absolute right-6 top-[4.75rem] z-50 w-[22rem] origin-top-right rounded-2xl p-3 shadow-pop"
-          >
-            {body}
-          </m.div>
-        </>
-      )}
-    </AnimatePresence>
-  )
-}
-
 function AccountBody({ isDemo, isAdmin, onSignOut }: { isDemo: boolean; isAdmin: boolean; onSignOut: () => void }) {
-  const wedding = useWedding()
-  const { me, partner, couple } = useWorkspace()
   const { isPremium, price } = usePremium()
   const { user } = useAuth()
-  const names = partner && me ? couple.map((mb) => firstName(mb.name)).join(' & ') : wedding.title
-  const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
 
   return (
     <div className="space-y-3">
-      <NavLink to="/app/kita" className="dream-mesh tone-blush lift relative flex items-center gap-3 overflow-hidden rounded-xl border border-border/80 p-3.5">
-        <span className="flex -space-x-3">
-          {couple.map((mb) => (
-            <MemberAvatar key={mb.userId} member={mb} size="md" />
-          ))}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-lg font-semibold text-ink">{names}</span>
-          <span className="block truncate text-xs text-ink-muted">
-            {wedding.wedding_date ? formatDate(wedding.wedding_date) : wedding.city}
-            {daysLeft != null && daysLeft > 0 && ` · ${daysLeft} hari lagi`}
-          </span>
-        </span>
-      </NavLink>
+      <CoupleSwitch />
 
-      {isPremium ? (
-        <NavLink
-          to="/app/premium"
-          className="premium-sheen flex items-center gap-3 rounded-xl bg-primary-deep p-3 text-white ring-1 ring-gold/50"
-        >
-          <Crown className="size-4 shrink-0 text-gold-on-dark" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-gold-on-dark">Serasi Premium</span>
-            <span className="block text-xs text-white/85">Semua fitur terbuka, selamanya</span>
+      <NavLink
+        to="/app/premium"
+        className={cn(
+          'flex items-center gap-3 rounded-xl border p-3 transition-colors',
+          isPremium ? 'border-primary-deep bg-primary-deep text-white' : 'border-gold/45 bg-gold-soft hover:border-gold',
+        )}
+      >
+        <Crown className={cn('size-4 shrink-0', isPremium ? 'text-gold-on-dark' : 'text-gold-text')} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className={cn('block text-sm font-semibold', isPremium ? 'text-gold-on-dark' : 'text-ink')}>{isPremium ? 'Serasi Premium' : 'Upgrade ke Premium'}</span>
+          <span className={cn('block text-xs', isPremium ? 'text-white/85' : 'text-ink-muted')}>
+            {isPremium ? 'Semua fitur terbuka, selamanya' : `${formatRupiahShort(price)} sekali bayar berdua`}
           </span>
-          <ChevronRight className="size-4 shrink-0 text-white/70" aria-hidden />
-        </NavLink>
-      ) : (
-        <NavLink to="/app/premium" className="lift flex items-center gap-3 rounded-xl bg-gold-soft p-3 ring-1 ring-gold/45">
-          <Crown className="size-4 shrink-0 text-gold-text" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink">Upgrade ke Premium</span>
-            <span className="block text-xs text-ink-muted">{formatRupiahShort(price)} sekali bayar berdua</span>
-          </span>
-          <ChevronRight className="size-4 shrink-0 text-ink-subtle" aria-hidden />
-        </NavLink>
-      )}
+        </span>
+        <ChevronRight className={cn('size-4 shrink-0', isPremium ? 'text-white/70' : 'text-ink-subtle')} aria-hidden />
+      </NavLink>
 
       <ul className="space-y-0.5">
         <li>
@@ -385,14 +373,14 @@ function AccountBody({ isDemo, isAdmin, onSignOut }: { isDemo: boolean; isAdmin:
         </li>
       </ul>
 
-      <div className="space-y-1 border-t border-border/70 pt-2">
+      <div className="space-y-1 border-t border-border pt-2">
         {isDemo ? (
           <>
             <a href="/register" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-primary-soft/60">
               <UserPlus className="size-4" aria-hidden />
               Daftar gratis
             </a>
-            <button type="button" onClick={onSignOut} className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink-muted hover:bg-surface-muted">
+            <button type="button" onClick={onSignOut} className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink-muted hover:bg-active">
               <LogOut className="size-4" aria-hidden />
               Keluar dari demo
             </button>
@@ -417,12 +405,12 @@ function PanelLink({ item }: { item: NavItem }) {
     <NavLink
       to={item.to}
       className={({ isActive }) =>
-        cn('group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors', isActive ? 'bg-primary-soft text-primary' : 'text-ink hover:bg-primary-soft/50')
+        cn('group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors', isActive ? 'bg-active text-ink' : 'text-ink hover:bg-active/70')
       }
     >
       <Icon className="size-4 shrink-0 text-ink-subtle" aria-hidden />
       <span className="flex-1">{item.label}</span>
-      <ChevronRight className="size-4 text-ink-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
+      <ChevronRight className="size-4 text-ink-subtle" aria-hidden />
     </NavLink>
   )
 }
@@ -436,25 +424,25 @@ function MusicSwitchRow() {
       role="switch"
       aria-checked={isPlaying}
       onClick={toggleSound}
-      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink transition-colors hover:bg-primary-soft/50"
+      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink transition-colors hover:bg-active/70"
     >
       <Music className="size-4 shrink-0 text-ink-subtle" aria-hidden />
       <span className="flex-1">Musik latar</span>
-      <span aria-hidden className={cn('relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors', isPlaying ? 'bg-primary' : 'bg-border-strong')}>
-        <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform duration-200', isPlaying ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
+      <span aria-hidden className={cn('relative inline-flex h-5 w-8 shrink-0 items-center rounded-full transition-colors', isPlaying ? 'bg-ink' : 'bg-border-strong')}>
+        <span className={cn('size-4 rounded-full bg-white transition-transform duration-200', isPlaying ? 'translate-x-3.5' : 'translate-x-0.5')} />
       </span>
     </button>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Sub-menu grup (di atas halaman)
+// Sub-menu grup (HP/tablet; di laptop sudah ada di sidebar)
 // ---------------------------------------------------------------------------
 
 function GroupTabs({ group }: { group: NavGroup }) {
   const location = useLocation()
   const navRef = useRef<HTMLElement>(null)
-  // Di HP deretan sub-menu bisa lebih lebar dari layar: geser tab aktif ke tengah.
+  // Deretan sub-menu bisa lebih lebar dari layar: geser tab aktif ke tengah.
   useEffect(() => {
     const active = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
     active?.scrollIntoView({ inline: 'center', block: 'nearest' })
@@ -463,31 +451,22 @@ function GroupTabs({ group }: { group: NavGroup }) {
     <nav
       ref={navRef}
       aria-label={`Menu ${group.label}`}
-      className="-mx-4 mb-5 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:mb-8 lg:px-0 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+      className="-mx-4 -mt-4 mb-4 overflow-x-auto border-b border-border bg-canvas px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden"
     >
-      <ul className={cn('flex w-max min-w-full items-center gap-5 border-b border-border lg:gap-8', `tone-${group.tone}`)}>
+      <ul className="flex w-max min-w-full items-center gap-5">
         {group.items.map((it) => {
           const active = itemActive(it, location)
-          const Icon = it.icon
           return (
             <li key={it.to}>
               <Link
                 to={it.to}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex h-11 items-center gap-2 text-sm font-semibold transition-colors duration-200',
-                  active ? 'text-ink' : 'text-ink-muted hover:text-ink',
+                  'relative flex h-11 items-center gap-1.5 text-sm transition-colors duration-150',
+                  active ? 'font-semibold text-ink' : 'font-medium text-ink-muted hover:text-ink',
                 )}
               >
-                {active && (
-                  <m.span
-                    layoutId={`group-tab-${group.key}`}
-                    transition={SPRING}
-                    className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-primary"
-                    aria-hidden
-                  />
-                )}
-                <Icon className={cn('relative size-4 stroke-[1.75]', active ? 'text-primary' : '')} aria-hidden />
+                {active && <m.span layoutId={`group-tab-${group.key}`} transition={SPRING} className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ink" aria-hidden />}
                 <span className="relative whitespace-nowrap">{it.label}</span>
                 {it.private && <Lock className="relative size-3 text-ink-subtle" aria-label="Privat" />}
               </Link>
@@ -500,14 +479,14 @@ function GroupTabs({ group }: { group: NavGroup }) {
 }
 
 // ---------------------------------------------------------------------------
-// Navigasi bawah HP (melayang)
+// Tab bawah HP (menempel di dasar layar)
 // ---------------------------------------------------------------------------
 
 function BottomNav({ lastFor }: { lastFor: (g: NavGroup) => string }) {
   const location = useLocation()
   return (
-    <nav aria-label="Navigasi bawah" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden">
-      <ul className="glass mx-auto grid h-16 max-w-md grid-cols-5 rounded-2xl px-1 shadow-pop">
+    <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
         {GROUPS.map((g) => {
           const active = g.items.some((it) => itemActive(it, location))
           const Icon = g.icon
@@ -517,13 +496,13 @@ function BottomNav({ lastFor }: { lastFor: (g: NavGroup) => string }) {
                 to={lastFor(g)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex h-16 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold transition-colors',
-                  active ? 'text-primary' : 'text-ink-subtle hover:text-ink',
+                  'flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors',
+                  active ? 'font-semibold text-ink' : 'text-ink-subtle hover:text-ink',
                 )}
               >
-                <span className="relative flex h-8 w-12 items-center justify-center">
+                <span className="relative flex h-7 w-12 items-center justify-center">
                   {active && <m.span layoutId="bottom-active" transition={SPRING} className="absolute inset-0 rounded-full bg-primary-soft" aria-hidden />}
-                  <Icon className={cn('relative size-5 stroke-[1.75] transition-transform duration-300', active ? 'text-primary' : '')} aria-hidden />
+                  <Icon className={cn('relative size-5 stroke-[1.75]', active ? 'text-primary' : '')} aria-hidden />
                 </span>
                 {g.short}
               </Link>
@@ -536,7 +515,7 @@ function BottomNav({ lastFor }: { lastFor: (g: NavGroup) => string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Sera melayang (teman curhat)
+// Sera melayang (HP saja; di laptop Sera ada di sidebar)
 // ---------------------------------------------------------------------------
 
 const SERA_LINES = ['Lagi pusing mikirin nikahan? Cerita ke Sera yuk', 'Sera siap dengerin, rahasia aman', 'Capek? Istirahat sebentar sama Sera']
@@ -569,15 +548,15 @@ function FloatingSera() {
   }, [dismissed])
 
   return (
-    <div className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 z-40 flex items-end gap-2 lg:bottom-6 lg:right-6">
+    <div className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex items-end gap-2 lg:hidden">
       <AnimatePresence>
         {bubble && !dismissed && (
           <m.div
-            initial={{ opacity: 0, x: 10, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 6, scale: 0.95, transition: { duration: 0.15 } }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
-            className="glass pointer-events-auto relative mb-3 max-w-[14rem] rounded-2xl rounded-br-sm py-2.5 pl-3.5 pr-8 text-xs font-medium text-ink shadow-pop"
+            initial={{ opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
+            className="glass pointer-events-auto relative mb-2 max-w-[14rem] rounded-2xl rounded-br-sm py-2.5 pl-3.5 pr-8 text-xs font-medium text-ink shadow-pop"
           >
             {bubble}
             <button
@@ -591,7 +570,7 @@ function FloatingSera() {
                 }
               }}
               aria-label="Tutup pesan Sera"
-              className="absolute right-1 top-1 flex size-7 cursor-pointer items-center justify-center rounded-full text-ink-subtle hover:bg-surface-muted"
+              className="absolute right-1 top-1 flex size-7 cursor-pointer items-center justify-center rounded-full text-ink-subtle hover:bg-active"
             >
               <X className="size-3.5" aria-hidden />
             </button>
@@ -602,25 +581,10 @@ function FloatingSera() {
         type="button"
         onClick={() => navigate('/app/kita/curhat')}
         aria-label="Curhat ke Sera (privat)"
-        className="group pointer-events-auto relative flex size-14 cursor-pointer items-center justify-center rounded-full bg-surface shadow-pop ring-1 ring-gold/40 transition-transform duration-300 ease-out-soft hover:-translate-y-1 active:scale-95 lg:size-16"
+        className="pointer-events-auto relative flex size-12 cursor-pointer items-center justify-center rounded-full border border-border bg-surface shadow-pop transition-transform active:scale-95"
       >
-        <Sera size={50} sparkles={false} className="relative lg:scale-110" />
+        <Sera size={40} sparkles={false} bob={false} />
       </button>
     </div>
   )
 }
-
-// ---------------------------------------------------------------------------
-
-function useIsDesktop() {
-  const query = '(min-width: 64rem)'
-  const [match, setMatch] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false))
-  useEffect(() => {
-    const mq = window.matchMedia(query)
-    const on = () => setMatch(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return match
-}
-

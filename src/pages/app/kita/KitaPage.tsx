@@ -12,14 +12,13 @@ import { ALL_QUESTIONS, questionStatus } from '@/lib/deeptalk'
 import { DIMENSIONS, QUESTIONS, TYPE_PROFILES, isTypeCode, pairInsights, type TypeCode } from '@/lib/personality'
 import { daysBetween, formatDate, parseDateOnly } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { CoupleLink, DIM_LABEL, DIM_TONE, ProgressRing, useIsDesktop } from './parts'
+import { CoupleLink, DIM_LABEL, DIM_TONE, ProgressRing } from './parts'
 
 export function KitaPage() {
   const wedding = useWedding()
   const { me, partner, couple } = useWorkspace()
   const personality = usePersonality(wedding.id)
   const deeptalk = useDeepTalk(wedding.id)
-  const isDesktop = useIsDesktop()
   if (!me) return null
 
   const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
@@ -67,23 +66,10 @@ export function KitaPage() {
   const partnerName = partner ? firstName(partner.name) : null
   const dateText = wedding.wedding_date ? formatDate(wedding.wedding_date) : 'Tanggal belum ditentukan'
 
-  // Foto sampul berdua dalam bingkai gapura (pengganti maskot di kepala halaman).
-  const coverArch = (
-    <div className={cn('relative', isDesktop ? 'h-[17rem] w-[13.5rem] xl:h-[19rem] xl:w-[15rem]' : 'h-24 w-[4.5rem]')}>
-      <div aria-hidden className="absolute -inset-2 rounded-t-full rounded-b-[1.25rem] border border-gold/45" />
-      <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="absolute inset-0 rounded-t-full rounded-b-2xl" />
-    </div>
-  )
-
   return (
-    <div className="space-y-6 lg:space-y-10">
+    <div className="space-y-5 lg:space-y-6">
       <PageHero
-        tone="lilac"
-        eyebrow="Kita berdua"
-        title="Ruang"
-        accent="kita"
-        mood="love"
-        aside={coverArch}
+        title="Ruang kita"
         description={
           <>
             <span className="font-semibold text-ink">{names}</span>
@@ -102,14 +88,13 @@ export function KitaPage() {
         <p className="sr-only">{partnerName ? `Terhubung dengan ${partnerName}` : 'Pasangan belum bergabung'}</p>
       </PageHero>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
-        <div className="min-w-0 space-y-10 lg:space-y-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="min-w-0 space-y-5 lg:space-y-6">
           {!partner && <PartnerInvite />}
 
-          <Section eyebrow="Untuk berdua" title="Ruang kalian" description="Tiga cara saling mengenal lebih dalam sebelum hari H.">
+          <Section title="Ruang kalian" description="Tiga cara saling mengenal lebih dalam sebelum hari H.">
             <Stagger as="ol" inView={false} className="border-b border-border/70">
               <FeatureRow
-                n={1}
                 to="/app/kita/kepribadian"
                 title="Tes kepribadian"
                 description="Cara kalian mengisi energi, memutuskan, dan menghadapi rencana."
@@ -119,7 +104,6 @@ export function KitaPage() {
                 detail={personalityStatus.detail}
               />
               <FeatureRow
-                n={2}
                 to="/app/kita/deeptalk"
                 title="Deep talk"
                 description="Visi, uang, keluarga, dan anak."
@@ -134,7 +118,6 @@ export function KitaPage() {
                 ring={deeptalkPct}
               />
               <FeatureRow
-                n={3}
                 to="/app/kita/curhat"
                 title="Curhat ke Sera"
                 description={`Lagi ada yang ganjel${partnerName ? ` soal ${partnerName}` : ''}? Cerita santai. ${partnerName ?? 'Pasanganmu'} tidak bisa membaca obrolan ini.`}
@@ -147,35 +130,34 @@ export function KitaPage() {
             </Stagger>
           </Section>
 
-          <Section eyebrow="Dari tes kepribadian" title="Kecocokan kalian">
+          <Section title="Kecocokan kalian" description="Dari hasil tes kepribadian kalian berdua">
             <MatchBlock pair={pair} loading={personality.state.status === 'loading'} partnerName={partnerName} />
           </Section>
         </div>
 
         {/* Kolom kanan: moodboard & foto sampul */}
-        <aside className="min-w-0 space-y-10 lg:sticky lg:top-[5.5rem] lg:self-start" aria-label="Moodboard dan foto sampul">
-          <figure>
-            <div className="relative aspect-[16/10] overflow-hidden rounded-card border border-border/80">
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-8 lg:space-y-6 lg:self-start" aria-label="Moodboard dan foto sampul">
+          <Section title="Moodboard kita" description="Inspirasi gaya pernikahan kalian" flush className="overflow-hidden">
+            <div className="relative aspect-[16/10]">
               <ImageSlot name="kita-moodboard" alt="Moodboard pernikahan kami" tone="blush" mood="wink" className="absolute inset-0" />
             </div>
-            <figcaption className="mt-3 flex items-baseline justify-between gap-3 border-b border-border/70 pb-3">
-              <span className="font-display text-lg italic text-ink">Moodboard kita</span>
-              <span className="eyebrow">Inspirasi</span>
-            </figcaption>
-          </figure>
+          </Section>
 
-          <div>
-            <p className="eyebrow">Foto sampul</p>
-            <p className="mt-1 font-display text-[1.375rem] leading-tight text-ink">{names}</p>
-            <p className="mt-0.5 text-meta text-ink-muted">
-              {dateText}
-              {daysLeft != null && daysLeft > 0 && ` · ${daysLeft} hari lagi`}
-            </p>
-            <p className="mt-3 text-meta text-ink-muted">Foto ini tampil di bingkai atas halaman dan di beranda kalian.</p>
-            <div className="mt-3 inline-block">
+          <Section title="Foto sampul" description="Tampil di Beranda kalian.">
+            <div className="flex items-center gap-3">
+              <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="size-16 shrink-0 rounded-xl border border-border" />
+              <div className="min-w-0">
+                <p className="truncate text-body font-semibold text-ink">{names}</p>
+                <p className="mt-0.5 text-meta text-ink-muted">
+                  {dateText}
+                  {daysLeft != null && daysLeft > 0 && ` · ${daysLeft} hari lagi`}
+                </p>
+              </div>
+            </div>
+            <div className="mt-3">
               <CoverPhotoControls tone="dark" />
             </div>
-          </div>
+          </Section>
         </aside>
       </div>
     </div>
@@ -189,7 +171,7 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
     return (
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div className="min-w-0">
-          <p className="font-display text-xl leading-snug text-ink lg:text-2xl">Muncul setelah kalian berdua ikut tes.</p>
+          <p className="text-base font-semibold lg:text-lg leading-snug text-ink">Muncul setelah kalian berdua ikut tes.</p>
           <p className="mt-1.5 max-w-xl text-meta text-ink-muted">
             Lihat di dimensi mana kalian sama, di mana berbeda, dan cara saling menyesuaikan{partnerName ? ` dengan ${partnerName}` : ''}.
           </p>
@@ -200,7 +182,7 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
         <ul className="grid grid-cols-4 divide-x divide-border/80 border-y border-border/80" aria-label="Empat dimensi">
           {DIMENSIONS.map((d) => (
             <li key={d} className={cn('px-4 py-3 text-center', `tone-${DIM_TONE[d]}`)}>
-              <span className="block font-display text-xl text-[color:var(--tone-ink)]">{d}</span>
+              <span className="block text-base font-semibold lg:text-lg text-[color:var(--tone-ink)]">{d}</span>
               <span className="mt-0.5 block text-xs text-ink-subtle">{DIM_LABEL[d]}</span>
             </li>
           ))}
@@ -214,8 +196,8 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
     <div className="grid grid-cols-1 gap-6">
       <div className="flex items-end gap-5">
         <div className="min-w-0">
-          <p className="whitespace-nowrap font-display text-[2.25rem] leading-none tracking-tight text-ink sm:text-[2.5rem] lg:text-[3rem]">
-            {pair.a} <span className="text-dream">&amp;</span> {pair.b}
+          <p className="whitespace-nowrap font-display text-page leading-none text-ink lg:text-page-lg">
+            {pair.a} &amp; {pair.b}
           </p>
           <p className="mt-3 max-w-xs text-meta text-ink-muted">
             Sama di <strong className="font-semibold text-ink">{same} dari 4</strong> dimensi. Beda itu bukan masalah, asal saling paham caranya.
@@ -250,9 +232,8 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
   )
 }
 
-/** Satu baris daftar isi bergaris: nomor serif, judul, status, panah. */
+/** Satu baris daftar isi: judul, status, panah. */
 function FeatureRow(props: {
-  n: number
   to: string
   title: string
   description: string
@@ -264,22 +245,19 @@ function FeatureRow(props: {
   ring?: number
   ariaLabel?: string
 }) {
-  const { n, to, title, description, loading, status, statusDone, statusIcon, detail, ring, ariaLabel } = props
+  const { to, title, description, loading, status, statusDone, statusIcon, detail, ring, ariaLabel } = props
   return (
     <StaggerItem as="li" className="border-t border-border/70 first:border-t-0">
       <Link
         to={to}
         aria-label={ariaLabel}
-        className="group grid min-h-20 grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-5 transition-colors hover:bg-surface/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid-cols-[3rem_minmax(0,1.2fr)_minmax(0,1fr)_auto] md:px-2 lg:py-6"
+        className="group grid min-h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-1 py-5 transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:px-3 lg:py-6"
       >
-        <span className="self-start pt-1 font-display text-xl italic text-gold-text tabular lg:text-2xl" aria-hidden>
-          {String(n).padStart(2, '0')}
-        </span>
         <span className="min-w-0">
-          <span className="block font-display text-[1.375rem] leading-tight text-ink lg:text-[1.625rem]">{title}</span>
+          <span className="block text-base font-semibold lg:text-lg leading-tight text-ink">{title}</span>
           <span className="mt-1 block text-meta text-ink-muted">{description}</span>
         </span>
-        <span className="col-start-2 row-start-2 min-w-0 md:col-start-3 md:row-start-1">
+        <span className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1">
           {loading ? (
             <Skeleton className="h-10 w-full max-w-56 rounded-lg" />
           ) : (

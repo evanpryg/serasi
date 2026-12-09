@@ -1,49 +1,56 @@
 /**
- * Bahan Beranda bergaya editorial: buku besar angka (uang, checklist, vendor, tamu) yang dipisah
- * garis rambut, daftar "Yang perlu diurus" bergaris, tautan catat cepat, dan foto gapura Ruang kita.
+ * Panel Beranda bergaya workspace: strip angka kunci (uang, checklist, vendor, tamu) yang tiap selnya
+ * bisa diklik, daftar "Yang perlu diurus", tombol catat cepat, dan pintu ke Ruang kita.
  * Semua angka uang memakai moneyLines/FIN (kosakata yang sama dengan Anggaran).
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  ArrowRight,
-  ArrowUpRight,
   CalendarClock,
   ChevronRight,
+  ListChecks,
   ListPlus,
   MailOpen,
   PiggyBank,
   ReceiptText,
   UserPlus,
+  UserRound,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { EASE_OUT, m, Stagger, StaggerItem } from '@/components/motion'
+import { EASE_OUT, m } from '@/components/motion'
 import { Sera } from '@/components/brand/Sera'
-import { ArchFrame, Section, type Tone } from '@/components/ui/Dream'
+import { ImageSlot, Section } from '@/components/ui/Dream'
 import { Skeleton } from '@/components/ui/Feedback'
+import { StackBar } from '@/components/ui/PageKit'
 import { percent, type FinanceSummary } from '@/lib/finance'
-import { FIN, moneyLines, shortfallSentence, VENDOR_STAGE_LABEL } from '@/lib/financeLabels'
+import { FIN, moneyLines, VENDOR_STAGE_LABEL } from '@/lib/financeLabels'
 import { dayMonth, type PriorityItem } from '@/lib/priorities'
 import { formatNumber, formatRupiah } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { WeddingVendorStatus } from '@/lib/database.types'
-import { Ring } from './Ring'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const focusInset = 'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary'
 
-/** Angka besar serif di buku besar. */
-const figure = 'font-display font-normal leading-none tracking-tight text-ink tabular'
+/** Angka sel: angka kerja, bukan angka pajangan. */
+const figure = 'mt-1 font-num text-xl font-semibold leading-tight text-ink tabular lg:text-2xl'
+const subLine = 'mt-1 text-xs text-ink-muted tabular lg:text-meta'
+const subStrong = 'mt-0.5 text-xs font-semibold tabular lg:text-meta'
+
+/** Tombol kecil di kepala panel ("Lihat checklist"). */
+export const panelAction =
+  'group inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-meta font-semibold text-ink-muted transition-colors hover:bg-active/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary'
 
 // ---------------------------------------------------------------------------
-// Buku besar angka
+// Strip angka kunci
 // ---------------------------------------------------------------------------
 
 export type GuestSummary = { status: 'loading' } | { status: 'error' } | { status: 'ready'; invites: number; people: number; hadir: number; menunggu: number }
 
 /**
- * Satu baris lebar penuh berisi angka kunci, dipisah garis rambut tegak. HP: uang selebar layar,
- * lalu checklist, vendor, tamu bertiga (juga di lg, agar angka uang tidak terpotong). xl: empat kolom (uang lebih lebar).
+ * Satu panel berisi angka kunci; tiap sel membuka halamannya. HP: uang selebar panel lalu checklist,
+ * vendor, tamu bertiga. xl: empat kolom (uang lebih lebar).
  */
 export function Ledger({
   summary,
@@ -63,13 +70,10 @@ export function Ledger({
   className?: string
 }) {
   return (
-    <m.section
+    <section
       aria-label="Ringkasan rencana"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, ease: EASE_OUT, delay: 0.1 }}
       className={cn(
-        'grid grid-cols-3 border-y border-border xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]',
+        'grid grid-cols-3 overflow-hidden rounded-card border border-border bg-surface xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]',
         className,
       )}
     >
@@ -77,53 +81,55 @@ export function Ledger({
       <ChecklistFigure done={done} total={total} />
       <VendorFigure vendors={vendors} duePayments={duePayments} />
       <GuestFigure guests={guests} />
-    </m.section>
+    </section>
   )
 }
 
-/** Sel angka yang seluruhnya tautan. Padding diberikan pemanggil (cn tidak menggabungkan kelas bentrok). */
-function FigureCell({ to, eyebrow, label, className, children }: { to: string; eyebrow: string; label: string; className: string; children: ReactNode }) {
+/** Kepala sel: nama halaman + chevron (selalu tampak, tanda bisa diklik). */
+function CellHead({ title, danger = false }: { title: string; danger?: boolean }) {
   return (
-    <Link to={to} aria-label={label} className={cn('group flex min-w-0 flex-col py-4 transition-colors duration-200 hover:bg-surface/50 lg:py-7', focusInset, className)}>
-      <span className="flex items-center justify-between gap-2">
-        <span className="eyebrow truncate">{eyebrow}</span>
-        <ArrowUpRight
-          className="hidden size-3.5 shrink-0 text-ink-subtle opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 lg:block"
-          aria-hidden
-        />
-      </span>
+    <span className={cn('flex items-center justify-between gap-2 text-meta', danger ? 'font-semibold text-danger' : 'text-ink-muted')}>
+      <span className="truncate">{title}</span>
+      <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+    </span>
+  )
+}
+
+/** Sel angka yang seluruhnya tautan. Garis pemisah diberikan pemanggil. */
+function FigureCell({ to, title, label, className, children }: { to: string; title: string; label: string; className?: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      aria-label={label}
+      className={cn('group flex min-w-0 flex-col p-3 transition-colors duration-150 hover:bg-active/40 sm:p-4 lg:p-5', focusInset, className)}
+    >
+      <CellHead title={title} />
       {children}
     </Link>
   )
 }
 
-/**
- * Jarak garis progres: di HP menempel ke dasar sel (sel bertiga sama tinggi), di desktop tepat di
- * bawah teks agar sel yang direntang setinggi sel uang tidak menyisakan pita kosong.
- */
-const BAR_GAP = 'mt-auto pt-3 lg:mt-4 lg:pt-0'
-
-/** Garis progres setipis rambut. */
-function Hairbar({ value, className = 'bg-primary' }: { value: number; className?: string }) {
+/** Garis progres; menempel ke dasar sel agar ketiga sel berakhir di garis yang sama. */
+function Bar({ value, className = 'bg-primary' }: { value: number; className?: string }) {
   return (
-    <span className={cn('block', BAR_GAP)} aria-hidden>
-      <span className="block h-[3px] w-full overflow-hidden rounded-full bg-border">
+    <span className="mt-auto block pt-3" aria-hidden>
+      <span className="block h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
         <m.span
           className={cn('block h-full rounded-full', className)}
           initial={{ width: 0 }}
           animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-          transition={{ duration: 0.9, ease: EASE_OUT, delay: 0.3 }}
+          transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.1 }}
         />
       </span>
     </span>
   )
 }
 
-/** Garis rambut bersegmen (tahap vendor, status RSVP). */
+/** Garis bersegmen (tahap vendor, status RSVP). */
 function SegBar({ total, segments, label }: { total: number; segments: { key: string; n: number; className: string }[]; label: string }) {
   return (
-    <span className={cn('block', BAR_GAP)} role="img" aria-label={label}>
-      <span className="flex h-[3px] w-full overflow-hidden rounded-full bg-border">
+    <span className="mt-auto block pt-3" role="img" aria-label={label}>
+      <span className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-surface-muted">
         {total > 0 &&
           segments.map((c, i) =>
             c.n > 0 ? (
@@ -132,7 +138,7 @@ function SegBar({ total, segments, label }: { total: number; segments: { key: st
                 className={cn('h-full', c.className)}
                 initial={{ width: 0 }}
                 animate={{ width: `${(c.n / total) * 100}%` }}
-                transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.3 + i * 0.1 }}
+                transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.1 + i * 0.06 }}
               />
             ) : null,
           )}
@@ -143,89 +149,71 @@ function SegBar({ total, segments, label }: { total: number; segments: { key: st
 
 function MoneyFigure({ summary }: { summary: FinanceSummary }) {
   const lines = moneyLines(summary)
-  const total = lines.anggaran
-  const paidShare = total > 0 ? lines.sudahDibayar / total : 0
-  const unpaidShare = total > 0 ? Math.min(lines.belumDibayar / total, Math.max(0, 1 - paidShare)) : 0
-  const used = percent(lines.sudahDibayar + lines.belumDibayar, total)
-  const rows: { label: string; value: string; dot?: string; muted?: boolean }[] = [
-    { label: FIN.sudahDibayar, value: formatRupiah(lines.sudahDibayar), dot: 'bg-primary' },
-    { label: FIN.belumDibayar, value: formatRupiah(lines.belumDibayar), dot: 'bg-gold' },
-    ...(lines.diLuarKebutuhan > 0 ? [{ label: FIN.diLuarKebutuhan, value: formatRupiah(lines.diLuarKebutuhan), muted: true }] : []),
+  const rows: { label: string; value: number; dot?: string; muted?: boolean }[] = [
+    { label: FIN.sudahDibayar, value: lines.sudahDibayar, dot: 'bg-primary' },
+    { label: FIN.belumDibayar, value: lines.belumDibayar, dot: 'bg-gold' },
+    ...(lines.diLuarKebutuhan > 0 ? [{ label: FIN.diLuarKebutuhan, value: lines.diLuarKebutuhan, muted: true }] : []),
   ]
 
   return (
-    // Tautan "membentang" ke Anggaran; tautan Lihat tabungan berada di atasnya (tanpa <a> bersarang).
-    <div className="group relative col-span-3 min-w-0 border-b border-border/70 py-5 transition-colors duration-200 hover:bg-surface/50 lg:py-7 xl:col-span-1 xl:border-b-0 xl:pr-14">
-      <Link to="/app/budget" aria-label="Buka Anggaran" className={cn('absolute inset-0 z-[1]', focusInset)} />
-      <p className="eyebrow">{lines.over ? FIN.melebihi : FIN.sisaAnggaran}</p>
-      <div className="mt-2 flex items-center justify-between gap-4 lg:mt-3">
-        <p className={cn(figure, 'min-w-0 break-words text-[2.125rem] sm:text-[2.5rem] lg:text-[3rem] xl:text-[3.5rem]', lines.over && '!text-danger')}>
-          {lines.over ? `Lebih ${formatRupiah(-lines.sisa)}` : formatRupiah(lines.sisa)}
-        </p>
-        <Ring
-          size={68}
-          stroke={5}
-          label={`Pemakaian anggaran ${used}%`}
-          segments={[
-            { value: paidShare, className: 'text-primary' },
-            { value: unpaidShare, className: 'text-gold' },
-          ]}
-        >
-          <span className="font-num text-sm font-semibold leading-none text-ink">{used}%</span>
-          <span className="mt-0.5 text-[0.75rem] leading-none text-ink-muted">terpakai</span>
-        </Ring>
-      </div>
-      <p className="mt-2 text-meta text-ink-muted tabular">dari anggaran {formatRupiah(lines.anggaran)}</p>
-
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-meta lg:mt-4">
+    // Kekurangan tabungan sudah muncul di "Yang perlu diurus"; sel ini cukup angka uangnya.
+    <Link
+      to="/app/budget"
+      aria-label="Buka Anggaran"
+      className={cn('group col-span-3 flex min-w-0 flex-col border-b border-border p-4 transition-colors duration-150 hover:bg-active/40 lg:p-5 xl:col-span-1 xl:border-b-0 xl:border-r', focusInset)}
+    >
+      <CellHead title={lines.over ? FIN.melebihi : FIN.sisaAnggaran} danger={lines.over} />
+      <p className={cn('mt-1 break-words font-num text-money font-semibold tabular lg:text-money-lg', lines.over ? 'text-danger' : 'text-ink')}>
+        {lines.over ? `Lebih ${formatRupiah(-lines.sisa)}` : formatRupiah(lines.sisa)}
+      </p>
+      <p className="mt-1 text-meta text-ink-muted tabular">dari anggaran {formatRupiah(lines.anggaran)}</p>
+      <StackBar
+        className="mt-3"
+        segments={[
+          { value: lines.sudahDibayar, tone: 'primary', label: FIN.sudahDibayar },
+          { value: lines.belumDibayar, tone: 'gold', label: FIN.belumDibayar },
+        ]}
+        total={lines.anggaran}
+        label="Pemakaian anggaran"
+      />
+      <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-meta">
         {rows.map((r) => (
           <li key={r.label} className="flex min-w-0 items-center gap-2">
             {r.dot && <span className={cn('size-2 shrink-0 rounded-full', r.dot)} aria-hidden />}
             <span className="text-ink-muted">{r.label}</span>
-            <span className={cn('font-semibold tabular', r.muted ? 'text-ink-muted' : 'text-ink')}>{r.value}</span>
+            <span className={cn('font-semibold tabular', r.muted ? 'text-ink-muted' : 'text-ink')}>{formatRupiah(r.value)}</span>
           </li>
         ))}
       </ul>
-
-      {lines.tabunganKurang != null && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-meta text-ink-muted">
-          <span>{shortfallSentence(lines.tabunganKurang)}</span>
-          <Link to="/app/tabungan" className={cn('relative z-[2] inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline', focusRing)}>
-            Lihat tabungan
-          </Link>
-        </p>
-      )}
-    </div>
+    </Link>
   )
 }
 
 /** Kata pelengkap yang hanya muat bila sel cukup lebar (sel bertiga di HP terlalu sempit). */
 const WIDE = 'hidden sm:inline'
 
-/** Teks pendek di bawah angka; tiap sel memakai dua baris agar garis progres sejajar. */
-const subLine = 'mt-1.5 text-xs text-ink-muted tabular lg:text-meta'
-const subStrong = 'mt-1 text-xs font-semibold tabular'
-
 function ChecklistFigure({ done, total }: { done: number; total: number }) {
   const pct = percent(done, total)
   return (
-    <FigureCell to="/app/checklist" eyebrow="Checklist" label={`Checklist: ${done} dari ${total} tugas beres`} className="pr-2 lg:pr-7 xl:border-l xl:border-border/70 xl:px-9">
-      <p className={cn(figure, 'mt-2 text-[1.75rem] lg:mt-3 lg:text-[2.5rem]')}>
+    <FigureCell to="/app/checklist" title="Checklist" label={`Checklist: ${done} dari ${total} tugas beres`} className="border-r border-border">
+      <p className={figure}>
         {formatNumber(done)}
-        <span className="text-[0.55em] text-ink-subtle">/{formatNumber(total)}</span>
+        <span className="font-medium text-ink-subtle">/{formatNumber(total)}</span>
       </p>
-      <p className={subLine}>tugas beres · {pct}%</p>
-      <p className={cn(subStrong, 'text-mint-ink')}>{formatNumber(Math.max(0, total - done))} tersisa</p>
-      <Hairbar value={pct} className="bg-mint-ink" />
+      <p className={subLine}>
+        <span className={WIDE}>tugas </span>beres · {pct}%
+      </p>
+      <p className={cn(subStrong, 'text-ink')}>{formatNumber(Math.max(0, total - done))} tersisa</p>
+      <Bar value={pct} className="bg-mint-ink" />
     </FigureCell>
   )
 }
 
 const STAGES: { status: WeddingVendorStatus; className: string }[] = [
-  { status: 'kandidat', className: 'bg-peach' },
-  { status: 'dihubungi', className: 'bg-butter' },
-  { status: 'dipertimbangkan', className: 'bg-sky-ink/60' },
-  { status: 'dipilih', className: 'bg-mint-ink' },
+  { status: 'kandidat', className: 'bg-border-strong' },
+  { status: 'dihubungi', className: 'bg-gold' },
+  { status: 'dipertimbangkan', className: 'bg-primary/50' },
+  { status: 'dipilih', className: 'bg-primary' },
 ]
 
 function VendorFigure({ vendors, duePayments }: { vendors: { status: WeddingVendorStatus }[]; duePayments: number }) {
@@ -235,18 +223,18 @@ function VendorFigure({ vendors, duePayments }: { vendors: { status: WeddingVend
   return (
     <FigureCell
       to="/app/vendors"
-      eyebrow="Vendor"
+      title="Vendor"
       label={`Vendor: ${deal} deal dari ${active.length} dicatat, ${duePayments} tagihan dalam 30 hari`}
-      className="border-l border-border/70 pl-3 pr-2 sm:pl-5 lg:px-7 xl:px-9"
+      className="border-r border-border"
     >
-      <p className={cn(figure, 'mt-2 flex flex-wrap items-baseline gap-x-1.5 text-[1.75rem] lg:mt-3 lg:text-[2.5rem]')}>
+      <p className={cn(figure, 'flex flex-wrap items-baseline gap-x-1.5')}>
         {formatNumber(deal)}
-        <span className="font-sans text-xs font-semibold tracking-normal text-ink-muted lg:text-sm">deal</span>
+        <span className="font-sans text-xs font-semibold text-ink-muted lg:text-sm">deal</span>
       </p>
       <p className={subLine}>
         dari {formatNumber(active.length)} <span className={WIDE}>vendor </span>dicatat
       </p>
-      <p className={cn(subStrong, 'text-gold-text')}>
+      <p className={cn(subStrong, duePayments > 0 ? 'text-gold-text' : 'text-ink-muted')}>
         {formatNumber(duePayments)} tagihan<span className={WIDE}> dalam 30 hari</span>
       </p>
       <SegBar total={active.length} segments={counts} label={counts.map((c) => `${VENDOR_STAGE_LABEL[c.key]} ${c.n}`).join(', ')} />
@@ -257,29 +245,30 @@ function VendorFigure({ vendors, duePayments }: { vendors: { status: WeddingVend
 function GuestFigure({ guests }: { guests: GuestSummary }) {
   const ready = guests.status === 'ready' ? guests : null
   return (
-    <FigureCell to="/app/guests" eyebrow="Tamu" label="Buka daftar tamu" className="border-l border-border/70 pl-3 sm:pl-5 lg:pl-7 xl:pl-9">
+    <FigureCell to="/app/guests" title="Tamu" label="Buka daftar tamu">
       {guests.status === 'loading' ? (
         <>
-          <Skeleton className="mt-3 h-8 w-16 rounded-md" />
+          <Skeleton className="mt-2 h-7 w-16 rounded-md" />
           <Skeleton className="mt-2 h-3 w-20 rounded-md" />
         </>
       ) : guests.status === 'error' ? (
-        <p className="mt-3 text-meta text-ink-muted">Buka daftar tamu</p>
+        <p className="mt-2 text-meta text-ink-muted">Buka daftar tamu</p>
       ) : guests.invites === 0 ? (
         <>
-          <p className={cn(figure, 'mt-2 text-[1.75rem] text-ink-subtle lg:mt-3 lg:text-[2.5rem]')}>0</p>
-          <p className={subLine}>Belum ada tamu. Mulai dari keluarga inti dulu.</p>
+          <p className={cn(figure, 'text-ink-subtle')}>0</p>
+          <p className={subLine}>Belum ada tamu</p>
+          <p className={cn(subStrong, 'text-primary')}>+ Tambah tamu</p>
         </>
       ) : (
         <>
-          <p className={cn(figure, 'mt-2 flex flex-wrap items-baseline gap-x-1.5 text-[1.75rem] lg:mt-3 lg:text-[2.5rem]')}>
+          <p className={cn(figure, 'flex flex-wrap items-baseline gap-x-1.5')}>
             {formatNumber(guests.invites)}
-            <span className="font-sans text-xs font-semibold tracking-normal text-ink-muted lg:text-sm">undangan</span>
+            <span className="font-sans text-xs font-semibold text-ink-muted lg:text-sm">undangan</span>
           </p>
           <p className={subLine}>± {formatNumber(guests.people)} orang</p>
           <p className={cn(subStrong, 'flex flex-wrap gap-x-2')}>
             <span className="text-success">{formatNumber(guests.hadir)} hadir</span>
-            <span className="hidden text-ink-subtle sm:inline">{formatNumber(guests.menunggu)} menunggu</span>
+            <span className="hidden font-medium text-ink-muted sm:inline">{formatNumber(guests.menunggu)} menunggu</span>
           </p>
         </>
       )}
@@ -287,8 +276,8 @@ function GuestFigure({ guests }: { guests: GuestSummary }) {
       <SegBar
         total={ready?.invites ?? 0}
         segments={[
-          { key: 'hadir', n: ready?.hadir ?? 0, className: 'bg-mint-ink' },
-          { key: 'menunggu', n: ready?.menunggu ?? 0, className: 'bg-ink-subtle/40' },
+          { key: 'hadir', n: ready?.hadir ?? 0, className: 'bg-success' },
+          { key: 'menunggu', n: ready?.menunggu ?? 0, className: 'bg-border-strong' },
         ]}
         label={ready ? `RSVP: ${ready.hadir} hadir, ${ready.menunggu} menunggu dari ${ready.invites} undangan` : 'RSVP belum ada'}
       />
@@ -300,15 +289,18 @@ function GuestFigure({ guests }: { guests: GuestSummary }) {
 // Yang perlu diurus
 // ---------------------------------------------------------------------------
 
-const KIND: Record<PriorityItem['kind'], { label: string; tone: Tone }> = {
-  task: { label: 'Tugas', tone: 'mint' },
-  payment: { label: 'Pembayaran', tone: 'peach' },
-  budget: { label: 'Anggaran', tone: 'butter' },
-  savings: { label: 'Tabungan', tone: 'sky' },
-  profile: { label: 'Profil', tone: 'lilac' },
+const KIND: Record<PriorityItem['kind'], { label: string; icon: LucideIcon }> = {
+  task: { label: 'Tugas', icon: ListChecks },
+  payment: { label: 'Pembayaran', icon: ReceiptText },
+  budget: { label: 'Anggaran', icon: Wallet },
+  savings: { label: 'Tabungan', icon: PiggyBank },
+  profile: { label: 'Profil', icon: UserRound },
 }
 
-/** Daftar bergaris bernomor: tugas, tagihan, dan hal lain yang mendesak. */
+/** Baris daftar dalam panel: ikon, judul + keterangan, label jenis, chevron. */
+const rowLink = cn('group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-active/40 lg:px-5', focusInset)
+
+/** Daftar tugas, tagihan, dan hal lain yang mendesak; tiap baris membuka tempat mengurusnya. */
 export function PriorityList({
   items,
   total = items.length,
@@ -323,28 +315,31 @@ export function PriorityList({
 }) {
   // Tugas berikutnya sering sudah tampil di daftar; jangan diulang di baris "Berikutnya".
   const nextListed = next != null && items.some((i) => i.id === `task-${next.id}`)
+  const late = items.filter((i) => i.late).length
   return (
     <Section
       id="beranda-urus"
-      eyebrow="Agenda"
-      title={
-        <span className="inline-flex items-baseline gap-2">
-          Yang perlu diurus
-          {total > 0 && <span className="font-display text-[1rem] italic text-gold-text tabular lg:text-[1.25rem]">({total})</span>}
-        </span>
+      title="Yang perlu diurus"
+      description={
+        total === 0
+          ? 'Semua aman untuk saat ini'
+          : late > 0
+            ? `${total} hal · ${late} sudah lewat jatuh tempo`
+            : `${total} hal, urutkan dari yang paling dekat`
       }
       action={
-        <Link to="/app/checklist" className={cn('inline-flex min-h-11 items-center gap-0.5 text-sm font-semibold text-primary underline-offset-4 hover:underline', focusRing)}>
-          Lihat semua <ChevronRight className="size-4" aria-hidden />
+        <Link to="/app/checklist" className={panelAction}>
+          Buka checklist <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
       }
+      flush
       className={className}
     >
       {items.length === 0 ? (
-        <div className="flex items-center gap-4 border-b border-border/70 pb-5">
-          <Sera mood="wink" size={44} sparkles={false} />
+        <div className="flex items-center gap-3 px-4 py-4 lg:px-5">
+          <Sera mood="wink" size={36} sparkles={false} />
           <p className="text-meta text-ink-muted">
-            <span className="block font-display text-[1.125rem] text-ink">Tidak ada yang mendesak.</span>
+            <span className="block font-semibold text-ink">Tidak ada yang mendesak.</span>
             {next && (
               <>
                 Berikutnya: <span className="font-medium text-ink">{next.title}</span>, {dayMonth(next.due_date)}.
@@ -354,34 +349,33 @@ export function PriorityList({
         </div>
       ) : (
         <>
-          <Stagger as="ol" inView={false} stagger={0.05} delay={0.2} className="-mt-1 divide-y divide-border/70 border-b border-border/70 lg:-mt-2">
-            {items.map((item, i) => {
+          <ul className="divide-y divide-border">
+            {items.map((item) => {
               const kind = KIND[item.kind]
+              const Icon = kind.icon
               const urgent = item.late || item.tone === 'danger'
               return (
-                <StaggerItem as="li" key={item.id}>
-                  <Link to={item.to} className={cn('group flex min-h-16 items-center gap-3 py-3 sm:gap-4 lg:gap-6 lg:py-4', focusRing)}>
-                    <span className="w-7 shrink-0 font-display text-lg italic text-gold-text tabular lg:w-9 lg:text-xl">{String(i + 1).padStart(2, '0')}</span>
+                <li key={item.id}>
+                  <Link to={item.to} className={rowLink}>
+                    <Icon className={cn('size-4 shrink-0 stroke-[1.75]', urgent ? 'text-danger' : 'text-ink-muted')} aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink transition-colors group-hover:text-primary lg:text-body">{item.title}</span>
-                      <span className={cn('mt-0.5 flex min-w-0 items-start gap-1.5 text-xs lg:text-meta', item.late ? 'font-semibold text-danger' : 'text-ink-muted')}>
-                        {urgent && <span className="mt-[0.4em] size-1.5 shrink-0 rounded-full bg-danger" aria-hidden />}
-                        {item.tone === 'warning' && !urgent && <span className="mt-[0.4em] size-1.5 shrink-0 rounded-full bg-gold" aria-hidden />}
-                        <span className="line-clamp-2 min-w-0">{item.detail}</span>
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink lg:text-body">{item.title}</span>
+                      <span className={cn('mt-0.5 block line-clamp-2 text-xs lg:text-meta', item.late ? 'font-semibold text-danger' : item.tone === 'warning' ? 'text-gold-text' : 'text-ink-muted')}>
+                        {item.detail}
                       </span>
                     </span>
-                    <span className={cn('eyebrow hidden shrink-0 !text-[color:var(--tone-ink)] sm:block', `tone-${kind.tone}`)}>{kind.label}</span>
-                    <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-300 ease-out-soft group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+                    <span className="hidden shrink-0 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-ink-muted sm:block">{kind.label}</span>
+                    <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
                   </Link>
-                </StaggerItem>
+                </li>
               )
             })}
-          </Stagger>
+          </ul>
           {next && !nextListed && (
-            <p className="mt-4 flex min-w-0 items-baseline gap-3 text-meta text-ink-muted">
-              <span className="eyebrow shrink-0 !text-gold-text">Berikutnya</span>
+            <p className="flex min-w-0 items-baseline gap-2 border-t border-border px-4 py-3 text-meta text-ink-muted lg:px-5">
+              <span className="shrink-0 font-semibold text-ink">Berikutnya</span>
               <span className="min-w-0 truncate">
-                <span className="font-medium text-ink">{next.title}</span>, {dayMonth(next.due_date)}
+                {next.title}, {dayMonth(next.due_date)}
               </span>
             </p>
           )}
@@ -395,29 +389,31 @@ export function PriorityList({
 // Catat cepat
 // ---------------------------------------------------------------------------
 
-const QUICK: { label: string; to: string; icon: LucideIcon; tone: Tone }[] = [
-  { label: 'Bayar', to: '/app/budget#catat', icon: ReceiptText, tone: 'butter' },
-  { label: 'Setor tabungan', to: '/app/tabungan#catat', icon: PiggyBank, tone: 'mint' },
-  { label: 'Tambah tamu', to: '/app/guests#tambah', icon: UserPlus, tone: 'blush' },
-  { label: 'Tambah tugas', to: '/app/checklist#tambah', icon: ListPlus, tone: 'sky' },
-  { label: 'Isi rundown', to: '/app/rundown#tambah', icon: CalendarClock, tone: 'peach' },
-  { label: 'Kirim undangan', to: '/app/undangan#kirim', icon: MailOpen, tone: 'lilac' },
+const QUICK: { label: string; to: string; icon: LucideIcon }[] = [
+  { label: 'Catat bayar', to: '/app/budget#catat', icon: ReceiptText },
+  { label: 'Setor tabungan', to: '/app/tabungan#catat', icon: PiggyBank },
+  { label: 'Tambah tamu', to: '/app/guests#tambah', icon: UserPlus },
+  { label: 'Tambah tugas', to: '/app/checklist#tambah', icon: ListPlus },
+  { label: 'Isi rundown', to: '/app/rundown#tambah', icon: CalendarClock },
+  { label: 'Kirim undangan', to: '/app/undangan#kirim', icon: MailOpen },
 ]
 
-/** Pintasan sebagai daftar tautan bergaris (dua kolom di HP, satu kolom di rel kanan desktop). */
+/** Pintasan sebagai tombol bergaris (dua kolom): langsung membuka form di halamannya. */
 export function QuickLinks({ className }: { className?: string }) {
   return (
-    <Section eyebrow="Pintasan" title="Catat cepat" className={className}>
-      <ul className="-mt-1 grid grid-cols-2 gap-x-5 lg:-mt-2 lg:grid-cols-1">
-        {QUICK.map(({ label, to, icon: Icon, tone }) => (
-          <li key={label} className="min-w-0 border-b border-border/70">
-            <Link to={to} className={cn('group flex min-h-12 items-center gap-3 py-2 text-sm font-medium text-ink transition-colors hover:text-primary', `tone-${tone}`, focusRing)}>
-              <Icon className="size-4 shrink-0 stroke-[1.75] text-[color:var(--tone-ink)]" aria-hidden />
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-              <ArrowRight
-                className="size-3.5 shrink-0 text-ink-subtle transition-transform duration-300 ease-out-soft group-hover:translate-x-0.5 group-hover:text-primary"
-                aria-hidden
-              />
+    <Section title="Catat cepat" description="Langsung buka formnya" className={className}>
+      <ul className="grid grid-cols-2 gap-2">
+        {QUICK.map(({ label, to, icon: Icon }) => (
+          <li key={label} className="min-w-0">
+            <Link
+              to={to}
+              className={cn(
+                'flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink/30 hover:bg-surface-muted active:bg-active',
+                focusRing,
+              )}
+            >
+              <Icon className="size-4 shrink-0 stroke-[1.75] text-ink-muted" aria-hidden />
+              <span className="min-w-0 truncate">{label}</span>
             </Link>
           </li>
         ))}
@@ -430,36 +426,28 @@ export function QuickLinks({ className }: { className?: string }) {
 // Ruang kita
 // ---------------------------------------------------------------------------
 
-/** Foto gapura (slot dashboard-moodboard) yang mengarah ke Ruang kita. */
+/**
+ * Pintu ke Ruang kita. HP: foto kecil + kalimat sebaris. Desktop: foto mengisi sisa tinggi rel kanan
+ * agar rel berakhir sejajar dengan daftar "Yang perlu diurus".
+ */
 export function MoodArch({ className }: { className?: string }) {
   return (
-    <m.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.25 }}
-      className={cn('min-w-0', className)}
+    <Link
+      to="/app/kita"
+      className={cn(
+        'group flex min-w-0 items-center gap-4 overflow-hidden rounded-card border border-border bg-surface p-3 pr-4 transition-colors duration-150 hover:border-border-strong hover:bg-active/30 lg:flex-col lg:items-stretch lg:gap-3 lg:pr-3',
+        focusRing,
+        className,
+      )}
     >
-      <Link
-        to="/app/kita"
-        className={cn(
-          'group flex items-center gap-5 border-y border-border/70 py-4 lg:flex-col lg:items-stretch lg:gap-0 lg:border-y-0 lg:py-0',
-          focusRing,
-        )}
-      >
-        <ArchFrame slot="dashboard-moodboard" tone="blush" mood="love" className="m-2 h-28 w-[5.25rem] shrink-0 lg:h-[20rem] lg:w-auto xl:h-[21rem]" />
-        <span className="flex min-w-0 flex-1 items-end justify-between gap-3 lg:mt-5 lg:border-b lg:border-border/70 lg:pb-4">
-          <span className="min-w-0">
-            <span className="eyebrow block !text-gold-text">Ruang kita</span>
-            <span className="mt-1 block text-balance font-display text-[1.25rem] leading-snug text-ink transition-colors group-hover:text-primary lg:text-[1.5rem]">
-              Kenali satu sama{'\u00a0'}<span className="italic">lain</span>
-            </span>
-          </span>
-          <ArrowUpRight
-            className="mb-1 size-4 shrink-0 text-ink-subtle transition-transform duration-300 ease-out-soft group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
-            aria-hidden
-          />
+      <ImageSlot name="dashboard-moodboard" alt="" tone="blush" mood="love" className="size-16 shrink-0 rounded-xl lg:h-auto lg:min-h-28 lg:w-full lg:flex-1" />
+      <span className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none lg:px-2 lg:pb-1">
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold leading-snug text-ink">Ruang kita</span>
+          <span className="mt-0.5 block text-meta text-ink-muted">Tes kepribadian dan deep talk berdua</span>
         </span>
-      </Link>
-    </m.div>
+        <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+      </span>
+    </Link>
   )
 }

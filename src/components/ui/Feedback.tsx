@@ -47,7 +47,7 @@ export function FullPageSpinner({ label }: { label?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn('animate-pulse rounded-2xl bg-gradient-to-r from-surface-muted via-lilac-soft to-surface-muted', className)} />
+  return <div aria-hidden className={cn('animate-pulse rounded-2xl bg-surface-muted', className)} />
 }
 
 export function ErrorState({ title = 'Data gagal dimuat', message, onRetry }: { title?: string; message?: string; onRetry?: () => void }) {
@@ -87,7 +87,7 @@ export function EmptyState({
         <Sera size={64} mood="happy" sparkles={false} />
       </div>
       {icon && <div className="sr-only">{icon}</div>}
-      <h3 className="font-display text-xl text-ink">{title}</h3>
+      <h3 className="text-base font-semibold lg:text-lg text-ink">{title}</h3>
       <p className="mt-1 max-w-sm text-meta text-ink-muted">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>

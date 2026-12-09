@@ -23,7 +23,6 @@ const AMOUNT_FIELD_ID = 'tabungan-jumlah'
 const QUICK_AMOUNTS = [100_000, 500_000, 1_000_000, 5_000_000]
 const NOTE_MAX = 200
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-const MILESTONES = [0.25, 0.5, 0.75, 1] as const
 
 const HELP_STEPS = [
   'Isi berapa yang ditabung, atau ketuk salah satu nominal cepat, lalu Simpan.',
@@ -33,6 +32,9 @@ const HELP_STEPS = [
 ]
 
 /** "2026-11-14" → "14 Nov" (tahun ditulis hanya bila bukan tahun ini). */
+/** Ujung kanan memudar sebagai tanda baris bisa digeser (HP). */
+const SCROLL_FADE = '[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]' // taste-skill-ignore: tanda geser
+
 function dayMonth(value: string, withYearIfOther = true): string {
   const d = parseDateOnly(value)
   const base = `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`
@@ -108,7 +110,7 @@ export function SavingsPage() {
           Di xl porsi naik ke atas dan hanya celengan yang menempel, supaya kolom yang menempel tidak lebih tinggi dari layar. */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-x-14">
         <div className="flex min-w-0 flex-col gap-10 lg:col-start-2 lg:row-start-1 lg:self-start xl:self-stretch">
-          <div className="min-w-0 xl:sticky xl:top-[5.5rem]">
+          <div className="min-w-0 xl:sticky xl:top-8">
             <CelenganCard
               key={prefill?.key ?? 0}
               me={me}
@@ -202,7 +204,7 @@ function HeroNumbers({ summary, weddingDate, entriesCount }: { summary: SavingsS
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: EASE_OUT, delay: 0.2 }}
-        className="mt-2 font-num text-[2.125rem] font-medium leading-none tracking-tight text-ink sm:text-[2.5rem] lg:text-[3.25rem]"
+        className="mt-2 text-ink font-num text-money font-semibold leading-none tabular lg:text-money-lg"
       >
         {formatRupiah(summary.collected)}
       </m.p>
@@ -220,7 +222,7 @@ function HeroNumbers({ summary, weddingDate, entriesCount }: { summary: SavingsS
   )
 }
 
-/** Cincin progres tipis menuju target, dengan tanda 25/50/75/100% di kelilingnya (layar lebar). */
+/** Cincin progres menuju target tabungan. */
 function SavingsRing({ summary }: { summary: SavingsSummary }) {
   const pct = Math.round(summary.progress * 100)
   return (
@@ -228,11 +230,10 @@ function SavingsRing({ summary }: { summary: SavingsSummary }) {
       <div
         role="img"
         aria-label={`${pct}% dari target tabungan ${formatRupiah(summary.target)}`}
-        className="relative aspect-square w-[5.25rem] lg:w-full lg:max-w-[15rem]"
+        className="relative aspect-square w-[5.25rem] lg:w-36"
       >
         <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-hidden>
-          <circle cx="100" cy="100" r="92" fill="none" stroke="var(--color-gold)" strokeOpacity="0.35" strokeWidth="0.75" />
-          <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-border)" strokeWidth="6" />
+                    <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-border)" strokeWidth="6" />
           {summary.progress > 0 && (
             <m.circle
               cx="100"
@@ -249,34 +250,12 @@ function SavingsRing({ summary }: { summary: SavingsSummary }) {
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="font-display text-lg leading-none text-ink lg:text-[2.75rem]">
+          <span className="font-num text-lg font-semibold leading-none text-ink lg:text-2xl">
             {pct}
-            <span className="text-[0.6em] italic text-gold-text">%</span>
+            <span className="text-[0.6em] text-ink-muted">%</span>
           </span>
-          <span className="eyebrow mt-2 hidden lg:block">dari {formatRupiahShort(summary.target)}</span>
+          <span className="mt-1 hidden text-xs text-ink-muted lg:block">dari {formatRupiahShort(summary.target)}</span>
         </div>
-        {MILESTONES.map((ms, i) => {
-          const reached = summary.progress >= ms
-          const angle = (ms * 360 - 90) * (Math.PI / 180)
-          const left = 50 + 46 * Math.cos(angle)
-          const top = 50 + 46 * Math.sin(angle)
-          return (
-            <m.span
-              key={ms}
-              aria-hidden
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.9 + i * 0.12 }}
-              style={{ left: `${left}%`, top: `${top}%` }}
-              className={cn(
-                'absolute hidden h-6 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border px-1.5 text-xs font-semibold tabular lg:flex',
-                reached ? 'border-gold bg-gold-soft text-gold-text' : 'border-border bg-canvas text-ink-subtle',
-              )}
-            >
-              {ms * 100}%
-            </m.span>
-          )
-        })}
       </div>
     </div>
   )
@@ -340,13 +319,12 @@ function CelenganCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE_OUT, delay: 0.1 }}
       aria-labelledby={formLabelId}
-      className="relative rounded-card border border-border/80 bg-surface/60"
+      className="relative rounded-card border border-border bg-surface"
     >
-      <div className="flex items-start gap-3 border-b border-border/80 px-4 pb-4 pt-5 lg:px-5">
+      <div className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-5">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Setoran baru</p>
-          <h2 id={formLabelId} className="mt-1 font-display text-[1.375rem] leading-tight text-ink lg:text-[1.625rem]">
-            Isi <span className="text-dream">celengan</span>
+          <h2 id={formLabelId} className="text-base font-semibold leading-tight text-ink">
+            Isi celengan
           </h2>
           <p className="mt-1 text-meta text-ink-muted">Sedikit demi sedikit, lama-lama jadi pelaminan.</p>
         </div>
@@ -370,7 +348,7 @@ function CelenganCard({
         <div
           role="group"
           aria-label="Nominal cepat"
-          className="-mx-4 -mt-1 flex items-center gap-1.5 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+          className={cn('-mx-4 -mt-1 flex items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden', SCROLL_FADE)}
         >
           {QUICK_AMOUNTS.map((q) => (
             <button
@@ -479,7 +457,7 @@ function SplitCard({ summary, members }: { summary: SavingsSummary; members: Mem
   const junction = rows.length > 1 && first ? pctOf(first.total) : null
 
   return (
-    <Section eyebrow={sum > 0 ? `Total setoran ${formatRupiahShort(sum)}` : 'Siapa yang mulai duluan?'} title="Porsi berdua">
+    <Section description={sum > 0 ? `Total setoran ${formatRupiahShort(sum)}` : 'Siapa yang mulai duluan?'} title="Porsi berdua">
       {rows.length > 0 && (
         <div
           className="relative"
@@ -615,10 +593,10 @@ function History({
   return (
     <Section
       id="riwayat-tabungan"
-      eyebrow={`${entries.length} setoran`}
+      description={`${entries.length} setoran`}
       title={
         <>
-          Buku <span className="text-dream">tabungan</span>
+          Buku tabungan
         </>
       }
     >
@@ -652,7 +630,7 @@ function History({
                       'flex items-baseline justify-between gap-3 border-b border-border pb-2 pt-6 lg:grid',
                     )}
                   >
-                    <span className="font-display text-lg text-ink lg:col-span-3 lg:text-xl">{month.label}</span>
+                    <span className="text-body font-semibold text-ink lg:col-span-3">{month.label}</span>
                     <span className="whitespace-nowrap text-meta font-semibold text-success tabular lg:text-right">
                       +{formatRupiahShort(month.total)}
                       <span className="ml-1.5 font-normal text-ink-muted">· {month.entries.length}x</span>

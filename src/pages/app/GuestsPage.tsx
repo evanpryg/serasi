@@ -228,8 +228,8 @@ export function GuestsPage() {
             <div>
               <p className="eyebrow">Perkiraan yang datang</p>
               <p className="mt-2 flex items-baseline gap-2 leading-none text-ink">
-                <CountUp value={expected} format={(n) => String(n)} className="font-display text-[3rem] font-normal tracking-tight tabular lg:text-[4rem]" />
-                <span className="font-display text-lg italic text-ink-muted lg:text-xl">orang</span>
+                <CountUp value={expected} format={(n) => String(n)} className="font-num text-money font-semibold leading-none tabular lg:text-money-lg" />
+                <span className="text-body font-semibold text-ink-muted">orang</span>
               </p>
               <p className="mt-2 text-meta text-ink-muted tabular">
                 dari {guests.length} undangan · {people(guests)} orang diundang
@@ -341,7 +341,7 @@ export function GuestsPage() {
           {/* Angka per kategori: ketuk untuk menyaring daftar. Di layar sangat lebar pindah ke kolom kanan. */}
           <Section
             title="Per kategori"
-            eyebrow="Ketuk untuk menyaring"
+            description="Ketuk untuk menyaring"
             className="2xl:hidden"
             action={
               <button
@@ -373,10 +373,10 @@ export function GuestsPage() {
             <section ref={listRef} aria-labelledby="guest-list-title" className="min-w-0 scroll-mt-[4.5rem] space-y-3 lg:scroll-mt-24">
               <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
                 <div className="mr-auto min-w-0">
-                  <p className="eyebrow mb-1 tabular">{guests.length} undangan · {people(guests)} orang</p>
-                  <h2 id="guest-list-title" className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
+                  <h2 id="guest-list-title" className="text-base font-semibold leading-tight text-ink lg:text-lg">
                     Semua tamu
                   </h2>
+                  <p className="mt-0.5 text-meta text-ink-muted tabular">{guests.length} undangan · {people(guests)} orang</p>
                 </div>
                 <ChipGroup
                   label="Pihak tamu"
@@ -393,7 +393,7 @@ export function GuestsPage() {
               </div>
 
               {/* Bilah cari: menempel tepat di bawah bilah atas saat daftar digulir (tinggi tetap 3.75rem, dipakai kepala tabel). */}
-              <div className="sticky top-14 z-20 -mx-4 flex h-[3.75rem] items-center gap-2 border-y border-border bg-canvas/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-[4.25rem] lg:mx-0 lg:px-0">
+              <div className="sticky top-14 z-20 -mx-4 flex h-[3.75rem] items-center gap-2 border-y border-border bg-canvas px-4 sm:-mx-6 sm:px-6 lg:top-0 lg:mx-0 lg:px-0">
                 <SearchInput label="Cari tamu" value={query} onChange={setQuery} placeholder={isDesktop ? 'Cari nama, kategori, catatan' : 'Cari tamu'} className="min-w-0 flex-1" />
                 <SelectFilter label="Kategori" value={category} onChange={setCategory} className="hidden w-48 md:block">
                   <option value="all">Semua kategori</option>
@@ -466,8 +466,8 @@ export function GuestsPage() {
 
             {/* Layar sangat lebar: rekap kategori × pihak selalu terlihat di kolom kanan. */}
             <aside aria-label="Rekap per kategori" className="hidden min-w-0 2xl:block">
-              <div className="sticky top-[5.5rem]">
-                <Section title="Per kategori" eyebrow="Ketuk angka untuk menyaring">
+              <div className="sticky top-8">
+                <Section title="Per kategori" description="Ketuk angka untuk menyaring">
                   <CategoryRecap tally={tally} side={side} category={category} onPick={pick} />
                 </Section>
               </div>
@@ -645,7 +645,7 @@ function CategoryFigure({
         <span className={cn('truncate text-sm font-semibold transition-colors', active ? 'text-primary' : 'text-ink group-hover:text-primary')}>{category}</span>
       </span>
       <span className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="font-display text-[1.75rem] leading-none text-ink tabular">{total.invites}</span>
+        <span className="font-num font-semibold text-xl leading-none text-ink tabular">{total.invites}</span>
         <span className="text-xs text-ink-muted tabular">{total.people} orang</span>
       </span>
       <span aria-hidden className="mt-2 flex h-[3px] overflow-hidden rounded-full bg-cpw/60">
@@ -665,7 +665,7 @@ const COLS: { key: SortKey; label: string; className: string; align?: 'right' }[
 ]
 
 /** Kepala tabel menempel tepat di bawah bilah cari (bilah atas 4.25rem + bilah cari 3.75rem). */
-const TH_STICKY = 'sticky top-32 z-10 border-b border-border bg-canvas/95 backdrop-blur-md'
+const TH_STICKY = 'sticky top-[7.25rem] z-10 border-b border-border bg-canvas lg:top-[3.75rem]'
 
 /** Tabel tamu (desktop): langsung di atas kertas, baris bergaris rambut, bisa diurutkan. */
 function GuestTable({
@@ -705,7 +705,7 @@ function GuestTable({
                   aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   className={cn(
                     TH_STICKY,
-                    'py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle first:pl-0',
+                    'py-1.5 text-xs font-medium text-ink-muted first:pl-0',
                     c.key === 'jawaban' ? 'pl-4 pr-1' : 'px-1',
                     c.align === 'right' ? 'text-right' : 'text-left',
                   )}
@@ -714,7 +714,7 @@ function GuestTable({
                     type="button"
                     onClick={() => onSort(c.key)}
                     className={cn(
-                      'group/sort inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-2 uppercase tracking-[0.12em] transition-colors hover:bg-surface-muted hover:text-ink',
+                      'group/sort inline-flex h-9 cursor-pointer items-center gap-1 rounded-full px-2 transition-colors hover:bg-surface-muted hover:text-ink',
                       'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
                       active && 'text-ink',
                     )}
@@ -737,7 +737,7 @@ function GuestTable({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: EASE_OUT, delay: Math.min(i, 16) * 0.018 }}
-              className="group border-b border-border/70 transition-colors hover:bg-surface/70"
+              className="group border-b border-border/70 transition-colors hover:bg-active/40"
             >
               <td className="py-1.5 pl-2 pr-2">
                 <button
@@ -747,7 +747,7 @@ function GuestTable({
                 >
                   <GuestAvatar guest={g} />
                   <span className="min-w-0">
-                    <span className="block truncate font-display text-[1.0625rem] leading-snug text-ink transition-colors group-hover:text-primary">{g.name}</span>
+                    <span className="block truncate text-body font-semibold leading-snug text-ink transition-colors group-hover:text-primary">{g.name}</span>
                     {g.notes && <span className="block truncate text-xs text-ink-muted">{g.notes}</span>}
                   </span>
                 </button>
@@ -781,7 +781,7 @@ function GuestTable({
         <tfoot>
           <tr className="border-b border-border-strong text-xs text-ink-muted">
             <td className="py-3.5 pl-2 font-semibold text-ink" colSpan={3}>
-              <span className="inline-flex items-center gap-2 uppercase tracking-[0.12em]">
+              <span className="inline-flex items-center gap-2">
                 <UsersRound className="size-4 text-gold-text" aria-hidden />
                 <span className="tabular">{guests.length} undangan</span>
               </span>
@@ -863,14 +863,14 @@ function CategorySection({
     >
       <header className="flex items-end gap-2.5 border-b border-border pb-2.5">
         <Icon className="mb-1 size-4 shrink-0 text-[color:var(--tone-ink)]" aria-hidden />
-        <h3 className="min-w-0 flex-1 truncate font-display text-xl leading-tight text-ink">{name}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-base font-semibold lg:text-lg leading-tight text-ink">{name}</h3>
         <span className="shrink-0 pb-0.5 text-xs text-ink-muted tabular">
           {list.length} undangan · {people(list)} orang
         </span>
       </header>
       <ul className="divide-y divide-border/70">
         {list.map((g) => (
-          <li key={g.id} className="group flex items-stretch transition-colors hover:bg-surface/60">
+          <li key={g.id} className="group flex items-stretch transition-colors hover:bg-active/40">
             <button
               type="button"
               onClick={() => onOpen(g)}

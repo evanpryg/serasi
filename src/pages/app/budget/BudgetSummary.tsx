@@ -1,87 +1,75 @@
 import { Link } from 'react-router'
 import { ArrowRight, PiggyBank } from 'lucide-react'
 import { StackBar } from '@/components/ui/PageKit'
-import { StatPill } from '@/components/ui/Dream'
 import { cn } from '@/lib/cn'
-import { formatRupiah, formatRupiahShort } from '@/lib/format'
+import { formatRupiah } from '@/lib/format'
 import type { FinanceSummary } from '@/lib/finance'
 import { FIN, moneyLines, shortfallSentence } from '@/lib/financeLabels'
 
 function Dot({ className }: { className: string }) {
-  return <span className={cn('mr-1.5 inline-block size-1.5 rounded-full align-middle', className)} aria-hidden />
+  return <span className={cn('inline-block size-2 shrink-0 rounded-full', className)} aria-hidden />
 }
 
 /**
- * Angka jawaban halaman Anggaran di dalam PageHero: Sisa anggaran besar (sama dengan kartu uang di Beranda),
- * garis pemakaian, dan angka Sudah dibayar / Belum dibayar / Tagihan di luar kebutuhan.
- * Semua angka dari calculateFinance lewat moneyLines; tidak dihitung ulang di sini.
+ * Strip angka halaman Anggaran (satu panel, sel dipisah garis 1px):
+ * Sisa anggaran (angka jawaban, sama dengan Beranda) + garis pemakaian | Sudah dibayar | Belum dibayar,
+ * lalu satu baris catatan tabungan bila kurang. Semua angka dari calculateFinance lewat moneyLines.
  */
-export function BudgetSummary({ fin }: { fin: FinanceSummary }) {
+export function BudgetSummary({ fin, className }: { fin: FinanceSummary; className?: string }) {
   const money = moneyLines(fin)
+  const pct = (v: number) => (money.anggaran > 0 ? `${Math.round((Math.max(v, 0) / money.anggaran) * 100)}% dari anggaran` : 'belum ada anggaran')
 
   return (
-    <section aria-label="Ringkasan anggaran" className="space-y-4">
-      <div>
-        <p className={cn('eyebrow', money.over && '!text-danger')}>{money.over ? FIN.melebihi : FIN.sisaAnggaran}</p>
-        <p
-          className={cn(
-            'mt-2 break-words font-num text-[2.25rem] font-medium leading-none sm:text-[2.75rem] lg:text-[3.25rem]',
-            money.over ? 'text-danger' : 'text-ink',
-          )}
-        >
-          {money.over ? `Lebih ${formatRupiah(-money.sisa)}` : formatRupiah(money.sisa)}
-        </p>
-        <p className="mt-2 text-meta text-ink-muted tabular">dari anggaran {formatRupiah(money.anggaran)}</p>
-      </div>
-
-      <StackBar
-        className="max-w-xl"
-        segments={[
-          { value: money.sudahDibayar, tone: 'primary', label: FIN.sudahDibayar },
-          { value: money.belumDibayar, tone: 'gold', label: FIN.belumDibayar },
-        ]}
-        total={money.anggaran}
-        label="Pemakaian anggaran"
-      />
-
-      <div className={cn('grid max-w-xl grid-cols-2 gap-x-4 gap-y-3', money.diLuarKebutuhan > 0 && 'sm:grid-cols-3')}>
-        <StatPill
-          size="sm"
-          label={
-            <>
-              <Dot className="bg-primary" />
-              {FIN.sudahDibayar}
-            </>
-          }
-          value={formatRupiahShort(money.sudahDibayar)}
-        />
-        <StatPill
-          size="sm"
-          label={
-            <>
-              <Dot className="bg-gold" />
-              {FIN.belumDibayar}
-            </>
-          }
-          value={formatRupiahShort(money.belumDibayar)}
-        />
-        {money.diLuarKebutuhan > 0 && (
-          <StatPill size="sm" label={FIN.diLuarKebutuhan} value={formatRupiahShort(money.diLuarKebutuhan)} className="col-span-2 sm:col-span-1" />
-        )}
+    <section aria-label="Ringkasan anggaran" className={cn('rounded-card border border-border bg-surface', className)}>
+      <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="col-span-2 border-b border-border p-4 sm:col-span-1 sm:border-b-0 sm:border-r lg:p-5">
+          <p className={cn('text-meta text-ink-muted', money.over && 'font-semibold text-danger')}>{money.over ? FIN.melebihi : FIN.sisaAnggaran}</p>
+          <p className={cn('mt-1 break-words font-num text-money font-semibold lg:text-money-lg', money.over ? 'text-danger' : 'text-ink')}>
+            {money.over ? `Lebih ${formatRupiah(-money.sisa)}` : formatRupiah(money.sisa)}
+          </p>
+          <p className="mt-1 text-meta text-ink-muted tabular">dari anggaran {formatRupiah(money.anggaran)}</p>
+          <StackBar
+            className="mt-3"
+            segments={[
+              { value: money.sudahDibayar, tone: 'primary', label: FIN.sudahDibayar },
+              { value: money.belumDibayar, tone: 'gold', label: FIN.belumDibayar },
+            ]}
+            total={money.anggaran}
+            label="Pemakaian anggaran"
+          />
+        </div>
+        <div className="border-r border-border p-4 lg:p-5">
+          <p className="flex items-center gap-2 text-meta text-ink-muted">
+            <Dot className="bg-primary" />
+            {FIN.sudahDibayar}
+          </p>
+          <p className="mt-1 font-num text-lg font-semibold text-ink lg:text-xl">{formatRupiah(money.sudahDibayar)}</p>
+          <p className="mt-0.5 text-xs text-ink-muted tabular">{pct(money.sudahDibayar)}</p>
+        </div>
+        <div className="p-4 lg:p-5">
+          <p className="flex items-center gap-2 text-meta text-ink-muted">
+            <Dot className="bg-gold" />
+            {FIN.belumDibayar}
+          </p>
+          <p className="mt-1 font-num text-lg font-semibold text-ink lg:text-xl">{formatRupiah(money.belumDibayar)}</p>
+          <p className="mt-0.5 text-xs text-ink-muted tabular">
+            {money.diLuarKebutuhan > 0 ? `${FIN.diLuarKebutuhan} ${formatRupiah(money.diLuarKebutuhan)}` : pct(money.belumDibayar)}
+          </p>
+        </div>
       </div>
 
       {money.tabunganKurang != null && (
-        <p className="flex max-w-xl flex-wrap items-center gap-x-2 border-t border-border pt-3 text-meta text-ink sm:pt-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-4 py-2 text-meta text-ink lg:px-5">
           <PiggyBank className="size-4 shrink-0 text-gold-text" aria-hidden />
           <span className="min-w-0 flex-1">{shortfallSentence(money.tabunganKurang)}</span>
           <Link
             to="/app/tabungan"
-            className="inline-flex min-h-11 basis-full items-center gap-1 pl-6 font-semibold sm:basis-auto sm:pl-0 text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
           >
             Lihat tabungan
             <ArrowRight className="size-3.5" aria-hidden />
           </Link>
-        </p>
+        </div>
       )}
     </section>
   )

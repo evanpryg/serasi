@@ -45,7 +45,7 @@ export function LockedPanel({
     <div
       className={cn(
         'rounded-card border p-5 sm:p-6',
-        dark ? 'border-white/20 bg-white/5 text-white' : 'border-gold/40 bg-surface/60',
+        dark ? 'border-white/20 bg-white/5 text-white' : 'border-gold/40 bg-surface',
         className,
       )}
     >
@@ -55,7 +55,7 @@ export function LockedPanel({
         </span>
         <div className="min-w-0">
           <p className={cn('eyebrow !text-gold-text', dark && '!text-gold-on-dark')}>Premium</p>
-          <p className={cn('mt-0.5 font-display text-lg leading-snug lg:text-xl', dark ? 'text-white' : 'text-ink')}>{title}</p>
+          <p className={cn('mt-0.5 text-body font-semibold leading-snug', dark ? 'text-white' : 'text-ink')}>{title}</p>
           <p className={cn('mt-0.5 text-sm', dark ? 'text-white/75' : 'text-ink-muted')}>{description}</p>
         </div>
       </div>

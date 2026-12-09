@@ -43,7 +43,7 @@ export function TaskRow({
       <div
         className={cn(
           'flex items-center gap-1 pr-1 transition-colors duration-500',
-          highlight ? 'bg-primary-soft/70' : 'bg-transparent hover:bg-surface/70',
+          highlight ? 'bg-primary-soft/70' : 'bg-transparent hover:bg-active/40',
         )}
       >
         <button

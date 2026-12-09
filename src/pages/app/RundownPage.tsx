@@ -193,7 +193,7 @@ export function RundownPage() {
         {items.length > 0 ? (
           <>
             <p className="eyebrow">{wedding.wedding_date ? dayLabel(wedding.wedding_date) : 'Tanggal akad belum diisi'}</p>
-            <p className="mt-1.5 font-display text-[2.5rem] leading-none tracking-tight text-ink tabular lg:text-[3.25rem]">
+            <p className="mt-1.5 text-ink font-num text-money font-semibold leading-none tabular lg:text-money-lg">
               {firstStart ? displayTime(wibParts(firstStart)?.time) : <span className="font-sans text-2xl text-ink-muted lg:text-3xl">Jam belum diisi</span>}
               {firstStart && lastEndTime && (
                 <>
@@ -251,11 +251,11 @@ export function RundownPage() {
       ) : (
         <div
           className={cn(
-            'grid grid-cols-1 gap-y-10 xl:items-start',
-            pics.length > 0 && 'xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-14 2xl:grid-cols-[minmax(0,1fr)_24rem]',
+            'grid grid-cols-1 gap-5 lg:gap-6 xl:items-start',
+            pics.length > 0 && 'xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]',
           )}
         >
-          <section aria-label="Susunan acara" className="min-w-0 space-y-6 lg:space-y-8">
+          <section aria-label="Susunan acara" className="min-w-0 space-y-6 rounded-card border border-border bg-surface p-4 lg:space-y-8 lg:p-5">
             {/* Pembagian waktu per acara: satu garis proporsional + angka bergaris rambut */}
             <div>
               <div aria-hidden className="flex h-1 gap-px overflow-hidden rounded-full bg-border/60">
@@ -335,7 +335,7 @@ export function RundownPage() {
                   <div key={`${block.phase}-${bi}`} className={cn(`tone-${ph.tone}`, bi > 0 && 'mt-6 lg:mt-8')}>
                     <div className="flex items-baseline gap-3 border-b border-border-strong/80 pb-2">
                       <span className={cn('size-2 shrink-0 -translate-y-0.5 rounded-full', ph.dot)} aria-hidden />
-                      <h3 className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">{ph.label}</h3>
+                      <h3 className="text-base font-semibold lg:text-lg leading-tight text-ink">{ph.label}</h3>
                       {bStart && (
                         <span className="ml-auto text-xs text-ink-muted tabular">
                           {displayTime(bStart)}
@@ -362,12 +362,12 @@ export function RundownPage() {
                               onClick={() => openSheet({ kind: 'edit', id: item.id })}
                               className={cn(
                                 ROW_GRID,
-                                'group grid w-full cursor-pointer text-left transition-colors hover:bg-surface/60',
+                                'group grid w-full cursor-pointer text-left transition-colors hover:bg-active/40',
                                 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                               )}
                             >
                               <span className="flex flex-col items-end pt-3">
-                                <span className="font-display text-lg leading-none text-ink tabular lg:text-xl">{displayTime(start)}</span>
+                                <span className="font-num font-semibold text-lg leading-none text-ink tabular">{displayTime(start)}</span>
                                 {end && <span className="mt-1 text-xs leading-none text-ink-subtle tabular">{displayTime(end)}</span>}
                               </span>
                               <span aria-hidden className="relative">
@@ -448,7 +448,7 @@ export function RundownPage() {
           </section>
 
           {pics.length > 0 && (
-            <Section title="Penanggung jawab" eyebrow="Siapa memegang apa" className="xl:sticky xl:top-[5.5rem]">
+            <Section title="Penanggung jawab" description="Siapa memegang apa" className="xl:sticky xl:top-8">
               <ul className="-mt-1 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-1">
                 {pics.slice(0, 12).map(([name, count]) => (
                   <li key={name} className="flex min-h-11 items-start gap-2.5 border-b border-border/60 py-3 text-sm leading-5">

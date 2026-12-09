@@ -22,7 +22,6 @@ import { cn } from '@/lib/cn'
 import { Card } from './Card'
 import { Button } from './Button'
 import { Sheet } from './Sheet'
-import { TextReveal } from './Dream'
 
 // ---------------------------------------------------------------------------
 // Kepala halaman + bantuan
@@ -47,11 +46,7 @@ export function PageHeader({
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        {typeof title === 'string' ? (
-          <TextReveal text={title} className="font-display text-[2rem] font-normal leading-[1.05] tracking-tight text-ink lg:text-[3.25rem]" />
-        ) : (
-          <h1 className="font-display text-[2rem] font-normal leading-[1.05] tracking-tight text-ink lg:text-[3.25rem]">{title}</h1>
-        )}
+        <h1 className="font-display text-page text-ink lg:text-page-lg">{title}</h1>
         {meta && <div className="mt-1 text-meta text-ink-muted tabular">{meta}</div>}
         {description && <p className="mt-1 max-w-2xl text-meta text-ink-muted lg:text-body">{description}</p>}
       </div>
@@ -209,7 +204,7 @@ export function SummaryCard({
       <Link
         to={to}
         className={cn(
-          'lift relative block overflow-hidden rounded-card border border-border/80 bg-surface/60 p-5 lg:p-7',
+          'lift relative block overflow-hidden rounded-card border border-border bg-surface p-4 lg:p-5',
           className,
         )}
       >
@@ -217,7 +212,7 @@ export function SummaryCard({
       </Link>
     )
   }
-  return <Card className={cn('relative overflow-hidden p-5 lg:p-7', className)}>{body}</Card>
+  return <Card className={cn('relative overflow-hidden p-4 lg:p-5', className)}>{body}</Card>
 }
 
 /** Satu angka ringkasan dengan label (pola lama; untuk halaman baru pakai SummaryCard). */
@@ -243,7 +238,7 @@ export function Stat({ label, value, hint, tone = 'ink', icon }: { label: string
 export function SectionLabel({ children, action, id, className }: { children: ReactNode; action?: ReactNode; id?: string; className?: string }) {
   return (
     <div className={cn('mb-2 flex min-h-6 items-center justify-between gap-3', className)}>
-      <h2 id={id} className="font-display text-lg leading-tight text-ink lg:text-xl">
+      <h2 id={id} className="text-base font-semibold leading-tight text-ink">
         {children}
       </h2>
       {action && (
@@ -308,10 +303,10 @@ export function ListRow({
         {meta && <span className={cn('mt-0.5 block text-meta text-ink-muted', metaLines === 2 ? 'line-clamp-2' : 'truncate')}>{meta}</span>}
       </span>
       {trailing != null && trailing !== false && <span className="shrink-0 text-right text-sm font-semibold text-ink tabular">{trailing}</span>}
-      {chevron && <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-300 group-hover/row:translate-x-1 group-hover/row:text-primary" aria-hidden />}
+      {chevron && <ChevronRight className="size-4 shrink-0 text-ink-subtle transition-transform duration-300 group-hover/row:translate-x-0.5 group-hover/row:text-ink" aria-hidden />}
     </>
   )
-  const cls = cn(rowBase, 'group/row', interactive && 'cursor-pointer hover:bg-surface-muted/70', className)
+  const cls = cn(rowBase, 'group/row', interactive && 'cursor-pointer hover:bg-active/50', className)
   if (to != null) {
     return (
       <Link to={to} id={id} aria-label={ariaLabel} className={cls}>
@@ -340,12 +335,12 @@ export function AddRow({ label, onClick, className }: { label: ReactNode; onClic
       type="button"
       onClick={onClick}
       className={cn(
-        'group/add flex min-h-12 w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-semibold text-primary transition-colors hover:bg-surface-muted/70',
+        'group/add flex min-h-12 w-full cursor-pointer items-center gap-2 px-4 text-left text-sm font-semibold text-primary transition-colors hover:bg-active/50',
         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
         className,
       )}
     >
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30 transition-transform duration-300 group-hover/add:rotate-90">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-primary/30">
         <Plus className="size-3.5" aria-hidden />
       </span>
       {label}
@@ -428,7 +423,6 @@ export function ScrollChips<T extends string>({
   /** Di dalam Sheet: tepi geser mengikuti padding badan Sheet (px-5), bukan padding halaman. */
   inSheet?: boolean
 }) {
-  const chipId = useId()
   const onKeyDown = useRovingKeys(
     options.map((o) => o.value),
     value,
@@ -439,7 +433,7 @@ export function ScrollChips<T extends string>({
       className={cn(
         'flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         inSheet ? '-mx-5 px-5' : '-mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0',
-        '[mask-image:linear-gradient(to_right,black_85%,transparent)]',
+        '[mask-image:linear-gradient(to_right,black_85%,transparent)]', // taste-skill-ignore: memudar = tanda bisa digeser
         className,
       )}
     >
@@ -461,10 +455,11 @@ export function ScrollChips<T extends string>({
                 className={cn(
                   'relative flex h-9 items-center whitespace-nowrap rounded-full px-4 text-meta font-semibold transition-[color,background-color,transform] duration-200',
                   'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
-                  active ? 'text-on-primary' : 'text-ink-muted shadow-[inset_0_0_0_1px_var(--color-border-strong)] group-hover:text-ink group-hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]',
+                  active
+                    ? 'bg-ink text-white'
+                    : 'bg-surface text-ink-muted shadow-[inset_0_0_0_1px_var(--color-border-strong)] group-hover:text-ink group-hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]',
                 )}
               >
-                {active && <m.span layoutId={`chip-${chipId}`} transition={SPRING} className="absolute inset-0 rounded-full bg-primary" aria-hidden />}
                 <span className="relative">{opt.label}</span>
                 {opt.count != null && <span className="relative ml-1 tabular opacity-75">{opt.count}</span>}
               </span>

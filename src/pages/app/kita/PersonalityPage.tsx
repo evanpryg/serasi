@@ -190,9 +190,8 @@ function Intro({ partner, partnerDone, onStart }: { partner: Member | null; part
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
       <div className="min-w-0">
-        <p className="eyebrow">Sebelum mulai</p>
-        <h2 className="mt-2 font-display text-[1.625rem] leading-tight text-ink lg:text-[2.25rem]">
-          {QUESTIONS.length} pernyataan seputar pernikahan, <span className="text-dream">sekitar 6 sampai 8 menit.</span>
+        <h2 className="text-lg font-semibold leading-snug text-ink lg:text-xl">
+          {QUESTIONS.length} pernyataan seputar pernikahan, sekitar 6 sampai 8 menit.
         </h2>
         <p className="mt-3 max-w-xl text-body text-ink-muted">
           Jawab sesuai kecenderunganmu sehari-hari secara jujur, bukan yang ideal. Hasilnya membantu kalian memahami potensi masalah rumah tangga kelak dan
@@ -216,14 +215,11 @@ function Intro({ partner, partnerDone, onStart }: { partner: Member | null; part
           Empat dimensi yang diukur
         </p>
         <Stagger as="ol" inView={false} delay={0.1} className="divide-y divide-border/70 border-b border-border/70">
-          {DIMENSIONS.map((d, i) => {
+          {DIMENSIONS.map((d) => {
             const [a, b] = DIM_PAIRS[d]
             return (
-              <StaggerItem as="li" key={d} className={cn('grid grid-cols-[2rem_4.5rem_minmax(0,1fr)] items-center gap-3 py-4', `tone-${DIM_TONE[d]}`)}>
-                <span className="font-display text-lg italic text-gold-text tabular" aria-hidden>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="font-display text-2xl text-ink" aria-hidden>
+              <StaggerItem as="li" key={d} className={cn('grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-4', `tone-${DIM_TONE[d]}`)}>
+                <span className="text-base font-semibold lg:text-lg text-ink" aria-hidden>
                   {a}
                   <span className="mx-1 text-base text-ink-subtle">/</span>
                   <span className="text-[color:var(--tone-ink)]">{b}</span>
@@ -337,13 +333,13 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
 
   return (
     <section aria-labelledby="quiz-question" className="mx-auto max-w-3xl">
-      <div className={cn('rounded-card border border-border/80 bg-surface/60 p-4 sm:p-6 lg:p-10', `tone-${tone}`)}>
+      <div className={cn('rounded-card border border-border/80 bg-surface p-4 sm:p-6 lg:p-10', `tone-${tone}`)}>
         <div className="flex items-center justify-between gap-4">
           <button type="button" onClick={onCancel} className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-medium text-ink-muted hover:text-ink">
             <ArrowLeft className="size-4" aria-hidden /> Simpan & keluar
           </button>
           <p className="font-num text-meta text-ink-muted tabular" aria-live="polite">
-            <span className="font-display text-xl text-ink">{String(index + 1).padStart(2, '0')}</span> / {QUESTIONS.length}
+            <span className="text-base font-semibold text-ink">{index + 1}</span> / {QUESTIONS.length}
           </p>
         </div>
 
@@ -367,7 +363,7 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
               <p className="eyebrow !text-[color:var(--tone-ink)]">
                 Pertanyaan {index + 1} · {DIM_LABEL[q.dimension]}
               </p>
-              <h2 id="quiz-question" ref={headingRef} className="mt-3 text-balance font-display text-[1.5rem] leading-snug text-ink lg:text-[2rem]">
+              <h2 id="quiz-question" ref={headingRef} className="mt-3 text-balance text-body font-semibold leading-snug text-ink">
                 {q.text}
               </h2>
               <fieldset className="mt-7">
@@ -393,7 +389,7 @@ function Quiz({ weddingId, me, initial, onCancel, onDone }: { weddingId: string;
                           className={cn(
                             'relative flex shrink-0 items-center justify-center rounded-full border transition-colors',
                             LIKERT_DOT[opt.value - 1],
-                            selected ? 'border-white/70 bg-white/15 text-white' : 'border-ink/25 text-transparent',
+                            selected ? 'border-white/70 bg-white/15 text-white' : 'border-ink/25',
                           )}
                         >
                           {selected && <Check className="size-3.5" strokeWidth={2.5} />}
@@ -439,10 +435,10 @@ function TypeLetters({ code }: { code: TypeCode }) {
         const d = DIMENSIONS[i]!
         return (
           <StaggerItem key={i} className={cn('min-w-0 px-1 py-3 text-center sm:px-3', `tone-${DIM_TONE[d]}`)}>
-            <span title={LETTER_INFO[l as Letter].name} className="block font-display text-[2.25rem] leading-none text-ink lg:text-[2.75rem]">
+            <span title={LETTER_INFO[l as Letter].name} className="block font-num text-[1.75rem] font-semibold leading-none text-ink lg:text-[2rem]">
               {l}
             </span>
-            <span className="mt-1.5 block break-words text-xs font-semibold leading-tight text-[color:var(--tone-ink)] sm:truncate sm:text-[0.6875rem] sm:uppercase sm:tracking-[0.1em]">
+            <span className="mt-1.5 block break-words text-xs font-semibold leading-tight text-[color:var(--tone-ink)] sm:truncate">
               {letterName(l as Letter)}
             </span>
           </StaggerItem>
@@ -538,7 +534,7 @@ function ProfileColumn({ result, member, title, isPremium, onRetake }: { result:
       <p className="eyebrow mt-5 !text-gold-text">
         {profile.roleName} · {profile.roleGroup}
       </p>
-      <m.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5, ease: EASE_OUT }} className="mt-1.5 font-display text-[1.875rem] leading-[1.08] text-ink lg:text-[2.5rem]">
+      <m.h2 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5, ease: EASE_OUT }} className="mt-1.5 font-display text-page text-ink lg:text-page-lg">
         {profile.nickname}
       </m.h2>
       <p className="mt-2 max-w-xl text-body text-ink-muted">{profile.summary}</p>
@@ -585,9 +581,8 @@ function PartnerSlot({ partner, partnerResult, partnerDone, isPremium }: { partn
     return (
       <div className="flex h-full min-h-64 flex-col items-start justify-center gap-3 border-y border-dashed border-border-strong py-10 lg:border-y-0 lg:py-0">
         <Sera mood="sleepy" size={56} sparkles={false} />
-        <p className="eyebrow">Hasil {name}</p>
-        <h2 className="font-display text-[1.625rem] leading-tight text-ink lg:text-[2rem]">
-          Menunggu <span className="text-dream">{name}</span>
+        <h2 className="text-base font-semibold lg:text-lg leading-tight text-ink">
+          Menunggu {name}
         </h2>
         <p className="max-w-md text-meta text-ink-muted">
           Setelah {name} menyelesaikan tesnya, kamu akan melihat tipenya, cara terbaik menghadapinya, dan dinamika kalian berdua.
@@ -606,7 +601,7 @@ function DeepAnalysis({ people, isPremium, onUnlock }: { people: { member: Membe
 
   if (!isPremium) {
     return (
-      <Section eyebrow={<span className="inline-flex items-center gap-1.5 !text-gold-text"><Lock className="size-3" aria-hidden /> Premium</span>} title="Analisis lengkap rumah tangga">
+      <Section description={<span className="inline-flex items-center gap-1.5 text-gold-text"><Lock className="size-3" aria-hidden /> Premium</span>} title="Analisis lengkap rumah tangga">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <div>
             <p className="max-w-lg text-body text-ink-muted">
@@ -623,9 +618,8 @@ function DeepAnalysis({ people, isPremium, onUnlock }: { people: { member: Membe
               ['Isu #1: Komunikasi & Emosi', 'Penyebab dan solusi konkret rumah tangga...'],
               ['Saat Pasangan Marah', 'Langkah menenangkan dan pantangan...'],
               ['Menghadapi Keluarga Mertua', 'Strategi menjaga keharmonisan keluarga...'],
-            ].map(([t, d], i) => (
-              <li key={t} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 py-3.5">
-                <span className="font-display text-lg italic text-gold-text">{String(i + 1).padStart(2, '0')}</span>
+            ].map(([t, d]) => (
+              <li key={t} className="py-3.5">
                 <span>
                   <span className="block font-semibold text-ink">{t}</span>
                   <span className="block text-xs text-ink-muted">{d}</span>
@@ -648,7 +642,7 @@ function DeepAnalysis({ people, isPremium, onUnlock }: { people: { member: Membe
           <p className="eyebrow mb-1 inline-flex items-center gap-1.5">
             <ShieldAlert className="size-3.5 text-partner" aria-hidden /> Analisis karakter
           </p>
-          <h2 id="deep-analysis-title" className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
+          <h2 id="deep-analysis-title" className="text-base font-semibold lg:text-lg leading-tight text-ink">
             Perkiraan masalah rumah tangga
           </h2>
           <p className="mt-1 text-meta text-ink-muted">Berdasarkan tipe {code}: potensi gesekan setelah menikah dan cara menyelesaikannya.</p>
@@ -672,8 +666,7 @@ function DeepAnalysis({ people, isPremium, onUnlock }: { people: { member: Membe
           <ol className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-border/80">
             {profile.maritalFrictions.map((f, i) => (
               <li key={i} className={cn('min-w-0 md:px-6 md:first:pl-0 md:last:pr-0', `tone-${(['blush', 'lilac', 'sky'] as const)[i % 3]}`)}>
-                <p className="font-display text-3xl italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</p>
-                <h3 className="mt-2 font-display text-lg leading-snug text-ink lg:text-xl">{f.issue}</h3>
+                <h3 className="mt-2 text-body font-semibold leading-snug text-ink">{f.issue}</h3>
                 <p className="mt-2 text-meta text-ink-muted">
                   <span className="font-semibold text-ink">Penyebab:</span> {f.cause}
                 </p>
@@ -762,15 +755,14 @@ function PairSection({ partner, partnerResult, mine, isPremium, onUnlock }: { pa
       {/* Cara menghadapi pasangan: satu panel gelap sebagai sorotan */}
       <div className="lg:col-span-5">
         <section className="h-full rounded-card bg-primary-deep p-5 text-white lg:p-8">
-          <p className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-gold-on-dark">
+          <p className="flex items-center gap-2 text-xs font-semibold text-gold-on-dark">
             <HeartHandshake className="size-4" aria-hidden /> Cara terbaik menghadapi {name}
           </p>
           <h2 className="mt-3 font-display text-xl italic leading-snug lg:text-[1.625rem]">{profile.feelsLoved}</h2>
 
           <Stagger as="ol" inView={false} className="mt-6 divide-y divide-white/15 border-y border-white/15">
-            {(isPremium ? profile.approach : profile.approach.slice(0, 1)).map((t, i) => (
+            {(isPremium ? profile.approach : profile.approach.slice(0, 1)).map((t) => (
               <StaggerItem as="li" key={t} className="flex gap-4 py-3.5">
-                <span className="font-display text-lg italic text-gold-on-dark tabular">0{i + 1}</span>
                 <p className="text-sm text-white/90">{t}</p>
               </StaggerItem>
             ))}
@@ -798,9 +790,8 @@ function PairSection({ partner, partnerResult, mine, isPremium, onUnlock }: { pa
         <div>
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
             <div>
-              <p className="eyebrow">Dinamika kalian</p>
-              <h2 className="mt-1 font-display text-[2rem] leading-none text-ink lg:text-[2.5rem]">
-                {a} <span className="text-dream">&amp;</span> {b}
+              <h2 className="text-lg font-semibold leading-tight text-ink">
+                Dinamika {a} &amp; {b}
               </h2>
             </div>
             <Badge tone="gold">Sama di {same} dari 4 dimensi</Badge>
@@ -817,7 +808,7 @@ function PairSection({ partner, partnerResult, mine, isPremium, onUnlock }: { pa
                 <span className="eyebrow !text-[color:var(--tone-ink)]">{DIM_LABEL[ins.dimension]}</span>
                 <span className={cn('text-xs font-semibold', ins.same ? 'text-success' : 'text-gold-text')}>{ins.same ? 'Sama' : 'Berbeda'}</span>
               </div>
-              <h3 className="mt-2 font-display text-lg leading-snug text-ink">{ins.title}</h3>
+              <h3 className="mt-2 text-body font-semibold leading-snug text-ink">{ins.title}</h3>
               <p className="mt-1 text-meta text-ink-muted">{ins.text}</p>
               <p className="mt-3 border-l-2 border-[color:var(--tone)] pl-3 text-sm italic text-ink">{ins.tip}</p>
             </StaggerItem>

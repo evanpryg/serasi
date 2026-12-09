@@ -1,18 +1,24 @@
 # Design System — Serasi (MASTER)
 
-> **Arah terbaru 2026-12-09 v2 "Atelier" (keputusan pemilik, menggantikan semua bagian yang bertentangan di bawah):**
-> Versi pastel "Dreamy" ditolak: "kanan kiri masih ada space", "semua berupa card", "temanya kekanakan". Sekarang: mewah, dewasa, editorial (majalah pernikahan / atelier), tetap memikat.
-> - **Warna:** kertas gading (kanvas #F8F5F0, CPW #FAF5F2), tinta espresso #1F1A17, emas champagne (#B8955A, teks #7A5C28).
->   CPP = Slate Navy #34466F, CPW = Dusty Rosé #964A60. Pastel lama (lilac, blush, peach, butter, mint, sky) tetap ada namanya tapi diredam, dipakai hanya sebagai aksen kecil.
-> - **Tipografi:** judul Playfair Display (font-normal, aksen miring berwarna peran lewat `.text-dream`), badan Plus Jakarta Sans, label kecil `.eyebrow` (kapital, renggang).
-> - **Tata letak:** lebar penuh (`max-w-[1760px]`). Halaman = sebaran editorial di atas kertas: `PageHero` (judul serif besar | angka utama dengan garis rambut | foto berbingkai gapura), lalu `Section` (judul serif + garis rambut) dengan isi langsung di kertas.
->   Maksimal satu tingkat wadah; daftar berupa baris bergaris atau tabel; angka sebagai figur dengan garis rambut, bukan kotak.
-> - **Bentuk:** radius 18px (`rounded-card`), garis rambut `border-border`, tanpa gradien permen, tanpa blob/orb blur, tanpa hover memantul. Tombol utama warna peran solid (`.btn-dream`).
-> - **Latar:** kertas gading + sapuan warna sangat tipis di atas + butiran kertas. Tanpa blob bergerak.
-> - **Navigasi:** topbar kaca penuh lebar dengan garis bawah aktif; sub-menu grup bergaris bawah; tab bawah HP.
-> - **Maskot:** Sera = mutiara dengan cincin emas berputar dan wajah garis halus (kecil saja).
-> - **Gambar:** slot `public/images/slots/<nama>.webp` dalam bingkai gapura. Brief + prompt AI: `brief-gambar.md`.
-> Komponen: `src/components/ui/Dream.tsx`, `src/components/ui/PageKit.tsx`.
+> **Arah terbaru 2026-12-10 "Workspace" (keputusan pemilik, menggantikan "Atelier" v2 dan semua bagian yang bertentangan di bawah):**
+> Atelier ditolak: "malah membingungkan", "terkesan seperti landing page, seperti tidak perlu diklik apa-apa". Serasi adalah **workspace**
+> tempat calon pengantin mengisi keuangan, checklist, tamu, dsb. Setiap layar harus jelas mana yang bisa diklik.
+> - **Shell:** sidebar kiri berlabel (`w-60 xl:w-64`, latar kanvas, garis kanan): logo, kartu pasangan, Beranda, grup bernama
+>   (Keuangan, Persiapan, Tamu & undangan, Kita berdua), lalu Premium, Pengaturan, baris akun (musik + keluar).
+>   Item aktif = pil abu netral `bg-active` + ikon warna peran. HP: header `h-14`, tab grup di atas isi, tab bawah 5 grup, Sera melayang.
+> - **Panel:** isi dikelompokkan dalam panel putih `rounded-card border border-border bg-surface` di atas kanvas datar (#F5F4F2, CPW #F8F3F1).
+>   Tanpa gradien, kaca, bayangan saat diam, butiran kertas, atau bingkai gapura. `Section` = panel dengan kepala bergaris bawah
+>   (judul `text-base font-semibold`, deskripsi `text-meta`, aksi di kanan); `flush` untuk tabel/daftar yang barisnya punya padding sendiri.
+> - **Judul:** h1 Playfair `text-page` 24px / `lg:text-page-lg` 30px, satu baris deskripsi, aksi utama di kanan. Tanpa eyebrow,
+>   tanpa label kapital renggang, tanpa kata beraksen miring. Kepala Beranda = foto sampul kecil (klik untuk ganti) + "Halo, nama" + tanggal · kota · pil "N hari lagi".
+> - **Angka:** `font-num font-semibold`, maksimal `text-money-lg` 32px. Tidak ada angka serif besar atau figur 48px+.
+> - **Bisa diklik terlihat:** baris yang bisa diklik punya hover `bg-active/40` dan chevron kanan; sel ringkasan (Beranda) adalah tautan
+>   dengan chevron; aksi berupa tombol bergaris (`border-border-strong`) atau tombol utama solid warna peran. Kepala tabel `text-xs` kalimat biasa.
+> - **Warna:** netral + satu aksen (warna peran) untuk aksi utama dan data; emas hanya untuk "belum dibayar" dan Premium; danger untuk terlambat/lebih.
+> - **Beranda:** strip angka kunci (Sisa anggaran | Checklist | Vendor | Tamu) → "Yang perlu diurus" (kiri) + "Catat cepat" (6 tombol) dan Ruang kita (rel kanan).
+> - **Anggaran:** strip ringkasan → Tagihan terdekat (tombol Bayar) → tab acara → panel "Buku anggaran" (tabel lebar penuh) → Jadwal bayar vendor.
+> Komponen: `src/components/layout/AppLayout.tsx`, `src/components/ui/Dream.tsx` (PageHero, Section, StarterTemplate), `src/components/ui/PageKit.tsx`.
+> Pemeriksa: `inspect.mjs --app` dari skill design-taste-frontend (0 FAIL di 1440/768/390).
 
 Sumber kebenaran visual. Halaman tertentu boleh punya override di `pages/<halaman>.md`.
 Token diimplementasikan di `src/index.css` (`@theme`). Komponen tidak boleh memakai hex mentah.

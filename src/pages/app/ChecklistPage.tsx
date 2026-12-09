@@ -434,14 +434,14 @@ export function ChecklistPage() {
                 stroke={3}
                 label={`Progres checklist ${pct} persen`}
               >
-                <span className="font-display text-xl leading-none text-ink tabular lg:text-2xl">
+                <span className="font-num font-semibold text-xl leading-none text-ink tabular">
                   {pct}
                   <span className="text-sm text-ink-muted">%</span>
                 </span>
               </ProgressRing>
               <div className="min-w-0">
                 <p className="eyebrow">Sudah beres</p>
-                <p className="mt-1 font-display text-[2.25rem] leading-none tracking-tight text-ink tabular lg:text-[2.75rem]">
+                <p className="mt-1 text-ink font-num text-money font-semibold leading-none tabular lg:text-money-lg">
                   {overall.doneCount}
                   <span className="ml-1.5 font-sans text-base tracking-normal text-ink-muted lg:text-lg">dari {overall.totalCount} tugas</span>
                 </p>
@@ -459,7 +459,7 @@ export function ChecklistPage() {
             <ScrollChips label="Saring per acara" options={FILTER_OPTIONS} value={filter} onChange={changeFilter} className="lg:min-w-0 lg:flex-1 lg:pt-0.5" />
             <div className="lg:w-[26rem] lg:shrink-0 xl:w-[30rem]">
               <form onSubmit={quickAdd} noValidate>
-                <div className="overflow-hidden rounded-xl border border-border/80 bg-surface/60 transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+                <div className="overflow-hidden rounded-xl border border-border/80 bg-surface transition-[border-color,box-shadow] focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
                   <div className="flex items-center gap-1.5 pl-3.5 pr-1.5">
                     <Plus className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                     <label htmlFor="quick-task" className="sr-only">
@@ -567,8 +567,8 @@ export function ChecklistPage() {
                 >
                   <Sera mood="love" size={52} sparkles={false} />
                   <div className="min-w-0">
-                    <p className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.75rem]">
-                      Semua <span className="text-dream">beres</span> di sini.
+                    <p className="text-base font-semibold lg:text-lg leading-tight text-ink">
+                      Semua beres di sini.
                     </p>
                     <p className="mt-0.5 text-meta text-ink-muted">{showDone && sections.done.length > 0 ? 'Yang sudah beres ada di papan bawah.' : 'Tidak ada tugas yang tersisa.'}</p>
                   </div>
@@ -584,10 +584,10 @@ export function ChecklistPage() {
                 >
                   {hasRail && (
                     <Section
-                      eyebrow="Tujuh hari ke depan"
+                      description="Tujuh hari ke depan"
                       title={
                         <>
-                          Kerjakan <span className="text-dream">dulu</span>
+                          Kerjakan dulu
                           {nowTotal > 0 && <span className="ml-2 align-middle font-num text-base text-ink-subtle">{nowTotal}</span>}
                         </>
                       }
@@ -753,10 +753,9 @@ function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => v
             className={cn(
               'relative flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-meta font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
               'before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]',
-              active ? 'text-surface' : 'text-ink-muted hover:text-ink',
+              active ? 'bg-ink text-white' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
             )}
           >
-            {active && <m.span layoutId="checklist-view-toggle" transition={{ duration: 0.3, ease: EASE_OUT }} className="absolute inset-0 rounded-full bg-ink" aria-hidden />}
             <span className="relative">{o.label}</span>
           </button>
         )

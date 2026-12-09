@@ -15,10 +15,10 @@
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
 
   /* Skala teks (mobile-first, lihat MASTER.md "Tipografi"). Lantai teks 12px = text-xs. */
-  --text-page: 1.75rem;
-  --text-page--line-height: 1.15;
-  --text-page-lg: 2.75rem;
-  --text-page-lg--line-height: 1.05;
+  --text-page: 1.5rem;
+  --text-page--line-height: 1.2;
+  --text-page-lg: 1.875rem;
+  --text-page-lg--line-height: 1.15;
   --text-title: 1.0625rem;
   --text-title--line-height: 1.4;
   --text-section: 0.875rem;
@@ -29,8 +29,8 @@
   --text-meta--line-height: 1.35;
   --text-money: 1.75rem;
   --text-money--line-height: 1;
-  --text-money-lg: 2.5rem;
-  --text-money-lg--line-height: 1;
+  --text-money-lg: 2rem;
+  --text-money-lg--line-height: 1.05;
 
   /*
    * Arah "Atelier" (2026-12-09 v2): gading hangat, tinta espresso, emas champagne,
@@ -83,9 +83,11 @@
   --color-sky-ink: #3b5d80;
 
   /* Surface — gading */
-  --color-canvas: #f8f5f0;
-  --color-surface: #fffdfa;
-  --color-surface-muted: #f1ece4;
+  --color-canvas: #f5f4f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f1ee;
+  /* Pil aktif navigasi & baris terpilih (abu hangat netral, bukan warna peran) */
+  --color-active: #eceae6;
   --color-border: #e6dfd4;
   --color-border-strong: #d3c8b8;
 
@@ -102,11 +104,12 @@
   --color-danger: #b23a30;
   --color-danger-soft: #f8e7e4;
 
-  --radius-card: 1.125rem;
-  --radius-blob: 1.5rem;
-  --shadow-card: 0 1px 2px rgb(31 26 23 / 0.04), 0 10px 30px -22px rgb(31 26 23 / 0.22);
-  --shadow-lift: 0 2px 6px rgb(31 26 23 / 0.05), 0 22px 44px -26px rgb(31 26 23 / 0.32);
-  --shadow-pop: 0 28px 64px -24px rgb(31 26 23 / 0.34);
+  --radius-card: 1rem;
+  --radius-blob: 1.25rem;
+  /* Workspace: panel dipisah garis 1px, bukan bayangan. Bayangan hanya untuk yang melayang. */
+  --shadow-card: 0 1px 2px rgb(31 26 23 / 0.03);
+  --shadow-lift: 0 1px 2px rgb(31 26 23 / 0.04);
+  --shadow-pop: 0 18px 48px -18px rgb(31 26 23 / 0.28);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -125,8 +128,9 @@
   --color-partner-soft: #e6eaf2;
   --color-partner-light: #a9b5cf;
 
-  --color-canvas: #faf5f2;
-  --color-surface-muted: #f3eae6;
+  --color-canvas: #f8f3f1;
+  --color-surface-muted: #f5eeec;
+  --color-active: #efe7e5;
   --color-border: #ebdfd9;
   --color-border-strong: #d9c6bd;
 
@@ -190,53 +194,30 @@
 }
 
 /*
- * Latar aplikasi "Atelier": kertas gading dengan sapuan warna peran yang sangat tipis di atas
- * dan butiran halus seperti kertas undangan. Tanpa blob bergerak (lebih tenang, lebih dewasa).
+ * Latar aplikasi workspace: satu warna gading yang rata (tanpa sapuan warna atau butiran),
+ * supaya panel putih dan tombol terbaca sebagai alat kerja, bukan halaman promosi.
  */
 .app-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  overflow: hidden;
-  background:
-    radial-gradient(70rem 26rem at 85% -8%, color-mix(in srgb, var(--color-primary-soft) 85%, transparent), transparent 70%),
-    radial-gradient(56rem 24rem at 0% -6%, color-mix(in srgb, var(--color-gold-soft) 90%, transparent), transparent 70%),
-    var(--color-canvas);
-}
-.app-backdrop::before {
-  /* butiran kertas agar warna tidak terasa flat/digital */
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.28;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-[data-premium] .app-backdrop {
-  background:
-    radial-gradient(70rem 26rem at 85% -8%, color-mix(in srgb, var(--color-gold-soft) 95%, transparent), transparent 70%),
-    radial-gradient(56rem 24rem at 0% -6%, color-mix(in srgb, var(--color-primary-soft) 80%, transparent), transparent 70%),
-    var(--color-canvas);
+  background: var(--color-canvas);
 }
 
 @layer components {
-/* Kaca: untuk navigasi dan panel melayang saja (blur mahal di HP). */
+/* Permukaan navigasi & panel melayang: putih padat dengan garis 1px (tanpa kaca/blur). */
 .glass {
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
-  border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
 }
 
-/* Elemen yang sedikit terangkat saat hover (desktop). */
+/* Elemen yang bisa diklik: garis menebal saat hover (tanpa melompat). */
 .lift {
-  transition: transform 320ms var(--ease-out-soft), box-shadow 320ms var(--ease-out-soft), border-color 200ms;
+  transition: border-color 160ms, background-color 160ms;
 }
 @media (hover: hover) {
   .lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lift);
     border-color: var(--color-border-strong);
   }
 }
@@ -251,25 +232,22 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 38%, var(--color-border));
+  box-shadow: inset 0 0 0 1px var(--color-border);
   pointer-events: none;
   z-index: 1;
 }
 
-/* Kata aksen di judul: serif miring berwarna peran (gaya editorial undangan). */
+/* Kata aksen lama di judul: kini tampil biasa (satu warna, satu gaya). */
 .text-dream {
-  font-family: var(--font-display);
-  font-style: italic;
-  color: var(--color-primary);
+  font-style: normal;
+  color: inherit;
 }
 
 /* Latar lembut untuk banner/sorotan: sapuan nada yang sangat tipis di atas kertas. */
 .dream-mesh {
   --tone: var(--color-lilac);
   --tone-soft: var(--color-lilac-soft);
-  background:
-    radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--tone) 55%, transparent), transparent 62%),
-    linear-gradient(180deg, var(--tone-soft), color-mix(in srgb, var(--tone-soft) 35%, var(--color-surface)));
+  background: var(--tone-soft);
 }
 .tone-lilac { --tone: var(--color-lilac); --tone-2: var(--color-blush); --tone-soft: var(--color-lilac-soft); --tone-ink: var(--color-lilac-ink); }
 .tone-blush { --tone: var(--color-blush); --tone-2: var(--color-peach); --tone-soft: var(--color-blush-soft); --tone-ink: var(--color-blush-ink); }
@@ -278,20 +256,14 @@
 .tone-mint { --tone: var(--color-mint); --tone-2: var(--color-sky); --tone-soft: var(--color-mint-soft); --tone-ink: var(--color-mint-ink); }
 .tone-sky { --tone: var(--color-sky); --tone-2: var(--color-lilac); --tone-soft: var(--color-sky-soft); --tone-ink: var(--color-sky-ink); }
 
-/* Ikon dalam lingkaran bernada lembut dengan garis tipis; mengisi warna saat hover. */
+/* Ikon dalam wadah netral (bukan lingkaran berwarna). */
 .icon-blob {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--tone-soft, var(--color-primary-soft));
-  color: var(--tone-ink, var(--color-primary));
-  border-radius: 9999px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--color-primary-light)) 70%, transparent);
-  transition: background-color 300ms var(--ease-out-soft), transform 300ms var(--ease-out-soft);
-}
-.group:hover .icon-blob,
-.icon-blob:hover {
-  background: color-mix(in srgb, var(--tone, var(--color-primary-light)) 70%, var(--color-surface));
+  background: var(--color-surface-muted);
+  color: var(--color-ink-muted);
+  border-radius: 0.625rem;
 }
 
 /* Garis pemisah editorial: rambut tipis dengan titik emas di tengah. */
@@ -306,15 +278,15 @@
   content: '';
   height: 1px;
   flex: 1;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold) 55%, transparent), transparent);
+  background: var(--color-border);
 }
 
-/* Label kecil kapital (eyebrow) di atas judul bagian. */
+/* Label kecil (kalimat biasa, abu) untuk angka dan keterangan. Tidak kapital, tidak renggang. */
 .eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--color-ink-subtle);
 }
 
@@ -352,7 +324,7 @@
 
 /* Garis-pemisah tidak dipakai; scrollbar tipis pastel di desktop. */
 @media (min-width: 64rem) {
-  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-primary) 30%, transparent) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
 }
 
 /* Kilau emas sekali lewat untuk penanda Premium (dimatikan oleh prefers-reduced-motion di bawah). */
@@ -369,8 +341,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
-  animation: premium-sheen 2.4s 0.6s var(--ease-out-soft) both;
+  display: none;
   pointer-events: none;
 }
 
@@ -407,32 +378,14 @@
 
 
 @layer components {
-/* Tombol utama: warna peran solid, kilau tipis lewat saat hover, sedikit terangkat. */
+/* Tombol utama: satu warna peran padat, tanpa kilau atau bayangan. */
 .btn-dream {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
   background: var(--color-primary);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 20px -14px color-mix(in srgb, var(--color-primary-deep) 80%, transparent);
-  transition: transform 260ms var(--ease-out-soft), box-shadow 260ms var(--ease-out-soft), background-color 200ms;
-}
-.btn-dream::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 40%;
-  z-index: -1;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.18), transparent);
-  transform: translateX(-130%) skewX(-18deg);
-  transition: transform 800ms var(--ease-out-soft);
+  transition: background-color 160ms;
 }
 @media (hover: hover) {
   .btn-dream:hover:not(:disabled) {
     background: var(--color-primary-hover);
-    transform: translateY(-1px);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), var(--shadow-glow);
   }
-  .btn-dream:hover:not(:disabled)::after { transform: translateX(280%) skewX(-18deg); }
 }
-.btn-dream:active:not(:disabled) { transform: scale(0.98); }
 }

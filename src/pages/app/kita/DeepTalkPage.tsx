@@ -136,23 +136,20 @@ export function DeepTalkPage() {
       {starters.length > 0 && (
         <section aria-labelledby="starter-title">
           <div className="flex items-baseline justify-between gap-4 border-b border-border pb-2">
-            <h2 id="starter-title" className="font-display text-lg text-ink lg:text-xl">
-              Mulai dari yang <span className="text-dream">ringan</span>
+            <h2 id="starter-title" className="text-body font-semibold text-ink">
+              Mulai dari yang ringan
             </h2>
             <p className="text-xs text-ink-muted">Pilih satu, jawab santai.</p>
           </div>
           <ul className="grid grid-cols-1 divide-y divide-border/70 border-b border-border/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            {starters.map((q, i) => (
+            {starters.map((q) => (
               <li key={q.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => openQuestion(q.id)}
-                  className="group flex h-full min-h-14 w-full cursor-pointer items-start gap-3 py-3.5 text-left transition-colors hover:bg-surface/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 sm:first:pl-0"
+                  className="group flex h-full min-h-14 w-full cursor-pointer items-start gap-3 py-3.5 text-left transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 sm:first:pl-0"
                 >
-                  <span className="font-display text-base italic text-gold-text tabular" aria-hidden>
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <span className="line-clamp-2 font-display text-[1.0625rem] leading-snug text-ink group-hover:text-primary">{q.text}</span>
+                  <span className="line-clamp-2 text-body font-semibold leading-snug text-ink group-hover:text-primary">{q.text}</span>
                 </button>
               </li>
             ))}
@@ -162,7 +159,7 @@ export function DeepTalkPage() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-12">
         {/* Topik: strip geser di HP, 4 kolom di laptop, indeks vertikal di layar lebar */}
-        <nav aria-label="Topik deep talk" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 xl:sticky xl:top-[5.5rem] xl:self-start [&::-webkit-scrollbar]:hidden">
+        <nav aria-label="Topik deep talk" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 xl:sticky xl:top-8 xl:self-start [&::-webkit-scrollbar]:hidden">
           <p className="eyebrow mb-2 hidden xl:block">Topik</p>
           <ul className="flex w-max snap-x gap-x-5 lg:grid lg:w-auto lg:grid-cols-4 lg:gap-x-8 xl:grid-cols-1 xl:gap-x-0">
             {TOPICS.map((t, i) => {
@@ -187,9 +184,6 @@ export function DeepTalkPage() {
                     {active && <m.span layoutId="topic-bar" className="absolute inset-x-0 -top-px h-[2px] bg-primary" transition={SPRING} aria-hidden />}
                     <span className="flex items-start justify-between gap-2">
                       <span className="flex min-w-0 items-baseline gap-2">
-                        <span className="font-display text-sm italic text-gold-text tabular" aria-hidden>
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
                         <span className={cn('text-sm leading-snug', active ? 'font-semibold' : 'font-medium')}>{t.title}</span>
                       </span>
                       {locked ? <Lock className="mt-0.5 size-3.5 shrink-0 text-ink-subtle" aria-label="Premium" /> : null}
@@ -225,8 +219,7 @@ export function DeepTalkPage() {
             className={cn('min-w-0', `tone-${tone}`)}
           >
             <div className="border-b border-border pb-3">
-              <p className="eyebrow mb-1 !text-[color:var(--tone-ink)]">Topik {TOPICS.indexOf(topic) + 1} dari {TOPICS.length}</p>
-              <h2 id="topic-title" className="font-display text-[1.5rem] leading-tight text-ink lg:text-[2rem]">
+              <h2 id="topic-title" className="text-base font-semibold leading-tight text-ink lg:text-lg">
                 {topic.title}
               </h2>
               <p className="mt-1 text-meta text-ink-muted">{topic.description}</p>
@@ -336,7 +329,7 @@ function QuestionList({
             <m.li key={q.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03, duration: 0.3, ease: EASE_OUT }}>
               <article
                 id={`q-${q.id}`}
-                className={cn('relative transition-colors duration-200', open ? 'bg-surface/70' : 'hover:bg-surface/50')}
+                className={cn('relative transition-colors duration-200', open ? 'bg-active/30' : 'hover:bg-active/40')}
               >
                 {open && <m.span layoutId="dt-active" transition={SPRING} className="absolute inset-y-0 left-0 w-[2px] bg-[color:var(--tone-ink)]" aria-hidden />}
                 <QuestionHeader question={q} number={i + 1} status={statusFor(q.id, ctx).status} open={open} onToggle={() => setOpenId(q.id)} compact />
@@ -345,7 +338,7 @@ function QuestionList({
           )
         })}
       </ul>
-      <div className="sticky top-[5.5rem] pt-4">
+      <div className="sticky top-[5.5rem] pt-4 lg:top-8">
         <AnimatePresence mode="wait" initial={false}>
           {active && (
             <m.article
@@ -354,15 +347,15 @@ function QuestionList({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
               transition={{ duration: 0.35, ease: EASE_OUT }}
-              className="rounded-card border border-border/80 bg-surface/60"
+              className="rounded-card border border-border/80 bg-surface"
               aria-labelledby={`q-title-${active.id}`}
             >
               <div className="border-b border-border/80 px-6 pb-5 pt-6 xl:px-8">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow !text-[color:var(--tone-ink)]">Pertanyaan {String(activeIndex + 1).padStart(2, '0')}</p>
+                  <p className="eyebrow !text-[color:var(--tone-ink)]">Pertanyaan {activeIndex + 1}</p>
                   <Badge tone={statusTone[statusFor(active.id, ctx).status]}>{STATUS_LABEL[statusFor(active.id, ctx).status]}</Badge>
                 </div>
-                <h3 id={`q-title-${active.id}`} className="mt-2 font-display text-[1.5rem] leading-snug text-ink">
+                <h3 id={`q-title-${active.id}`} className="mt-2 text-body font-semibold leading-snug text-ink">
                   {active.text}
                 </h3>
               </div>
@@ -402,11 +395,11 @@ function QuestionHeader({
           compact ? 'py-4 pl-4 pr-3' : 'py-4',
         )}
       >
-        <span className="w-7 shrink-0 pt-0.5 font-display text-base italic text-gold-text tabular" aria-hidden>
-          {String(number).padStart(2, '0')}
+        <span className="w-6 shrink-0 pt-px text-meta font-semibold text-ink-muted tabular" aria-hidden>
+          {number}.
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block leading-snug text-ink', compact ? 'text-sm font-medium' : 'font-display text-[1.0625rem]')}>{question.text}</span>
+          <span className={cn('block leading-snug text-ink', compact ? 'text-sm font-medium' : 'text-body font-semibold')}>{question.text}</span>
           <span className="mt-1.5 inline-block">
             <Badge tone={statusTone[status]}>{STATUS_LABEL[status]}</Badge>
           </span>
@@ -652,7 +645,7 @@ function CardDeck({ questions, open, onClose, onAnswer }: { questions: typeof AL
           >
             <span aria-hidden className="absolute inset-3 rounded-xl border border-gold-on-dark/40" />
             <Ornament className="relative h-28 text-gold-on-dark/80" />
-            <span className="relative mt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-gold-on-dark">Kartu obrolan</span>
+            <span className="relative mt-4 text-xs font-semibold text-gold-on-dark">Kartu obrolan</span>
             <span className="relative mt-2 font-display text-[2rem] text-white">
               Deep <span className="italic text-gold-on-dark">talk</span>
             </span>
@@ -666,7 +659,7 @@ function CardDeck({ questions, open, onClose, onAnswer }: { questions: typeof AL
           >
             <span aria-hidden className="pointer-events-none absolute inset-3 rounded-xl border border-gold/40" />
             <span className="eyebrow relative !text-[color:var(--tone-ink)]">{topic.title}</span>
-            <span className="relative font-display text-[1.625rem] leading-snug text-ink">{q.text}</span>
+            <span className="relative text-base font-semibold lg:text-lg leading-snug text-ink">{q.text}</span>
             <span className="relative text-meta text-ink-muted">Bergantian menjawab. Dengarkan sampai selesai sebelum menanggapi.</span>
           </span>
         </m.button>

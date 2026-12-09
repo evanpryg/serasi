@@ -11,8 +11,8 @@ export function SetupNotice() {
           <Database className="size-5" strokeWidth={1.5} aria-hidden />
         </span>
         <p className="eyebrow mt-5">Pengaturan server</p>
-        <h1 className="mt-2 font-display text-[2rem] font-normal leading-tight text-ink sm:text-[2.5rem]">
-          Supabase belum <span className="italic text-primary">terhubung</span>
+        <h1 className="mt-2 font-display text-page font-normal text-ink lg:text-page-lg">
+          Supabase belum terhubung
         </h1>
         <p className="mx-auto mt-4 max-w-lg text-body text-ink-muted">
           Isi <code className="rounded bg-surface-muted px-1.5 py-0.5 text-sm">VITE_SUPABASE_URL</code> dan{' '}

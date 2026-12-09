@@ -87,7 +87,7 @@ export const GROUPS: NavGroup[] = [
   { key: 'beranda', label: 'Beranda', short: 'Beranda', icon: LayoutDashboard, tone: 'lilac', items: [NAV.beranda] },
   { key: 'uang', label: 'Keuangan', short: 'Uang', icon: Wallet, tone: 'butter', items: [NAV.anggaran, NAV.tabungan, NAV.vendor] },
   { key: 'persiapan', label: 'Persiapan', short: 'Persiapan', icon: ListChecks, tone: 'mint', items: [NAV.checklist, NAV.berkas, NAV.rundown] },
-  { key: 'tamu', label: 'Tamu & Undangan', short: 'Tamu', icon: Users, tone: 'blush', items: [NAV.tamu, NAV.undangan] },
+  { key: 'tamu', label: 'Tamu & undangan', short: 'Tamu', icon: Users, tone: 'blush', items: [NAV.tamu, NAV.undangan] },
   { key: 'kita', label: 'Kita berdua', short: 'Kita', icon: Heart, tone: 'lilac', items: [NAV.kita, NAV.kepribadian, NAV.deeptalk, NAV.curhat] },
 ]
 

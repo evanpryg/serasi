@@ -141,7 +141,7 @@ function OfferState({ reason }: { reason: string | null }) {
   return (
     <>
       {reason && (
-        <p className="flex items-center gap-3 border-l-2 border-gold py-1 pl-4 font-display text-lg italic leading-snug text-ink lg:text-xl">
+        <p className="flex items-center gap-3 border-l-2 border-gold py-1 pl-4 text-body font-semibold leading-snug text-ink">
           <Crown className="size-4 shrink-0 text-gold" aria-hidden /> {reason}
         </p>
       )}
@@ -153,12 +153,12 @@ function OfferState({ reason }: { reason: string | null }) {
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-16">
         {/* Panel harga: satu-satunya panel di halaman; paling atas di HP, rel kanan di desktop. */}
-        <section aria-label="Harga Premium" className="rounded-card border border-gold/40 bg-surface/70 lg:sticky lg:top-24 lg:order-2">
+        <section aria-label="Harga Premium" className="rounded-card border border-gold/40 bg-surface lg:sticky lg:top-8 lg:order-2">
           <div className="border-b border-gold/25 px-5 pb-5 pt-6 text-center lg:px-7 lg:pt-8">
             <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
               <Crown className="size-3" aria-hidden /> Serasi Premium
             </p>
-            <p className="mt-3 font-display text-[2.75rem] leading-none text-ink tabular lg:text-[3.25rem]">{formatRupiah(price)}</p>
+            <p className="mt-3 font-num text-[2rem] font-semibold leading-none text-ink tabular lg:text-[2.25rem]">{formatRupiah(price)}</p>
             <p className="mt-3 text-meta text-ink-muted">Sekali bayar · untuk berdua · aktif selamanya</p>
           </div>
           <div className="space-y-5 px-5 py-5 lg:px-7 lg:py-6">
@@ -208,13 +208,12 @@ function OfferState({ reason }: { reason: string | null }) {
 /** Manfaat utama Premium sebagai baris bergaris rambut dengan centang emas (bukan kartu). */
 function FeatureList() {
   return (
-    <Section eyebrow="Yang terbuka" title={<>Semua fitur, <span className="italic text-primary">untuk berdua</span></>}>
+    <Section eyebrow="Yang terbuka" title="Semua fitur, untuk berdua">
       <Stagger inView={false} className="grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
-        {PREMIUM_HIGHLIGHTS.map((h, i) => (
+        {PREMIUM_HIGHLIGHTS.map((h) => (
           <StaggerItem key={h.title} className="flex gap-4 border-b border-border/70 py-4 lg:py-5">
-            <span className="w-7 shrink-0 pt-0.5 font-display text-lg italic text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
             <div className="min-w-0">
-              <h3 className="font-display text-lg leading-snug text-ink lg:text-xl">{h.title}</h3>
+              <h3 className="text-body font-semibold leading-snug text-ink">{h.title}</h3>
               <p className="mt-1 text-meta text-ink-muted">{h.text}</p>
             </div>
           </StaggerItem>
@@ -377,11 +376,10 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
   }
 
   return (
-    <section aria-label="Pembayaran QRIS" className="mx-auto max-w-6xl rounded-card border border-gold/35 bg-surface/70">
+    <section aria-label="Pembayaran QRIS" className="mx-auto max-w-6xl rounded-card border border-gold/35 bg-surface">
       <ol className="grid grid-cols-3 border-b border-gold/25">
         {['Pindai QRIS', 'Bayar', 'Konfirmasi'].map((s, i) => (
           <li key={s} className={cn('flex flex-col items-center gap-0.5 px-2 py-3.5 text-center sm:flex-row sm:justify-center sm:gap-2.5', i > 0 && 'border-l border-border/70')}>
-            <span className="font-display text-lg italic leading-none text-gold-text tabular">{String(i + 1).padStart(2, '0')}</span>
             <span className="text-xs font-semibold text-ink">{s}</span>
           </li>
         ))}
@@ -393,7 +391,7 @@ function CheckoutState({ order }: { order: PaymentOrder }) {
           <div className="text-center">
             <p className="eyebrow">Total bayar</p>
             <div className="mt-1.5 flex items-center justify-center gap-1">
-              <p className="font-display text-[2.25rem] leading-none text-ink tabular lg:text-[2.75rem]">{formatRupiah(order.amount)}</p>
+              <p className="text-ink font-num text-money font-semibold leading-none tabular lg:text-money-lg">{formatRupiah(order.amount)}</p>
               <button
                 type="button"
                 onClick={() => void copyAmount()}
@@ -495,14 +493,14 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
     : null
 
   return (
-    <section className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-card border border-gold/35 bg-surface/70 p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10 lg:p-10">
+    <section className="mx-auto grid max-w-6xl grid-cols-1 gap-6 rounded-card border border-gold/35 bg-surface p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10 lg:p-10">
       <div>
         <span className="flex size-11 items-center justify-center rounded-full border border-gold/50 text-gold-text">
           <Hourglass className="size-5" strokeWidth={1.5} aria-hidden />
         </span>
         <div role="status">
-          <h2 className="mt-4 font-display text-[1.625rem] leading-tight text-ink lg:text-[2rem]">
-            Pembayaran sedang <span className="italic text-primary">diverifikasi</span>
+          <h2 className="mt-4 text-base font-semibold lg:text-lg leading-tight text-ink">
+            Pembayaran sedang diverifikasi
           </h2>
           <p className="mt-2 max-w-xl text-body text-ink-muted">
             Premium otomatis aktif di akun kalian berdua setelah dana kami terima, biasanya kurang dari 1×24 jam. Halaman ini memeriksa sendiri.
@@ -535,7 +533,7 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
         </div>
         <div className="flex items-baseline justify-between gap-4 py-3">
           <dt className="eyebrow">Nominal</dt>
-          <dd className="font-display text-xl text-ink tabular">{formatRupiah(order.amount)}</dd>
+          <dd className="font-num font-semibold text-xl text-ink tabular">{formatRupiah(order.amount)}</dd>
         </div>
         {order.claimed_at && (
           <div className="flex items-baseline justify-between gap-4 py-3">
@@ -566,8 +564,8 @@ function ActiveState() {
         <p className="eyebrow inline-flex items-center gap-1.5 !text-gold-text">
           <Crown className="size-3" aria-hidden /> Paket kalian
         </p>
-        <h2 className="mt-2 font-display text-[1.75rem] leading-tight text-ink lg:text-[2.5rem]">
-          Premium aktif{names ? <> untuk <span className="italic text-primary">{names}</span></> : ''}
+        <h2 className="mt-2 font-display text-page text-ink lg:text-page-lg">
+          Premium aktif{names ? <> untuk {names}</> : ''}
         </h2>
         <p className="mt-2 text-meta text-ink-muted">
           {isDemo ? 'Akun demo Premium: semua fitur terbuka untuk dicoba.' : `Aktif sejak ${formatDate(entitlement?.activated_at?.slice(0, 10))} · berlaku selamanya.`}

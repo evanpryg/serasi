@@ -47,7 +47,7 @@ function useIsDesktop() {
 const tableShell = 'border-y border-border'
 const thClass = 'eyebrow border-b border-border px-4 py-3 text-left first:pl-0 last:pr-0'
 const tdClass = 'px-4 py-4 align-top first:pl-0 last:pr-0'
-const rowClass = 'border-t border-border/60 transition-colors hover:bg-surface/60'
+const rowClass = 'border-t border-border/60 transition-colors hover:bg-active/40'
 /** Daftar ringkas HP: baris bergaris rambut, dua kolom mulai sm. */
 const mobileList = 'grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-8'
 
@@ -286,7 +286,7 @@ function WorkspacesTab() {
                 {items.map((w) => (
                   <tr key={w.wedding_id} className={rowClass}>
                     <td className={tdClass}>
-                      <p className="font-display text-base text-ink">{w.title}</p>
+                      <p className="text-body font-semibold text-ink">{w.title}</p>
                       <p className="text-xs text-ink-subtle">Dibuat {formatDate(w.created_at.slice(0, 10))}</p>
                     </td>
                     <td className={tdClass}>
@@ -328,7 +328,7 @@ function WorkspacesTab() {
             <li key={w.wedding_id} className="flex flex-col gap-3 border-b border-border/70 py-4">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="min-w-0 truncate font-display text-lg leading-snug text-ink">{w.title}</h3>
+                  <h3 className="min-w-0 truncate text-body font-semibold leading-snug text-ink">{w.title}</h3>
                   <Badge tone={w.is_premium ? 'success' : 'neutral'}>{w.is_premium ? 'Premium' : 'Gratis'}</Badge>
                 </div>
                 <div className="space-y-0.5 text-xs text-ink-muted">
@@ -441,9 +441,9 @@ function OrderTableRow({ row, onDone }: { row: AdminPaymentOrder; onDone: () => 
   const open = r.mode !== 'idle' || Boolean(r.error)
   return (
     <>
-      <tr className={cn(rowClass, open && 'bg-surface/50')}>
+      <tr className={cn(rowClass, open && 'bg-active/30')}>
         <td className={tdClass}>
-          <p className="font-display text-lg leading-tight text-ink tabular">{formatRupiah(row.amount)}</p>
+          <p className="font-num font-semibold text-lg leading-tight text-ink tabular">{formatRupiah(row.amount)}</p>
           <p className="text-xs text-ink-subtle tabular">
             {row.code} · kode unik {row.unique_code}
           </p>
@@ -486,7 +486,7 @@ function OrderCard({ row, onDone }: { row: AdminPaymentOrder; onDone: () => Prom
     <article className="h-full space-y-3 py-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[1.375rem] leading-tight text-ink tabular">{formatRupiah(row.amount)}</p>
+          <p className="font-num font-semibold text-xl leading-tight text-ink tabular">{formatRupiah(row.amount)}</p>
           <p className="text-xs text-ink-subtle tabular">
             {row.code} · kode unik {row.unique_code}
           </p>

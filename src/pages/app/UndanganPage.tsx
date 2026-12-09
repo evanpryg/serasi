@@ -316,7 +316,7 @@ function UndanganBody({
               aria-busy={publishing || undefined}
               disabled={publishing}
               onClick={() => void togglePublish()}
-              className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-b border-border/80 py-2.5 text-left transition-colors hover:bg-surface/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-wait"
+              className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-b border-border/80 py-2.5 text-left transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-wait"
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">Bisa dibuka tamu</span>
@@ -714,23 +714,20 @@ function UndanganBody({
 
             {/* Pratinjau langsung (desktop): menempel di samping form, ikut berubah saat diisi. */}
             <aside aria-label="Pratinjau undangan" className="hidden lg:col-span-5 lg:block">
-              <div className="sticky top-[5.5rem] grid grid-cols-1 items-start gap-8 border-t border-border pt-6 xl:grid-cols-[auto_minmax(0,1fr)]">
+              <div className="sticky top-8 grid grid-cols-1 items-start gap-8 border-t border-border pt-6 xl:grid-cols-[auto_minmax(0,1fr)]">
                 <div className="mx-auto w-[12.5rem] xl:mx-0">{preview}</div>
                 <div className="min-w-0">
                   <p className="eyebrow">Pratinjau langsung</p>
-                  <p className="mt-1 font-display text-[1.375rem] leading-tight text-ink">Sampul untuk tamu</p>
+                  <p className="mt-1 text-base font-semibold lg:text-lg leading-tight text-ink">Sampul untuk tamu</p>
                   <p className="mt-1 text-meta text-ink-muted">Nama, foto sampul, dan tanggal ikut berubah saat kamu mengisi.</p>
                   <ol className="mt-4 divide-y divide-border/70 border-y border-border/70">
-                    {progress.map((row, i) => (
+                    {progress.map((row) => (
                       <li key={row.key}>
                         <button
                           type="button"
                           onClick={() => jumpTo(row.key)}
                           className="group flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                         >
-                          <span className="w-6 shrink-0 font-display text-sm italic text-gold-text tabular" aria-hidden>
-                            {String(i + 1).padStart(2, '0')}
-                          </span>
                           <span className="min-w-0 flex-1 truncate text-sm text-ink group-hover:text-primary">{row.label}</span>
                           {row.done ? (
                             <span className="shrink-0 text-success">
@@ -791,7 +788,8 @@ function UndanganBody({
 /** Mockup HP berisi sampul undangan; ikut berubah saat nama/foto/tanggal diubah. */
 function PhonePreview({ groom, bride, date, coverUrl, href }: { groom: string; bride: string; date: string | null; coverUrl: string | null; href: string | null }) {
   const phone = (
-    <div className="rounded-[2.6rem] bg-ink p-2 shadow-lift ring-1 ring-gold/40">
+    // data-ui: pratinjau ini meniru undangan publik (gaya undangan sendiri), bukan bagian workspace.
+    <div data-ui className="rounded-[2.6rem] border border-gold/40 bg-ink p-2">
       <div className="relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem] bg-surface">
         {/* absolute! : ImageSlot memasang `relative` sendiri yang menang atas `absolute` (tinggi jadi 0). */}
         <ImageSlot name="undangan-cover-bg" alt="" tone="blush" showSera={false} className="absolute! inset-0" />
@@ -807,7 +805,7 @@ function PhonePreview({ groom, bride, date, coverUrl, href }: { groom: string; b
               </div>
             )}
           </div>
-          <p className="mt-2 w-full font-display text-xl italic leading-[1.1] text-ink">
+          <p className="mt-2 w-full text-base font-semibold lg:text-lg leading-[1.1] text-ink">
             <span className="block truncate">{groom}</span>
             <span className="text-dream text-base">&</span>
             <span className="block truncate">{bride}</span>
@@ -879,12 +877,9 @@ function EditorCard({
       <Disclosure
         summary={
           <span className="flex min-w-0 items-center gap-4">
-            <span className="w-7 shrink-0 font-display text-xl italic text-gold-text tabular" aria-hidden>
-              {String(index + 1).padStart(2, '0')}
-            </span>
             <span className="hidden size-9 shrink-0 items-center justify-center rounded-full border border-border/80 text-[color:var(--tone-ink)] sm:flex [&>svg]:size-4 [&>svg]:stroke-[1.75]">{icon}</span>
             <span className="min-w-0">
-              <span className="line-clamp-2 block font-display text-[1.25rem] font-normal leading-tight text-ink lg:text-[1.375rem]">{title}</span>
+              <span className="line-clamp-2 block text-base font-semibold lg:text-lg leading-tight text-ink">{title}</span>
               <span className="mt-0.5 block truncate text-xs font-normal text-ink-muted">{sub}</span>
             </span>
           </span>
@@ -892,7 +887,7 @@ function EditorCard({
         meta={meta}
         open={open}
         onOpenChange={onOpenChange}
-        buttonClassName="min-h-[4.75rem] px-0 py-3 hover:bg-transparent [&:hover_.font-display]:text-primary"
+        buttonClassName="min-h-[4.75rem] px-0 py-3 hover:bg-transparent [&:hover_.font-semibold]:text-primary"
       >
         <div className="pb-8 pl-0 pt-2 sm:pl-11">{children}</div>
       </Disclosure>
@@ -906,7 +901,7 @@ function TemplateHint({ tone, title, items, actionLabel, onApply }: { tone: Tone
     <div className={cn(`tone-${tone}`, 'flex flex-wrap items-center gap-3 border-l-2 border-gold/50 py-1 pl-4')}>
       <div className="min-w-0 flex-1">
         <p className="eyebrow !text-gold-text">{title}</p>
-        <p className="mt-0.5 truncate font-display text-[1.0625rem] italic text-ink">{items.join(' · ')}</p>
+        <p className="mt-0.5 truncate text-body font-semibold text-ink">{items.join(' · ')}</p>
       </div>
       <Button size="md" onClick={onApply} icon={<Sparkles className="size-4" aria-hidden />} className="w-full sm:w-auto">
         {actionLabel}
@@ -1208,8 +1203,8 @@ function KirimPanel({
               <div className="flex items-end gap-6">
                 <div>
                   <p className="eyebrow">Undangan terkirim</p>
-                  <p className="mt-1 font-display leading-none text-ink">
-                    <span className="text-[2.5rem] tracking-tight tabular lg:text-[3rem]">{sent}</span>
+                  <p className="mt-1 font-num font-semibold leading-none text-ink">
+                    <span className="text-money tabular lg:text-money-lg">{sent}</span>
                     <span className="text-xl text-ink-subtle tabular"> / {all.length}</span>
                   </p>
                 </div>
@@ -1281,7 +1276,7 @@ function GuestShareCard({ guest, index, invitation, onShared }: { guest: Guest; 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: EASE_OUT, delay: Math.min(index, 15) * 0.025 }}
-      className="group flex min-h-16 items-center gap-3 border-b border-border/70 py-2 transition-colors hover:bg-surface/50"
+      className="group flex min-h-16 items-center gap-3 border-b border-border/70 py-2 transition-colors hover:bg-active/40"
     >
       <GuestAvatar guest={guest} />
       <div className="min-w-0 flex-1">
@@ -1335,7 +1330,7 @@ function WishesModeration({ invitation }: { invitation: Invitation }) {
         summary={
           <span className="flex items-center gap-3">
             <MessageSquareHeart className="size-4 shrink-0 text-lilac-ink" strokeWidth={1.75} aria-hidden />
-            <span className="truncate font-display text-[1.25rem] font-normal text-ink lg:text-[1.375rem]">Ucapan dari tamu</span>
+            <span className="truncate text-base font-semibold lg:text-lg text-ink">Ucapan dari tamu</span>
           </span>
         }
         meta={state.data.length}

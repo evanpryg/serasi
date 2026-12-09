@@ -161,14 +161,14 @@ export function CurhatPage() {
   return (
     <div className="w-full lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-14">
       {/* Kolom Sera (desktop): profil singkat & jaminan privasi, tanpa kartu */}
-      <aside aria-label="Tentang Sera" className="hidden lg:sticky lg:top-[5.5rem] lg:block lg:self-start">
+      <aside aria-label="Tentang Sera" className="hidden lg:sticky lg:top-8 lg:block lg:self-start">
         <div className="flex items-center gap-4">
           <span className="flex size-[4.5rem] shrink-0 items-center justify-center rounded-full border border-gold/40 bg-surface">
             <Sera mood={mood} size={60} sparkles={false} waving={chat.sending} />
           </span>
           <div className="min-w-0">
             <p className="eyebrow">Teman curhat</p>
-            <p className="font-display text-[1.75rem] leading-tight text-ink">Sera</p>
+            <p className="text-base font-semibold lg:text-lg leading-tight text-ink">Sera</p>
             <p className="text-meta text-ink-muted">{chat.sending ? 'Lagi mikir sebentar…' : 'Siap dengerin, tanpa menghakimi'}</p>
           </div>
         </div>
@@ -203,8 +203,8 @@ export function CurhatPage() {
             <Sera mood={mood} size={34} sparkles={false} bob={false} />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[1.5rem] leading-tight text-ink lg:text-[2rem]">
-              Teman <span className="text-dream">curhat</span>
+            <h1 className="text-body font-semibold leading-tight text-ink">
+              Teman curhat
             </h1>
             {/* Desktop: profil Sera sudah ada di kolom kiri, jadi baris ini hanya muncul saat Sera mengetik. */}
             <p className={cn('flex items-center gap-1.5 truncate text-meta text-ink-muted', !chat.sending && 'lg:hidden')} aria-live="polite">
@@ -369,7 +369,7 @@ function DemoChat({ myName, partnerName }: { myName: string; partnerName: string
       <div className="flex flex-col items-start gap-4 border-y border-border py-6 sm:flex-row sm:items-center">
         <Sera mood="wink" size={56} sparkles={false} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[1.375rem] leading-tight text-ink lg:text-[1.625rem]">Teman curhat butuh akun asli</h2>
+          <h2 className="text-base font-semibold lg:text-lg leading-tight text-ink">Teman curhat butuh akun asli</h2>
           <p className="mt-1 max-w-xl text-meta text-ink-muted">
             Supaya riwayat ceritamu tersimpan privat dan hanya bisa kamu baca, fitur ini hanya tersedia untuk akun terdaftar.
           </p>
@@ -452,7 +452,7 @@ function MessageRow({ msg, prev }: { msg: ChatMessage; prev?: ChatMessage }) {
     <li>
       {newDay && (
         <p className="rule-ornament my-6">
-          <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{dayLabel(msg.created_at)}</span>
+          <span className="text-xs font-medium text-ink-muted">{dayLabel(msg.created_at)}</span>
         </p>
       )}
       <m.div
