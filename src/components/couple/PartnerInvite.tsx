@@ -12,8 +12,11 @@ import { cn } from '@/lib/cn'
 
 type ActiveInvite = { code: string; expires_at: string }
 
-/** Kartu status pasangan: terhubung, atau undang pasangan dengan kode/link. */
-export function PartnerInvite({ className }: { className?: string }) {
+/**
+ * Status pasangan: terhubung, atau undang pasangan dengan kode/link. Panel tenang bergaris rambut.
+ * `wide` (Beranda): tanpa panel, catatan bergaris tegak; desktop mendatar (teks kiri, kode & tombol kanan).
+ */
+export function PartnerInvite({ className, wide = false }: { className?: string; wide?: boolean }) {
   const { wedding, me, partner, couple } = useWorkspace()
   const [invite, setInvite] = useState<ActiveInvite | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,7 +68,7 @@ export function PartnerInvite({ className }: { className?: string }) {
 
   if (partner) {
     return (
-      <div className={cn('flex items-center gap-4 rounded-card border border-border bg-surface p-4 shadow-card lg:p-5', className)}>
+      <div className={cn('flex items-center gap-4 rounded-card border border-border/80 bg-surface/60 p-4 lg:p-5', className)}>
         <div className="flex -space-x-3">
           {couple.map((mb) => (
             <MemberAvatar key={mb.userId} member={mb} />
@@ -82,34 +85,48 @@ export function PartnerInvite({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn('overflow-hidden rounded-card border border-partner/20 bg-partner-soft/40 p-4 shadow-card lg:p-6', className)}>
+    <m.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
+      className={cn(
+        // wide (Beranda): catatan bergaris tegak warna pasangan, langsung di atas kertas. Lainnya: panel tenang.
+        wide
+          ? 'border-l-2 border-partner/45 py-1 pl-4 sm:pl-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12 lg:pl-8'
+          : 'rounded-card border border-border/80 bg-surface/60 p-4 lg:p-6',
+        className,
+      )}
+    >
       <div className="flex items-start gap-4">
-        <div className="flex -space-x-3">
+        <div className="flex shrink-0 -space-x-3">
           <MemberAvatar member={me} />
-          <span className="flex size-11 items-center justify-center rounded-full border-2 border-dashed border-partner/40 bg-white text-partner ring-2 ring-white" aria-hidden>
+          <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-partner/50 bg-surface font-display italic text-partner ring-2 ring-surface" aria-hidden>
             ?
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[0.9375rem] font-semibold leading-snug text-ink lg:text-base">Ajak pasanganmu bergabung</h2>
+          <p className="eyebrow !text-gold-text">Berdua lebih ringan</p>
+          <h2 className="mt-1 font-display text-[1.25rem] font-normal leading-snug text-ink lg:text-[1.625rem]">
+            Ajak <span className="text-dream">pasanganmu</span> bergabung
+          </h2>
           <p className="mt-1 text-meta text-ink-muted">
             Satu workspace untuk berdua: anggaran, checklist, tes kepribadian, dan deep talk bisa diisi bersama.
           </p>
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className={cn('mt-5', wide && 'lg:mt-0')}>
         {loading ? (
           <Skeleton className="h-24 rounded-xl" />
         ) : (
           <AnimatePresence mode="wait" initial={false}>
             {invite ? (
-              <m.div key="code" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} className="space-y-3">
-                <div className="flex flex-col gap-3 rounded-xl border border-border bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-ink-subtle">Kode undangan</p>
-                    <p className="tabular font-num text-2xl font-semibold tracking-[0.08em] text-ink lg:text-3xl">{formatInviteCode(invite.code)}</p>
-                    <p className="text-xs text-ink-muted">Berlaku sampai {formatDate(invite.expires_at.slice(0, 10))}</p>
+              <m.div key="code" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }} className="space-y-2">
+                <div className="flex flex-col gap-3 border-y border-border/70 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="eyebrow">Kode undangan</p>
+                    <p className="mt-1 font-display text-[1.75rem] leading-none tracking-[0.1em] text-ink tabular lg:text-[2.125rem]">{formatInviteCode(invite.code)}</p>
+                    <p className="mt-1.5 text-xs text-ink-muted">Berlaku sampai {formatDate(invite.expires_at.slice(0, 10))}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button variant="secondary" size="md" onClick={() => void copyLink()} icon={copied ? <Check className="size-4 text-success" aria-hidden /> : <Copy className="size-4" aria-hidden />}>
@@ -119,7 +136,7 @@ export function PartnerInvite({ className }: { className?: string }) {
                       href={whatsappShareUrl(invite.code, firstName(me.name))}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                      className="btn-dream inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       <MessageCircle className="size-4" aria-hidden /> Kirim via WhatsApp
                     </a>
@@ -144,6 +161,6 @@ export function PartnerInvite({ className }: { className?: string }) {
           </Alert>
         )}
       </div>
-    </div>
+    </m.div>
   )
 }

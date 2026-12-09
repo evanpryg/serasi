@@ -544,7 +544,7 @@ function Pricing() {
     <section id="harga" className="scroll-mt-20">
       <div className="mx-auto max-w-[104rem] px-4 py-20 sm:px-6 lg:px-10 xl:px-16 lg:py-28">
         <SectionHeading center eyebrow="Paket" title="Mulai gratis. Upgrade sekali, untuk berdua." />
-        <Stagger className="mx-auto mt-12 grid max-w-4xl gap-5 md:grid-cols-2">
+        <Stagger className="mx-auto mt-12 grid grid-cols-1 max-w-4xl gap-5 md:grid-cols-2">
           <StaggerItem className="flex flex-col rounded-[1.5rem] border border-border bg-surface p-7 shadow-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-3xl font-semibold">Gratis</h3>

@@ -124,7 +124,7 @@ export function PublicLayout() {
       </div>
 
       <footer className="border-t border-border bg-surface-muted/50">
-        <div className="mx-auto grid max-w-[104rem] gap-10 px-4 py-12 sm:px-6 lg:px-10 xl:px-16 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="mx-auto grid grid-cols-1 max-w-[104rem] gap-10 px-4 py-12 sm:px-6 lg:px-10 xl:px-16 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Logo />
             <p className="mt-3 max-w-sm text-sm text-ink-muted">

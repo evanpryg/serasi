@@ -1,5 +1,19 @@
 # Design System — Serasi (MASTER)
 
+> **Arah terbaru 2026-12-09 v2 "Atelier" (keputusan pemilik, menggantikan semua bagian yang bertentangan di bawah):**
+> Versi pastel "Dreamy" ditolak: "kanan kiri masih ada space", "semua berupa card", "temanya kekanakan". Sekarang: mewah, dewasa, editorial (majalah pernikahan / atelier), tetap memikat.
+> - **Warna:** kertas gading (kanvas #F8F5F0, CPW #FAF5F2), tinta espresso #1F1A17, emas champagne (#B8955A, teks #7A5C28).
+>   CPP = Slate Navy #34466F, CPW = Dusty Rosé #964A60. Pastel lama (lilac, blush, peach, butter, mint, sky) tetap ada namanya tapi diredam, dipakai hanya sebagai aksen kecil.
+> - **Tipografi:** judul Playfair Display (font-normal, aksen miring berwarna peran lewat `.text-dream`), badan Plus Jakarta Sans, label kecil `.eyebrow` (kapital, renggang).
+> - **Tata letak:** lebar penuh (`max-w-[1760px]`). Halaman = sebaran editorial di atas kertas: `PageHero` (judul serif besar | angka utama dengan garis rambut | foto berbingkai gapura), lalu `Section` (judul serif + garis rambut) dengan isi langsung di kertas.
+>   Maksimal satu tingkat wadah; daftar berupa baris bergaris atau tabel; angka sebagai figur dengan garis rambut, bukan kotak.
+> - **Bentuk:** radius 18px (`rounded-card`), garis rambut `border-border`, tanpa gradien permen, tanpa blob/orb blur, tanpa hover memantul. Tombol utama warna peran solid (`.btn-dream`).
+> - **Latar:** kertas gading + sapuan warna sangat tipis di atas + butiran kertas. Tanpa blob bergerak.
+> - **Navigasi:** topbar kaca penuh lebar dengan garis bawah aktif; sub-menu grup bergaris bawah; tab bawah HP.
+> - **Maskot:** Sera = mutiara dengan cincin emas berputar dan wajah garis halus (kecil saja).
+> - **Gambar:** slot `public/images/slots/<nama>.webp` dalam bingkai gapura. Brief + prompt AI: `brief-gambar.md`.
+> Komponen: `src/components/ui/Dream.tsx`, `src/components/ui/PageKit.tsx`.
+
 Sumber kebenaran visual. Halaman tertentu boleh punya override di `pages/<halaman>.md`.
 Token diimplementasikan di `src/index.css` (`@theme`). Komponen tidak boleh memakai hex mentah.
 

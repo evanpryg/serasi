@@ -7,19 +7,19 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'link'
 type Size = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap select-none ' +
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap select-none ' +
   'transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out-soft ' +
   'cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100 ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover shadow-sm',
-  secondary: 'bg-surface text-ink border border-border-strong hover:bg-surface-muted',
+  primary: 'btn-dream text-on-primary disabled:!bg-surface-muted disabled:!text-ink-subtle disabled:!shadow-none disabled:opacity-100',
+  secondary: 'bg-surface/70 text-ink border border-border-strong hover:border-ink/35 hover:bg-surface hover:-translate-y-px',
   ghost: 'text-ink-muted hover:text-ink hover:bg-surface-muted',
   danger: 'bg-danger text-white hover:bg-[#931c13]',
-  gold: 'bg-gold-soft text-gold-text border border-gold/40 hover:bg-[#efe1c4]',
+  gold: 'bg-gold-soft text-gold-text border border-gold/50 hover:-translate-y-px hover:border-gold hover:bg-[color-mix(in_srgb,var(--color-gold-soft)_70%,var(--color-gold))]',
   // Teks tautan dengan area sentuh 44px; tanpa latar dan tanpa padding samping.
-  link: 'text-primary hover:underline underline-offset-2',
+  link: 'text-primary hover:underline underline-offset-4 decoration-2 decoration-primary/40 rounded-none',
 }
 
 // Tinggi minimum 44px untuk target sentuh (md/lg); sm hanya untuk toolbar padat di desktop.

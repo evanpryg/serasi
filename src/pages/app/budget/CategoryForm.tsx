@@ -56,7 +56,7 @@ export function CategoryForm({ initial, events = [], defaultEventId = null, exis
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-label={isEdit ? `Ubah kebutuhan ${initial?.name}` : 'Kebutuhan baru'} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
         <TextField
           label="Untuk apa?"
           placeholder="Contoh: Make up"

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, ArrowRight, Check, Heart, LogOut } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Heart, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Alert } from '@/components/ui/Feedback'
 import { Logo } from '@/components/ui/Logo'
@@ -102,37 +102,48 @@ export function OnboardingPage() {
   // Datang dari link undangan pasangan (setelah daftar/login) → lanjutkan bergabung.
   if (pending) return <Navigate to={`/join/${pending}`} replace />
 
+  const greeting = user?.user_metadata?.full_name ? `Halo, ${String(user.user_metadata.full_name).split(' ')[0]}` : 'Halo'
+
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-4 py-5 sm:px-6">
+      <header className="mx-auto flex max-w-6xl items-center justify-between border-b border-border/70 px-4 py-4 sm:px-6 lg:px-10">
         <Logo to="/onboarding" />
         <Button variant="ghost" onClick={() => void signOut()} icon={<LogOut className="size-4" aria-hidden />}>
           Keluar
         </Button>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-        <p className="text-sm font-medium text-gold-text">
-          Halo{user?.user_metadata?.full_name ? `, ${String(user.user_metadata.full_name).split(' ')[0]}` : ''}! Mari siapkan workspace pernikahanmu.
-        </p>
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-14 lg:px-10 lg:pt-12 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-20">
+        {/* Kolom kiri: sapaan + langkah (desktop: daftar bernomor yang menempel) */}
+        <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+          <p className="eyebrow !text-gold-text">{greeting}</p>
+          <p className="mt-2 font-display text-[1.75rem] font-normal leading-tight text-ink lg:text-[2.25rem]">
+            Mari siapkan <span className="italic text-primary">workspace pernikahanmu.</span>
+          </p>
 
-        {step === 0 && <JoinWithCode />}
+          <ol className="mt-5 flex gap-2 lg:mt-10 lg:block lg:border-t lg:border-border" aria-label="Langkah onboarding">
+            {steps.map((s, i) => (
+              <li key={s.title} className="flex-1 lg:flex lg:min-h-14 lg:items-center lg:gap-3 lg:border-b lg:border-border/70" aria-current={i === step ? 'step' : undefined}>
+                <div className={cn('h-1 rounded-full transition-colors duration-300 lg:hidden', i <= step ? 'bg-primary' : 'bg-border')} />
+                <span className={cn('hidden w-7 shrink-0 font-display text-lg italic tabular lg:inline', i <= step ? 'text-gold-text' : 'text-ink-subtle')}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className={cn('mt-2 hidden text-xs font-medium sm:block lg:mt-0 lg:flex-1 lg:text-sm', i === step ? 'text-ink' : 'text-ink-subtle')}>
+                  <span className="lg:hidden">{i + 1}. </span>
+                  {s.title}
+                </span>
+                {i < step && <Check className="hidden size-4 shrink-0 text-gold lg:block" aria-hidden />}
+              </li>
+            ))}
+          </ol>
 
-        <ol className="mt-5 flex gap-2" aria-label="Langkah onboarding">
-          {steps.map((s, i) => (
-            <li key={s.title} className="flex-1" aria-current={i === step ? 'step' : undefined}>
-              <div className={cn('h-1.5 rounded-full transition-colors duration-300', i <= step ? 'bg-primary' : 'bg-border')} />
-              <span className={cn('mt-2 hidden text-xs font-medium sm:block', i === step ? 'text-ink' : 'text-ink-subtle')}>
-                {i + 1}. {s.title}
-              </span>
-            </li>
-          ))}
-        </ol>
+          {step === 0 && <JoinWithCode />}
+        </aside>
 
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           noValidate
-          className="mt-8 rounded-[1.5rem] border border-border bg-surface p-5 shadow-card sm:p-8"
+          className="min-w-0"
           onKeyDown={(e) => {
             // Enter di field tidak langsung submit di langkah awal.
             if (e.key === 'Enter' && !isLast && (e.target as HTMLElement).tagName === 'INPUT') {
@@ -141,27 +152,29 @@ export function OnboardingPage() {
             }
           }}
         >
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-            Langkah {step + 1} dari {steps.length}
-          </p>
-          <h1 ref={headingRef} tabIndex={-1} className="mt-1 font-display text-[2.1rem] font-semibold leading-tight focus:outline-none">
-            {current.title}
-          </h1>
-          <p className="mt-1 text-ink-muted">{current.subtitle}</p>
+          <div className="border-b border-border pb-4">
+            <p className="eyebrow">
+              Langkah {step + 1} dari {steps.length}
+            </p>
+            <h1 ref={headingRef} tabIndex={-1} className="mt-1.5 font-display text-[2rem] font-normal leading-tight text-ink focus:outline-none lg:text-[2.75rem]">
+              {current.title}
+            </h1>
+            <p className="mt-1.5 text-body text-ink-muted">{current.subtitle}</p>
+          </div>
 
           <div key={step} className="mt-7 animate-fade-up">
             {step === 0 && (
-              <div className="space-y-7">
+              <div className="space-y-8">
                 <fieldset>
-                  <legend className="text-sm font-semibold text-ink">Kamu calon pengantin…</legend>
-                  <p className="mt-0.5 text-sm text-ink-muted">Warna aplikasi mengikuti peranmu. Pasangan yang diundang otomatis mendapat peran satunya.</p>
+                  <legend className="eyebrow">Kamu calon pengantin…</legend>
+                  <p className="mt-1 text-sm text-ink-muted">Warna aplikasi mengikuti peranmu. Pasangan yang diundang otomatis mendapat peran satunya.</p>
                   <SidePicker
                     value={side}
                     onChange={(s) => {
                       setSide(s)
                       setSideError(false)
                     }}
-                    className="mt-3"
+                    className="mt-3 max-w-2xl"
                   />
                   {sideError && (
                     <p role="alert" className="mt-2 text-sm text-danger">
@@ -169,13 +182,15 @@ export function OnboardingPage() {
                     </p>
                   )}
                 </fieldset>
-                <EventFields form={form} />
+                <div className="border-t border-border/70 pt-7">
+                  <EventFields form={form} />
+                </div>
               </div>
             )}
             {step === 1 && (
               <div className="space-y-6">
                 <BudgetFields form={form} />
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border bg-canvas p-4">
+                <label className="flex min-h-14 cursor-pointer items-start gap-3 border-y border-border/70 py-4">
                   <input
                     type="checkbox"
                     checked={autoAllocate}
@@ -204,7 +219,7 @@ export function OnboardingPage() {
             </Alert>
           )}
 
-          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
+          <div className="mt-10 flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:justify-between">
             {step > 0 ? (
               <Button variant="ghost" onClick={() => goTo(step - 1)} icon={<ArrowLeft className="size-4" aria-hidden />}>
                 Kembali
@@ -241,20 +256,21 @@ function JoinWithCode() {
   }, [open])
 
   return (
-    <div className="mt-5 rounded-2xl border border-partner/20 bg-partner-soft/60 p-4">
+    <div className="mt-6 border-y border-border/70 py-3 lg:mt-10">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full cursor-pointer items-center gap-3 text-left"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-partner">
-          <Heart className="size-5" aria-hidden />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/50 text-gold-text">
+          <Heart className="size-4" strokeWidth={1.75} aria-hidden />
         </span>
-        <span className="flex-1">
-          <span className="block font-semibold text-ink">Pasanganmu sudah membuat workspace?</span>
-          <span className="block text-sm text-ink-muted">Masukkan kode undangan darinya, tidak perlu mengisi ulang.</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-ink">Pasanganmu sudah membuat workspace?</span>
+          <span className="block text-xs text-ink-muted">Masukkan kode undangan darinya, tidak perlu mengisi ulang.</span>
         </span>
+        <ChevronDown className={cn('size-4 shrink-0 text-ink-subtle transition-transform duration-200', open && 'rotate-180')} aria-hidden />
       </button>
       <AnimatePresence initial={false}>
         {open && (
@@ -270,7 +286,7 @@ function JoinWithCode() {
               navigate(`/join/${c}`)
             }}
           >
-            <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:items-start">
+            <div className="flex flex-col gap-2 pt-3 sm:flex-row sm:items-start lg:flex-col lg:items-stretch">
               <div className="flex-1">
                 <label htmlFor="invite-code" className="sr-only">Kode undangan</label>
                 <input
@@ -284,7 +300,7 @@ function JoinWithCode() {
                   maxLength={9}
                   aria-invalid={error ? true : undefined}
                   aria-describedby={error ? 'invite-code-error' : undefined}
-                  className="tabular block h-11 w-full rounded-xl border border-border bg-white px-3.5 text-lg tracking-[0.15em] uppercase focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
+                  className="tabular block h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-lg tracking-[0.15em] uppercase focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
                 />
                 {error && <p id="invite-code-error" role="alert" className="mt-1.5 text-sm text-danger">{error}</p>}
               </div>

@@ -3,14 +3,14 @@ import { cn } from '@/lib/cn'
 import { m } from '@/components/motion'
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-card border border-border bg-surface shadow-card', className)} {...rest} />
+  return <div className={cn('rounded-card border border-border/80 bg-surface/70', className)} {...rest} />
 }
 
 export function CardHeader({ title, description, action, className }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex items-start justify-between gap-4 px-4 pt-4 lg:px-6 lg:pt-6', className)}>
       <div className="min-w-0">
-        <h2 className="text-[0.9375rem] font-semibold text-ink lg:text-base">{title}</h2>
+        <h2 className="font-display text-lg leading-snug text-ink lg:text-xl">{title}</h2>
         {description && <p className="mt-0.5 text-meta text-ink-muted">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -43,7 +43,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: BadgeT
 export function ProgressBar({ value, label, tone = 'primary' }: { value: number; label: string; tone?: 'primary' | 'gold' | 'danger' }) {
   const bar = tone === 'danger' ? 'bg-danger' : tone === 'gold' ? 'bg-gold' : 'bg-primary'
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
       <m.div
         className={cn('h-full origin-left rounded-full', bar)}
         initial={{ scaleX: 0 }}

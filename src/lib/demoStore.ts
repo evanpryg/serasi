@@ -22,6 +22,15 @@ import { otherSide } from './side'
 import type { DashboardData } from '@/hooks/useDashboardData'
 import type { Member } from '@/auth/WorkspaceProvider'
 
+/** Id unik untuk baris demo (Date.now() saja bentrok bila beberapa baris dibuat di milidetik yang sama). */
+function demoUid(): string {
+  try {
+    return crypto.randomUUID()
+  } catch {
+    return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+  }
+}
+
 // Keys untuk localStorage. Versi (_v2) dinaikkan saat data seed berubah agar cache lama dimuat ulang:
 // v2 (2026-12) = tanggal demo relatif terhadap hari ini + DP vendor tidak lagi dicatat ganda sebagai rincian.
 const keyWedding = (id: DemoAccountId) => `serasi:demo_wedding_v2_${id}`
@@ -133,7 +142,7 @@ export function getDemoBudget(demoId: DemoAccountId): BudgetStore {
 export function addDemoEvent(demoId: DemoAccountId, ev: Omit<BudgetEvent, 'id' | 'created_at' | 'updated_at'>): BudgetEvent {
   const current = getDemoBudget(demoId)
   const now = new Date().toISOString()
-  const row: BudgetEvent = { ...ev, id: `ev_demo_${Date.now()}`, created_at: now, updated_at: now }
+  const row: BudgetEvent = { ...ev, id: `ev_demo_${demoUid()}`, created_at: now, updated_at: now }
   saveDemoBudget(demoId, { ...current, events: [...current.events, row] })
   return row
 }
@@ -162,7 +171,7 @@ export function addDemoCategory(demoId: DemoAccountId, cat: Omit<BudgetCategory,
   const current = getDemoBudget(demoId)
   const newCat: BudgetCategory = {
     ...cat,
-    id: `cat_demo_${Date.now()}`,
+    id: `cat_demo_${demoUid()}`,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -175,7 +184,7 @@ export function addDemoExpense(demoId: DemoAccountId, exp: Omit<Expense, 'id' | 
   const current = getDemoBudget(demoId)
   const newExp: Expense = {
     ...exp,
-    id: `exp_demo_${Date.now()}`,
+    id: `exp_demo_${demoUid()}`,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -218,7 +227,7 @@ export function deleteDemoCategory(demoId: DemoAccountId, catId: string): void {
 export function addDemoPayment(demoId: DemoAccountId, payment: Omit<Payment, 'id' | 'created_at' | 'updated_at'>): Payment {
   const current = getDemoBudget(demoId)
   const now = new Date().toISOString()
-  const row: Payment = { ...payment, id: `pay_demo_${Date.now()}`, created_at: now, updated_at: now }
+  const row: Payment = { ...payment, id: `pay_demo_${demoUid()}`, created_at: now, updated_at: now }
   saveDemoBudget(demoId, { ...current, payments: [...current.payments, row] })
   return row
 }
@@ -251,7 +260,7 @@ export function addDemoVendor(demoId: DemoAccountId, vendor: Omit<WeddingVendor,
   const current = getDemoVendors(demoId)
   const newVendor: WeddingVendor = {
     ...vendor,
-    id: `v_demo_${Date.now()}`,
+    id: `v_demo_${demoUid()}`,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -300,7 +309,7 @@ export function addDemoGuest(demoId: DemoAccountId, guest: Omit<Guest, 'id' | 'c
   const current = getDemoGuests(demoId)
   const newGuest: Guest = {
     ...guest,
-    id: `g_demo_${Date.now()}`,
+    id: `g_demo_${demoUid()}`,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -337,7 +346,7 @@ export function addDemoRundownItem(demoId: DemoAccountId, item: Omit<RundownItem
   const current = getDemoRundown(demoId)
   const newItem: RundownItem = {
     ...item,
-    id: `rd_demo_${Date.now()}`,
+    id: `rd_demo_${demoUid()}`,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -511,7 +520,7 @@ function adjustDemoFunds(demoId: DemoAccountId, delta: number): void {
 
 export function addDemoSavings(demoId: DemoAccountId, entry: Pick<SavingsEntry, 'wedding_id' | 'user_id' | 'amount' | 'saved_on' | 'note'>): SavingsEntry {
   const now = new Date().toISOString()
-  const row: SavingsEntry = { ...entry, id: `sav_demo_${Date.now()}`, created_at: now, updated_at: now }
+  const row: SavingsEntry = { ...entry, id: `sav_demo_${demoUid()}`, created_at: now, updated_at: now }
   setStored(keySavings(demoId), [row, ...getDemoSavings(demoId)])
   adjustDemoFunds(demoId, row.amount)
   return row

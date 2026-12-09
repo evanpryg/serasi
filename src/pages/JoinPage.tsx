@@ -61,7 +61,7 @@ export function JoinPage() {
   const inviter = preview && preview !== 'invalid' ? preview.inviter_name?.split(' ')[0] : null
 
   return (
-    <div className="grid min-h-dvh bg-canvas lg:grid-cols-2">
+    <div className="grid grid-cols-1 min-h-dvh bg-canvas lg:grid-cols-2">
       <div className="relative hidden lg:block">
         <CoverImage path={null} alt="Pasangan memegang buku nikah" className="absolute inset-0" />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-primary/10 to-transparent" />
@@ -99,7 +99,7 @@ export function JoinPage() {
                 Daftar atau masuk dulu. Setelah itu kamu langsung terhubung ke workspace pernikahan kalian dengan kode{' '}
                 <strong className="tabular text-ink">{formatInviteCode(code)}</strong>.
               </p>
-              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <ButtonLink to="/register" size="lg" icon={<UserPlus className="size-4" aria-hidden />}>
                   Daftar gratis
                 </ButtonLink>

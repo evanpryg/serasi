@@ -12,7 +12,7 @@ const points = [
 
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="grid min-h-dvh bg-canvas lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+    <div className="grid grid-cols-1 min-h-dvh bg-canvas lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <main className="flex flex-col px-4 py-6 sm:px-8">
         <Logo />
         <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10">

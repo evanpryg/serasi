@@ -34,7 +34,7 @@ export function EventFields({ form }: { form: WeddingForm }) {
         error={errors.partnerNames?.message}
         {...register('partnerNames')}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <TextField
           label="Tanggal pernikahan"
           type="date"
@@ -58,7 +58,7 @@ export function EventFields({ form }: { form: WeddingForm }) {
           <fieldset aria-describedby={fieldState.error ? 'event-types-error' : undefined}>
             <legend className="text-sm font-semibold text-ink">Jenis acara</legend>
             <p className="mt-0.5 text-sm text-ink-muted">Pilih semua yang akan kamu rencanakan.</p>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {EVENT_TYPE_OPTIONS.map((opt) => {
                 const checked = field.value.includes(opt.value)
                 return (
@@ -163,7 +163,7 @@ export function StyleFields({ form }: { form: WeddingForm }) {
     formState: { errors },
   } = form
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <SelectField
         label="Gaya pernikahan"
         optional

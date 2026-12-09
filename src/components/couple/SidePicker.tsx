@@ -7,14 +7,15 @@ import { cn } from '@/lib/cn'
 import { SIDE_LABEL, applySideTheme, otherSide, type MemberSide } from '@/lib/side'
 
 const OPTIONS: { side: MemberSide; theme: string; swatch: string; ring: string }[] = [
-  { side: 'cpp', theme: 'Tema Midnight Sapphire', swatch: 'from-[#2c4f8f] via-cpp to-[#0f1f3d]', ring: 'peer-checked:border-cpp peer-checked:ring-cpp/15' },
-  { side: 'cpw', theme: 'Tema Rosé Champagne', swatch: 'from-[#c45a80] via-cpw to-[#5a1a33]', ring: 'peer-checked:border-cpw peer-checked:ring-cpw/15' },
+  { side: 'cpp', theme: 'Tema Midnight Sapphire', swatch: 'bg-cpp', ring: 'peer-checked:border-cpp peer-checked:bg-cpp-soft/50' },
+  { side: 'cpw', theme: 'Tema Rosé Champagne', swatch: 'bg-cpw', ring: 'peer-checked:border-cpw peer-checked:bg-cpw-soft/50' },
 ]
 
 /**
  * Pilihan peran: calon pengantin pria (CPP) atau wanita (CPW).
  * Radio asli (tersembunyi) menjaga navigasi keyboard & pembaca layar; tema langsung
  * dipratinjau saat dipilih agar user melihat warnanya sebelum menyimpan.
+ * Tampilan: panel garis rambut tenang dengan contoh warna bulat (seperti swatch kain), bukan blok warna besar.
  */
 export function SidePicker({
   value,
@@ -32,7 +33,7 @@ export function SidePicker({
 }) {
   const name = useId()
   return (
-    <div role="radiogroup" aria-label="Peranmu di pernikahan" className={cn('grid grid-cols-2 gap-3', className)}>
+    <div role="radiogroup" aria-label="Peranmu di pernikahan" className={cn('grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2 sm:gap-3', className)}>
       {OPTIONS.map((opt) => {
         const label = SIDE_LABEL[opt.side]
         const selected = value === opt.side
@@ -51,36 +52,36 @@ export function SidePicker({
             />
             <span
               className={cn(
-                'flex h-full flex-col rounded-2xl border-2 border-border bg-surface p-3.5 ring-4 ring-transparent transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-card peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary sm:p-4',
+                'flex h-full min-h-16 items-center gap-3 rounded-xl border border-border/80 bg-surface/60 px-3.5 py-3 transition-[border-color,background-color] duration-200 hover:border-border-strong peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary sm:px-4',
                 opt.ring,
               )}
             >
-              <span className={cn('relative flex h-16 items-end overflow-hidden rounded-xl bg-gradient-to-br p-2.5 sm:h-20', opt.swatch)} aria-hidden>
-                {/* Dua cincin emas — motif logo */}
-                <svg viewBox="0 0 40 24" className="absolute right-2.5 top-2.5 h-5 w-8 opacity-90">
-                  <circle cx="14" cy="12" r="8" fill="none" stroke="#d9be85" strokeWidth="1.6" />
-                  <circle cx="26" cy="12" r="8" fill="none" stroke="#f6e6c4" strokeWidth="1.6" />
-                </svg>
-                <span className="font-display text-xl font-semibold italic leading-none text-white">{label.short}</span>
+              {/* Contoh warna tema: bulatan warna peran dengan cincin emas tipis (motif logo). */}
+              <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-gold/50 ring-offset-2 ring-offset-surface">
+                <span className={cn('flex size-full items-center justify-center rounded-full font-display text-[0.8125rem] italic text-white', opt.swatch)}>
+                  {label.short}
+                </span>
               </span>
-              <span className="mt-3 block text-[0.95rem] font-semibold leading-snug text-ink">{label.long}</span>
-              <span className="mt-0.5 block text-xs text-ink-subtle">
-                {disabledSide === opt.side ? 'Dipakai pasanganmu' : opt.theme}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-snug text-ink">{label.long}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-subtle">
+                  {disabledSide === opt.side ? 'Dipakai pasanganmu' : opt.theme}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  'flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
+                  selected ? cn('border-transparent text-white', opt.swatch) : 'border-border-strong',
+                )}
+              >
+                {selected && (
+                  <m.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <Check className="size-3" strokeWidth={3} />
+                  </m.span>
+                )}
               </span>
             </span>
-            {selected && (
-              <m.span
-                initial={{ scale: 0.4, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className={cn(
-                  'absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-surface',
-                  opt.side === 'cpp' ? 'bg-cpp' : 'bg-cpw',
-                )}
-                aria-hidden
-              >
-                <Check className="size-3.5" strokeWidth={3} />
-              </m.span>
-            )}
           </label>
         )
       })}
@@ -127,12 +128,12 @@ export function SideGate() {
       ref={dialogRef}
       aria-labelledby="side-gate-title"
       onCancel={(e) => e.preventDefault()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.5rem] bg-surface p-0 shadow-pop backdrop:bg-ink/50 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-gold/30 bg-surface p-0 shadow-pop backdrop:bg-ink/50 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
-        <p className="text-xs font-medium text-gold-text">Satu akun untuk berdua</p>
-        <h2 id="side-gate-title" className="mt-1.5 font-display text-[1.9rem] font-semibold leading-tight text-ink">
-          Kamu calon pengantin…
+        <p className="eyebrow !text-gold-text">Satu akun untuk berdua</p>
+        <h2 id="side-gate-title" className="mt-2 font-display text-[1.75rem] font-normal leading-tight text-ink">
+          Kamu calon <span className="italic text-primary">pengantin…</span>
         </h2>
         <p className="mt-1.5 text-sm text-ink-muted">
           Warna aplikasi mengikuti peranmu, dan berkas KUA dipisah untuk masing-masing.
