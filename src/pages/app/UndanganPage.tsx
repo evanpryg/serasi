@@ -333,7 +333,7 @@ function UndanganBody({
               >
                 <span
                   className={cn(
-                    'size-6 rounded-full bg-white shadow-sm transition-transform duration-300 ease-out-soft',
+                    'size-6 rounded-full bg-surface shadow-sm transition-transform duration-300 ease-out-soft',
                     invitation.is_published ? 'translate-x-[1.375rem]' : 'translate-x-0.5',
                   )}
                 />
@@ -789,11 +789,11 @@ function UndanganBody({
 function PhonePreview({ groom, bride, date, coverUrl, href }: { groom: string; bride: string; date: string | null; coverUrl: string | null; href: string | null }) {
   const phone = (
     // data-ui: pratinjau ini meniru undangan publik (gaya undangan sendiri), bukan bagian workspace.
-    <div data-ui className="rounded-[2.6rem] border border-gold/40 bg-ink p-2">
-      <div className="relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem] bg-surface">
+    <div data-ui className="rounded-[2.6rem] border border-gold/40 bg-scrim p-2">
+      <div className="force-light relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem] bg-surface">
         {/* absolute! : ImageSlot memasang `relative` sendiri yang menang atas `absolute` (tinggi jadi 0). */}
         <ImageSlot name="undangan-cover-bg" alt="" tone="blush" showSera={false} className="absolute! inset-0" />
-        <div aria-hidden className="absolute left-1/2 top-2 h-4 w-16 -translate-x-1/2 rounded-full bg-ink/90" />
+        <div aria-hidden className="absolute left-1/2 top-2 h-4 w-16 -translate-x-1/2 rounded-full bg-scrim/90" />
         <div className="absolute inset-x-3 bottom-4 top-9 flex flex-col items-center rounded-2xl border border-gold/40 bg-surface/75 px-3 pb-4 pt-5 text-center backdrop-blur-[3px]">
           <p className="text-[0.625rem] font-semibold tracking-[0.22em] text-gold-text">THE WEDDING OF</p>
           <div className="relative mt-2 h-24 w-16 shrink-0 overflow-hidden rounded-[999px] ring-2 ring-white shadow-card">
@@ -1077,7 +1077,7 @@ function PendingThumb({ file, onRemove }: { file: File; onRemove: () => void }) 
   return (
     <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-muted">
       {url && <img src={url} alt="" className="size-full object-cover" />}
-      <span className="absolute inset-x-0 bottom-0 bg-ink/60 py-0.5 text-center text-xs font-semibold text-white">baru</span>
+      <span className="absolute inset-x-0 bottom-0 bg-scrim/60 py-0.5 text-center text-xs font-semibold text-white">baru</span>
       <RemoveThumbButton onRemove={onRemove} />
     </div>
   )
@@ -1092,7 +1092,7 @@ function RemoveThumbButton({ onRemove }: { onRemove: () => void }) {
       aria-label="Hapus foto"
       className="group absolute -right-1.5 -top-1.5 flex size-11 cursor-pointer items-center justify-center"
     >
-      <span className="flex size-6 items-center justify-center rounded-full bg-ink/60 text-white group-hover:bg-danger">
+      <span className="flex size-6 items-center justify-center rounded-full bg-scrim/60 text-white group-hover:bg-danger">
         <X className="size-3.5" aria-hidden />
       </span>
     </button>
@@ -1305,7 +1305,7 @@ function GuestShareCard({ guest, index, invitation, onShared }: { guest: Guest; 
           onClick={onShared}
           aria-label={`Kirim undangan ke ${guest.name} lewat WhatsApp`}
           title="Kirim lewat WhatsApp"
-          className="inline-flex size-11 items-center justify-center rounded-full border border-success/30 text-success transition-colors duration-200 hover:border-success hover:bg-success hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex size-11 items-center justify-center rounded-full border border-success/30 text-success transition-colors duration-200 hover:border-success hover:bg-success hover:text-on-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <MessageCircle className="size-5" aria-hidden />
         </a>

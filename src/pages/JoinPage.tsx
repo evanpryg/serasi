@@ -63,7 +63,7 @@ export function JoinPage() {
   return (
     <div className="grid grid-cols-1 min-h-dvh bg-canvas lg:grid-cols-2">
       <div className="relative hidden lg:block">
-        <CoverImage path={null} alt="Pasangan memegang buku nikah" className="absolute inset-0" />
+        <CoverImage path={null} alt="Tangan pengantin berpegangan saat akad nikah" className="absolute inset-0" />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-primary/10 to-transparent" />
         <p className="absolute bottom-12 left-12 right-12 font-display text-4xl font-medium italic leading-tight text-white">
           Merencanakan berdua,

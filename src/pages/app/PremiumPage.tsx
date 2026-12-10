@@ -520,7 +520,7 @@ function WaitingState({ order }: { order: PaymentOrder | null }) {
             Cek status
           </Button>
           {wa && (
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-white hover:brightness-110">
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-on-fill hover:brightness-110">
               <MessageCircle className="size-4" aria-hidden /> Kirim bukti via WhatsApp
             </a>
           )}

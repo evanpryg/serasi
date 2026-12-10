@@ -36,7 +36,7 @@ export function Journey({ stops, className }: { stops: JourneyStop[]; className?
                 <span
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full border',
-                    s.done ? 'border-success bg-success text-white' : 'border-border-strong text-ink-muted',
+                    s.done ? 'border-success bg-success text-on-fill' : 'border-border-strong text-ink-muted',
                   )}
                 >
                   {s.done ? <Check className="size-4" aria-hidden /> : <Icon className="size-4 stroke-[1.75]" aria-hidden />}

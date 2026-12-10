@@ -15,6 +15,14 @@
 > - **Bisa diklik terlihat:** baris yang bisa diklik punya hover `bg-active/40` dan chevron kanan; sel ringkasan (Beranda) adalah tautan
 >   dengan chevron; aksi berupa tombol bergaris (`border-border-strong`) atau tombol utama solid warna peran. Kepala tabel `text-xs` kalimat biasa.
 > - **Warna:** netral + satu aksen (warna peran) untuk aksi utama dan data; emas hanya untuk "belum dibayar" dan Premium; danger untuk terlambat/lebih.
+>   Tema per peran (keputusan pemilik 2026-12-10): **CPP = Midnight Navy & Gold** (modern, profesional), **CPW = Burgundy & Rose Gold**
+>   (romantis, eksklusif). Token `gold*` adalah aksen peran: emas di CPP, rose gold di CPW. Lihat "Warna" di bawah.
+> - **Terang/gelap:** pilihan di Pengaturan > Tampilan (Terang · Gelap · Perangkat; bawaan Terang) + tombol bulan/matahari di baris akun
+>   sidebar dan saklar "Tema gelap" di menu akun HP. Hanya di dalam `/app` (`<html data-theme="dark">` dipasang AppLayout, `src/lib/theme.ts`,
+>   skrip `index.html` cegah kedip); landing, login, dan undangan tamu selalu terang. Isian berwarna padat memakai `text-on-fill`
+>   (putih di terang, gelap di gelap), latar di belakang dialog/foto memakai `bg-scrim/NN` (selalu gelap). Jangan pakai `text-white`
+>   di atas `bg-primary/cpp/cpw/success/danger`, dan jangan `bg-ink/NN` sebagai scrim.
+>   Pratinjau undangan tamu di dalam app memakai kelas `force-light` agar tetap terang seperti aslinya.
 > - **Beranda:** strip angka kunci (Sisa anggaran | Checklist | Vendor | Tamu) → "Yang perlu diurus" (kiri) + "Catat cepat" (6 tombol) dan Ruang kita (rel kanan).
 > - **Anggaran:** strip ringkasan → Tagihan terdekat (tombol Bayar) → tab acara → panel "Buku anggaran" (tabel lebar penuh) → Jadwal bayar vendor.
 > Komponen: `src/components/layout/AppLayout.tsx`, `src/components/ui/Dream.tsx` (PageHero, Section, StarterTemplate), `src/components/ui/PageKit.tsx`.
@@ -30,26 +38,26 @@ Token diimplementasikan di `src/index.css` (`@theme`). Komponen tidak boleh mema
 - **Hasil pencarian ui-ux-pro-max:** palet "Wedding/Event" (pink) dan gaya "Liquid Glass" ditolak:
   PRD menetapkan deep green/ivory/gold, dan efek blur/translusen menurunkan keterbacaan angka.
 
-## Warna — dua tema mengikuti peran (2026-10-13)
+## Warna — dua tema mengikuti peran, terang dan gelap (2026-12-10)
 Satu akun berdua: **CPP** (calon pengantin pria) dan **CPW** (calon pengantin wanita). Tema mengikuti peran user yang login,
-dipasang di `<html data-side="cpp|cpw">` (`src/lib/side.ts`, skrip kecil di `index.html` mencegah kedip). Tanpa peran (landing/login) = CPP.
-Hijau/maroon lama tidak dipakai lagi. Palet dari pencarian ui-ux-pro-max: "Luxury navy + gold" (Hotel/Hospitality) dan
-"Romantic pink + elegant gold" (Wedding), lalu digelapkan agar terasa premium dan lolos kontras.
+dipasang di `<html data-side="cpp|cpw">` (`src/lib/side.ts`). Tanpa peran (landing/login) = CPP terang.
+Mode gelap: `<html data-theme="dark">` (hanya di `/app`). Navy/burgundy menjadi latar; warna peran menjadi nada terang
+(bukan dibalik), sesuai aturan ui-ux-pro-max `color-dark-mode` dan kontras teks >= 4.5:1 di kedua mode.
 
-| Token | CPP · Midnight Sapphire | CPW · Rosé Champagne | Pakai untuk |
-|---|---|---|---|
-| primary | #1E3A6E (11:1 putih) | #A3385E (6.4:1 putih) | CTA, nav aktif, fokus ring, hero |
-| primary-hover | #172D57 | #872C4D | hover CTA |
-| primary-soft | #E7ECF6 | #F9E8EE | latar chip/nav aktif |
-| partner / -soft / -light | #A3385E / #F9E8EE / #E9B4C6 | #1E3A6E / #E7ECF6 / #A9BEE3 | warna **pasangan** dari sudut pandang yang login |
-| gold-on-dark | #D9BE85 (6.2:1) | #F6E6C4 (5.2:1) | teks emas di atas primary |
-| canvas | #F7F8FB porcelain | #FCF8F8 blush porcelain | latar halaman |
-| surface-muted | #EEF1F7 | #F7EDEF | latar sekunder |
-| border / -strong | #DDE2EC / #C3CBDA | #EEDDE1 / #DCC4CA | garis |
-| ink / -muted / -subtle | #141B2D / #4E5668 / #626A7C | #2A1A20 / #5E4C53 / #6E5B62 | teks (subtle ≥ 4.5:1) |
+| Token | CPP terang | CPW terang | CPP gelap | CPW gelap |
+|---|---|---|---|---|
+| primary (teks putih/gelap) | #1F2C4D (13.8:1) | #7A2643 (9.6:1) | #A9BBEA (on #0E1320) | #EAA6B9 (on #160E12) |
+| primary-hover / -deep | #18233E / #0F182D | #641E37 / #3B0F20 | #C0CEF2 / #1E2B4F | #F2C0CE / #4A1A2C |
+| primary-soft | #E4E8F1 | #F5E5EA | #1D2640 | #3A1C28 |
+| gold (aksen peran) | #B89146 emas | #B7787A rose gold | #D1AD62 | #DDB08E (rose gold tembaga) |
+| gold-text / -soft | #7A5A1E (6.3:1) / #F4ECD9 | #8C4F52 (6.3:1) / #F7EAE6 | #E2C482 / #2B2516 | #ECC4A6 / #33251C |
+| canvas / surface | #F5F4F2 / #FFFFFF | #F8F3F1 / #FFFFFF | #0E1320 / #151B2B | #160E12 / #1F151A |
+| border / -strong | #E6DFD4 / #D3C8B8 | #EBDFD9 / #D9C6BD | #2E3852 / #45506E | #432F38 / #5C4350 |
+| ink / -muted / -subtle | #1F1A17 / #574E47 / #6B625A | #231A1B / #5C4C4D / #6F5F5F | #EEF0F6 / #BCC3D3 / #99A2B8 | #F6EEF1 / #D3C1C7 / #B19CA4 |
 
-Tetap (tidak ikut tema): `cpp` #1E3A6E, `cpp-soft`, `cpw` #A3385E, `cpw-soft` — untuk label/avatar/batang yang menunjuk orang
-tertentu (badge CPP/CPW, avatar, tab Berkas). Gold #C9A66B, gold-text #84652A, gold-soft #F5ECD9, status success/warning/danger sama di kedua tema.
+`partner` = warna peran pasangan (CPP melihat burgundy, CPW melihat navy). `cpp`/`cpw` tetap per orang (avatar, badge,
+kolom Berkas): navy #1F2C4D / burgundy #7A2643 di terang, #A9BBEA / #EAA6B9 di gelap. Pastel nada (`tone-*`) dan status
+punya varian gelap sendiri di `src/index.css`. Maskot Sera memakai `var(--color-gold*)` jadi ikut emas/rose gold.
 
 Status tidak pernah disampaikan hanya dengan warna — selalu ada ikon dan/atau teks.
 

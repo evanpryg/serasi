@@ -139,7 +139,7 @@ function Hero() {
               <source srcSet={DEFAULT_COVER.webp} type="image/webp" />
               <img
                 src={DEFAULT_COVER.jpg}
-                alt="Sepasang pengantin memegang buku nikah merah dan hijau"
+                alt="Tangan sepasang pengantin berpegangan saat akad nikah"
                 className="h-full w-full object-cover object-[50%_45%]"
                 fetchPriority="high"
               />

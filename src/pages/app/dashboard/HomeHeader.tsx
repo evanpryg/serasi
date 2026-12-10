@@ -43,7 +43,7 @@ export function HomeHeader({ wedding, className }: { wedding: Wedding; className
         className="group relative size-14 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:size-16"
       >
         <CoverImage path={wedding.cover_photo_path} alt="" className="absolute inset-0" imgClassName="object-[center_45%]" />
-        <span className="absolute inset-0 flex items-center justify-center bg-ink/0 text-white opacity-0 transition duration-200 group-hover:bg-ink/35 group-hover:opacity-100 group-focus-visible:bg-ink/35 group-focus-visible:opacity-100">
+        <span className="absolute inset-0 flex items-center justify-center bg-scrim/0 text-white opacity-0 transition duration-200 group-hover:bg-scrim/35 group-hover:opacity-100 group-focus-visible:bg-ink/35 group-focus-visible:opacity-100">
           <Camera className="size-4" aria-hidden />
         </span>
       </button>

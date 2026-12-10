@@ -456,7 +456,7 @@ export function ScrollChips<T extends string>({
                   'relative flex h-9 items-center whitespace-nowrap rounded-full px-4 text-meta font-semibold transition-[color,background-color,transform] duration-200',
                   'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
                   active
-                    ? 'bg-ink text-white'
+                    ? 'bg-ink text-surface'
                     : 'bg-surface text-ink-muted shadow-[inset_0_0_0_1px_var(--color-border-strong)] group-hover:text-ink group-hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]',
                 )}
               >
@@ -674,7 +674,7 @@ export function Snackbar({ open, message, actionLabel, onAction, onClose, durati
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
-            className="pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl bg-ink px-4 text-sm text-white shadow-pop"
+            className="pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl bg-ink px-4 text-sm text-surface shadow-pop"
           >
             <span className="min-w-0 flex-1 py-2">{message}</span>
             {actionLabel && onAction && (
@@ -898,7 +898,7 @@ export function ConfirmDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose()
       }}
-      className="m-0 mt-auto max-h-none w-full max-w-none bg-transparent p-4 backdrop:bg-ink/50 sm:m-auto sm:max-w-md"
+      className="m-0 mt-auto max-h-none w-full max-w-none bg-transparent p-4 backdrop:bg-scrim/50 sm:m-auto sm:max-w-md"
     >
       <div className="animate-fade-up w-full rounded-3xl border border-border bg-surface p-5 shadow-pop sm:p-6">
         <div className="flex items-start gap-3">

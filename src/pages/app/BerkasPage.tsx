@@ -388,7 +388,7 @@ function Avatar({ side, name, member }: { side: DocumentSide; name: string; memb
     )
   }
   return (
-    <span aria-hidden className={cn(base, 'text-white', SWITCH_TONE[side])}>
+    <span aria-hidden className={cn(base, 'text-on-fill', SWITCH_TONE[side])}>
       {name.charAt(0).toUpperCase()}
     </span>
   )
@@ -558,7 +558,7 @@ function ConditionRow({
       <span className="flex shrink-0 items-center gap-2">
         <span className="text-xs font-semibold text-ink-muted">{on ? 'Perlu' : 'Tidak perlu'}</span>
         <span aria-hidden className={cn('relative inline-flex h-6 w-10 items-center rounded-full transition-colors', on ? SWITCH_TONE[side] : 'bg-border-strong')}>
-          <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform duration-200', on ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
+          <span className={cn('size-5 rounded-full bg-surface shadow-sm transition-transform duration-200', on ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
         </span>
       </span>
     </button>

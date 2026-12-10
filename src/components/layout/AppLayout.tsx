@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { ChevronRight, Crown, Lock, LogOut, Music, UserPlus, VolumeX, X } from 'lucide-react'
+import { ChevronRight, Crown, Lock, LogOut, Moon, Music, Sun, UserPlus, VolumeX, X } from 'lucide-react'
 import { AnimatePresence, EASE_OUT, SPRING, m } from '@/components/motion'
 import { Logo } from '@/components/ui/Logo'
 import { Sheet } from '@/components/ui/Sheet'
@@ -13,6 +13,7 @@ import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { PremiumProvider, usePremium } from '@/hooks/usePremium'
 import { getCurrentDemoAccount } from '@/lib/demoData'
 import { cn } from '@/lib/cn'
+import { applyTheme, useTheme } from '@/lib/theme'
 import { daysBetween, formatDateShort, formatRupiahShort, parseDateOnly } from '@/lib/format'
 import { GROUPS, NAV, activeGroup, itemActive, type NavGroup, type NavItem } from './nav'
 
@@ -76,6 +77,13 @@ function AppShell() {
   const group = activeGroup(location)
   const fullWidth = FULL_WIDTH_ROUTES.some((p) => location.pathname.startsWith(p))
   const onSignOut = () => void signOut()
+  const { mode } = useTheme()
+
+  // Mode gelap hanya di dalam aplikasi: dipasang di sini, dilepas saat keluar ke halaman publik.
+  useLayoutEffect(() => {
+    applyTheme(mode)
+  }, [mode])
+  useEffect(() => () => applyTheme(null), [])
 
   return (
     <div data-premium={isPremium || undefined} className="relative isolate min-h-dvh lg:flex">
@@ -241,6 +249,8 @@ function AccountRow({ isDemo, onSignOut }: { isDemo: boolean; onSignOut: () => v
   const { user } = useAuth()
   const { me } = useWorkspace()
   const { isPlaying, toggleSound } = useSound()
+  const theme = useTheme()
+  const dark = theme.mode === 'dark'
   return (
     <div className="mt-1.5 flex items-center gap-1 border-t border-border pl-3 pt-2.5">
       <span className="min-w-0 flex-1">
@@ -265,6 +275,16 @@ function AccountRow({ isDemo, onSignOut }: { isDemo: boolean; onSignOut: () => v
         )}
       >
         {isPlaying ? <Music className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+      </button>
+      <button
+        type="button"
+        onClick={theme.toggle}
+        aria-pressed={dark}
+        aria-label="Tema gelap"
+        title={dark ? 'Pakai tema terang' : 'Pakai tema gelap'}
+        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-active hover:text-ink"
+      >
+        {dark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
       </button>
       <button
         type="button"
@@ -369,6 +389,9 @@ function AccountBody({ isDemo, isAdmin, onSignOut }: { isDemo: boolean; isAdmin:
           </li>
         )}
         <li>
+          <ThemeSwitchRow />
+        </li>
+        <li>
           <MusicSwitchRow />
         </li>
       </ul>
@@ -415,6 +438,27 @@ function PanelLink({ item }: { item: NavItem }) {
   )
 }
 
+/** Saklar tema gelap di menu akun (HP/tablet). Pilihan "ikuti perangkat" ada di Pengaturan. */
+function ThemeSwitchRow() {
+  const { mode, toggle } = useTheme()
+  const dark = mode === 'dark'
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      onClick={toggle}
+      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-ink transition-colors hover:bg-active/70"
+    >
+      <Moon className="size-4 shrink-0 text-ink-subtle" aria-hidden />
+      <span className="flex-1">Tema gelap</span>
+      <span aria-hidden className={cn('relative inline-flex h-5 w-8 shrink-0 items-center rounded-full transition-colors', dark ? 'bg-ink' : 'bg-border-strong')}>
+        <span className={cn('size-4 rounded-full bg-surface transition-transform duration-200', dark ? 'translate-x-3.5' : 'translate-x-0.5')} />
+      </span>
+    </button>
+  )
+}
+
 /** Saklar musik latar (tombol melayang hanya ada di halaman publik). */
 function MusicSwitchRow() {
   const { isPlaying, toggleSound } = useSound()
@@ -429,7 +473,7 @@ function MusicSwitchRow() {
       <Music className="size-4 shrink-0 text-ink-subtle" aria-hidden />
       <span className="flex-1">Musik latar</span>
       <span aria-hidden className={cn('relative inline-flex h-5 w-8 shrink-0 items-center rounded-full transition-colors', isPlaying ? 'bg-ink' : 'bg-border-strong')}>
-        <span className={cn('size-4 rounded-full bg-white transition-transform duration-200', isPlaying ? 'translate-x-3.5' : 'translate-x-0.5')} />
+        <span className={cn('size-4 rounded-full bg-surface transition-transform duration-200', isPlaying ? 'translate-x-3.5' : 'translate-x-0.5')} />
       </span>
     </button>
   )

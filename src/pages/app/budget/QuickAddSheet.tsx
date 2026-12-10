@@ -243,7 +243,7 @@ export function QuickAddSheet({ open, onClose, events, categories, summaries, de
               paid ? 'bg-primary' : 'bg-border-strong',
             )}
           >
-            <span className={cn('inline-block size-5 rounded-full bg-white shadow-sm transition-transform', paid ? 'translate-x-6' : 'translate-x-1')} aria-hidden />
+            <span className={cn('inline-block size-5 rounded-full bg-surface shadow-sm transition-transform', paid ? 'translate-x-6' : 'translate-x-1')} aria-hidden />
           </button>
         </label>
 

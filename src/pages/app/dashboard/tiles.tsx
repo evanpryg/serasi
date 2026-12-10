@@ -408,12 +408,12 @@ export function QuickLinks({ className }: { className?: string }) {
             <Link
               to={to}
               className={cn(
-                'flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink/30 hover:bg-surface-muted active:bg-active',
+                'flex h-full min-h-11 min-w-0 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm font-medium leading-tight text-ink transition-colors duration-150 hover:border-ink/30 hover:bg-surface-muted active:bg-active',
                 focusRing,
               )}
             >
               <Icon className="size-4 shrink-0 stroke-[1.75] text-ink-muted" aria-hidden />
-              <span className="min-w-0 truncate">{label}</span>
+              <span className="min-w-0">{label}</span>
             </Link>
           </li>
         ))}

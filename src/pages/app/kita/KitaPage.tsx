@@ -251,17 +251,17 @@ function FeatureRow(props: {
       <Link
         to={to}
         aria-label={ariaLabel}
-        className="group grid min-h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-1 py-5 transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:px-3 lg:py-6"
+        className="group grid min-h-20 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-1 py-5 transition-colors hover:bg-active/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:px-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:py-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]"
       >
         <span className="min-w-0">
           <span className="block text-base font-semibold lg:text-lg leading-tight text-ink">{title}</span>
           <span className="mt-1 block text-meta text-ink-muted">{description}</span>
         </span>
-        <span className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1">
+        <span className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           {loading ? (
             <Skeleton className="h-10 w-full max-w-56 rounded-lg" />
           ) : (
-            <span className="flex items-center gap-3 md:border-l md:border-border/80 md:pl-5">
+            <span className="flex items-center gap-3 md:border-l md:border-border/80 md:pl-5 lg:border-l-0 lg:pl-0 xl:border-l xl:pl-5">
               {ring != null && (
                 <span className="relative shrink-0 text-gold">
                   <ProgressRing value={ring} size={40} stroke={2} />
@@ -278,7 +278,7 @@ function FeatureRow(props: {
             </span>
           )}
         </span>
-        <span className="row-span-1 flex size-11 items-center justify-center rounded-full border border-border/80 text-ink-muted transition-colors group-hover:border-primary/40 group-hover:text-primary md:col-start-4" aria-hidden>
+        <span className="row-span-1 flex size-11 items-center justify-center rounded-full border border-border/80 text-ink-muted transition-colors group-hover:border-primary/40 group-hover:text-primary md:col-start-3 lg:col-start-2 xl:col-start-3" aria-hidden>
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </Link>

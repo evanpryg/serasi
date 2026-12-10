@@ -39,7 +39,7 @@ export function SwitchRow({ label, hint, checked, onChange }: { label: ReactNode
         aria-hidden
         className={cn('relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors', checked ? 'bg-primary' : 'bg-border-strong')}
       >
-        <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform', checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
+        <span className={cn('size-5 rounded-full bg-surface shadow-sm transition-transform', checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
       </span>
     </button>
   )
@@ -241,7 +241,7 @@ function GuestForm({
                 onClick={() => setSide(s)}
                 className={cn(
                   'flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors',
-                  active ? cn(SIDE_TONE[s].bg, 'border-transparent text-white') : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
+                  active ? cn(SIDE_TONE[s].bg, 'border-transparent text-on-fill') : 'border-border text-ink-muted hover:border-border-strong hover:text-ink',
                 )}
               >
                 {active && <Check className="size-4" aria-hidden />}

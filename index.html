@@ -6,13 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F8F5F0" />
     <script>
-      // Pasang tema CPP/CPW sebelum aplikasi dimuat agar tidak berkedip (lihat src/lib/side.ts).
+      // Pasang tema CPP/CPW dan mode gelap sebelum aplikasi dimuat agar tidak berkedip
+      // (lihat src/lib/side.ts dan src/lib/theme.ts). Mode gelap hanya untuk /app.
       try {
+        var root = document.documentElement
         var s = localStorage.getItem('serasi:side')
-        if (s === 'cpp' || s === 'cpw') {
-          document.documentElement.dataset.side = s
-          if (s === 'cpw') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAF5F2')
-        }
+        if (s === 'cpp' || s === 'cpw') root.dataset.side = s
+        var t = localStorage.getItem('serasi:theme')
+        var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark && location.pathname.indexOf('/app') === 0) root.dataset.theme = 'dark'
+        var canvas = root.dataset.theme === 'dark' ? (s === 'cpw' ? '#160e12' : '#0e1320') : s === 'cpw' ? '#f8f3f1' : '#f5f4f2'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', canvas)
       } catch (e) {}
     </script>
     <meta name="description" content="Serasi: rencanakan pernikahan berdua. Anggaran, vendor, checklist, tes kepribadian, dan deep talk untuk calon pengantin Indonesia." />

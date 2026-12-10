@@ -69,7 +69,7 @@ export function PhotoLightbox({ src, alt, onClose, inline }: { src: string; alt:
       role="dialog"
       aria-modal="true"
       aria-label={alt}
-      className="animate-fade-up fixed inset-0 z-[60] flex items-center justify-center bg-ink/85 p-4"
+      className="animate-fade-up fixed inset-0 z-[60] flex items-center justify-center bg-scrim/85 p-4"
       onClick={(e) => {
         e.stopPropagation()
         onClose()

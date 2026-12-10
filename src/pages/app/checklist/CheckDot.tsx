@@ -12,7 +12,7 @@ export function CheckDot({ done, muted = false, fill = 'border-primary bg-primar
       aria-hidden
       className={cn(
         'relative flex size-5 items-center justify-center rounded-full border transition-[background-color,border-color] duration-200',
-        done ? cn(fill, 'text-white') : muted ? 'border-border bg-surface-muted' : 'border-border-strong bg-surface group-hover/check:border-primary',
+        done ? cn(fill, 'text-on-fill') : muted ? 'border-border bg-surface-muted' : 'border-border-strong bg-surface group-hover/check:border-primary',
         className,
       )}
     >

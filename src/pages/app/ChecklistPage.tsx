@@ -753,7 +753,7 @@ function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => v
             className={cn(
               'relative flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-meta font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
               'before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]',
-              active ? 'bg-ink text-white' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
+              active ? 'bg-ink text-surface' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
             )}
           >
             <span className="relative">{o.label}</span>
@@ -775,7 +775,7 @@ function SwitchRow({ label, checked, onChange }: { label: ReactNode; checked: bo
     >
       <span className="flex-1">{label}</span>
       <span aria-hidden className={cn('relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors', checked ? 'bg-primary' : 'bg-border-strong')}>
-        <span className={cn('size-5 rounded-full bg-white shadow-sm transition-transform duration-200', checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
+        <span className={cn('size-5 rounded-full bg-surface shadow-sm transition-transform duration-200', checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5')} />
       </span>
     </button>
   )

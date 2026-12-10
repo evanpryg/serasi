@@ -3,7 +3,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { ReactNode } from 'react'
-import { Camera, Crown, Database, Download, Loader2, LogOut, Save, ShieldAlert, ShieldCheck, Trash2, UserMinus } from 'lucide-react'
+import { Camera, Crown, Database, Download, Loader2, LogOut, Monitor, Moon, Save, ShieldAlert, ShieldCheck, Sun, Trash2, UserMinus } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { getCurrentDemoAccount } from '@/lib/demoData'
@@ -14,6 +14,8 @@ import { PartnerInvite } from '@/components/couple/PartnerInvite'
 import { SidePicker } from '@/components/couple/SidePicker'
 import { SIDE_LABEL, SIDE_TONE, applySideTheme } from '@/lib/side'
 import { cn } from '@/lib/cn'
+import { useTheme, type ThemePref } from '@/lib/theme'
+import { Segmented } from '@/components/ui/PageKit'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { PremiumBadge } from '@/components/premium/Premium'
 import { usePremium } from '@/hooks/usePremium'
@@ -34,6 +36,7 @@ const SECTIONS = [
   { id: 'pasangan', label: 'Pasangan & peran' },
   { id: 'acara', label: 'Tanggal, kota & acara' },
   { id: 'sampul', label: 'Foto sampul' },
+  { id: 'tampilan', label: 'Tampilan' },
   { id: 'paket', label: 'Paket' },
   { id: 'data', label: 'Data kamu' },
 ] as const
@@ -64,6 +67,9 @@ export function SettingsPage() {
           </StaggerItem>
           <StaggerItem>
             <CoverCard />
+          </StaggerItem>
+          <StaggerItem>
+            <AppearanceCard />
           </StaggerItem>
           <StaggerItem>
             <PlanCard />
@@ -145,6 +151,25 @@ function Block({
     >
       {children}
     </Section>
+  )
+}
+
+const THEME_OPTIONS: { value: ThemePref; label: ReactNode }[] = [
+  { value: 'light', label: <span className="inline-flex items-center gap-1.5"><Sun className="size-4" aria-hidden />Terang</span> },
+  { value: 'dark', label: <span className="inline-flex items-center gap-1.5"><Moon className="size-4" aria-hidden />Gelap</span> },
+  { value: 'system', label: <span className="inline-flex items-center gap-1.5"><Monitor className="size-4" aria-hidden />Perangkat</span> },
+]
+
+/** Tema terang/gelap untuk perangkat ini. Warna peran (navy/burgundy) tetap mengikuti peranmu. */
+function AppearanceCard() {
+  const { pref, setPref } = useTheme()
+  const { me } = useWorkspace()
+  const palette = me?.side === 'cpw' ? 'Burgundy & Rose Gold' : 'Midnight Navy & Gold'
+  return (
+    <Block id="tampilan" title="Tampilan" description={`Tema ${palette}. Pilih terang, gelap, atau ikuti pengaturan perangkat.`}>
+      <Segmented label="Tema" options={THEME_OPTIONS} value={pref} onChange={setPref} className="max-w-md" />
+      <p className="mt-2 text-meta text-ink-muted">Hanya berlaku di perangkat ini. Undangan untuk tamu tetap terang.</p>
+    </Block>
   )
 }
 

@@ -97,7 +97,7 @@ export function CoverPhotoControls({ className, tone = 'light' }: { className?: 
 
   const btn =
     tone === 'light'
-      ? 'bg-white/90 text-ink hover:bg-white shadow-sm backdrop-blur'
+      ? 'bg-white/90 text-scrim hover:bg-white shadow-sm backdrop-blur'
       : 'bg-surface text-ink border border-border hover:bg-surface-muted'
 
   return (
@@ -121,7 +121,7 @@ export function CoverPhotoControls({ className, tone = 'light' }: { className?: 
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            className={cn('rounded-full px-3 py-1 text-xs font-semibold', message.tone === 'error' ? 'bg-danger text-white' : 'bg-white/90 text-success')}
+            className={cn('rounded-full px-3 py-1 text-xs font-semibold', message.tone === 'error' ? 'bg-danger text-on-fill' : 'bg-white/90 text-scrim')}
           >
             {message.text}
           </m.p>
@@ -158,7 +158,7 @@ export function MemberAvatar({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white ring-2 ring-white select-none',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-on-fill ring-2 ring-surface select-none',
         SIDE_TONE[resolveSide(member)].bg,
         sizes[size],
         className,
@@ -227,7 +227,7 @@ export function AvatarUploadButton({
             disabled={loading}
             title="Ganti foto profil"
             className={cn(
-              'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 border-white bg-surface shadow-sm transition-colors hover:bg-surface-muted disabled:opacity-60',
+              'absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 border-surface bg-surface shadow-sm transition-colors hover:bg-surface-muted disabled:opacity-60',
               cameraSize,
             )}
           >

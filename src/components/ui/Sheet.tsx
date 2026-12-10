@@ -93,7 +93,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onCloseRef.current()
       }}
-      className="m-0 mt-auto max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-ink/40 sm:m-auto sm:max-w-lg"
+      className="m-0 mt-auto max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-scrim/40 sm:m-auto sm:max-w-lg"
     >
       {open && (
         <div

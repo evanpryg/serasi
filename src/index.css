@@ -1,12 +1,16 @@
 @import 'tailwindcss';
 
+/* Varian dark: hanya aktif di dalam aplikasi (AppLayout memasang <html data-theme="dark">). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
  * Design tokens — lihat design-system/wedding-planner-indonesia/MASTER.md
  * Semua komponen memakai token semantik ini, bukan hex mentah.
  *
  * Tema mengikuti peran user yang login (data-side di <html>, lihat src/lib/side.ts):
- *   cpp = calon pengantin pria  → Midnight Sapphire (biru navy + champagne gold)
- *   cpw = calon pengantin wanita → Rosé Champagne (rosé tua + champagne gold)
+ *   cpp = calon pengantin pria  → Midnight Navy & Gold (modern, profesional)
+ *   cpw = calon pengantin wanita → Burgundy & Rose Gold (romantis, eksklusif)
+ * Token "gold" adalah aksen peran: emas untuk CPP, rose gold untuk CPW.
  * Tanpa data-side (landing, login) memakai tema CPP.
  * Token "partner" selalu warna pasangan dari sudut pandang yang login.
  */
@@ -38,29 +42,33 @@
    */
 
   /* Warna tetap per peran — dipakai untuk label CPP/CPW apa pun tema yang aktif */
-  --color-cpp: #34466f;
-  --color-cpp-soft: #e6eaf2;
-  --color-cpw: #964a60;
-  --color-cpw-soft: #f4e6e8;
+  --color-cpp: #1f2c4d;
+  --color-cpp-soft: #e4e8f1;
+  --color-cpw: #7a2643;
+  --color-cpw-soft: #f5e5ea;
 
-  /* Primary — warna peran user (CPP: Slate Navy, 9:1 dengan putih) */
-  --color-primary: #34466f;
-  --color-primary-hover: #283859;
-  --color-primary-deep: #1b2540;
-  --color-primary-soft: #e6eaf2;
-  --color-primary-light: #a9b5cf;
+  /* Primary — warna peran user (CPP: Midnight Navy, 13.8:1 dengan putih) */
+  --color-primary: #1f2c4d;
+  --color-primary-hover: #18233e;
+  --color-primary-deep: #0f182d;
+  --color-primary-soft: #e4e8f1;
+  --color-primary-light: #a3aec6;
   --color-on-primary: #ffffff;
+  /* Teks/ikon di atas isian berwarna padat (cpp, cpw, success, danger). Putih di terang, gelap di mode gelap. */
+  --color-on-fill: #ffffff;
+  /* Latar gelap di belakang dialog, foto, dan penanda di atas foto: selalu gelap di kedua mode. */
+  --color-scrim: #1f1a17;
 
   /* Partner — warna pasangan */
-  --color-partner: #964a60;
-  --color-partner-soft: #f4e6e8;
-  --color-partner-light: #d9aeb8;
+  --color-partner: #7a2643;
+  --color-partner-soft: #f5e5ea;
+  --color-partner-light: #d5a4b2;
 
-  /* Accent — champagne gold + varian teks yang lolos kontras */
-  --color-gold: #b8955a;
-  --color-gold-soft: #f3ebdd;
-  --color-gold-text: #7a5c28;
-  --color-gold-on-dark: #ead7ae;
+  /* Accent CPP — gold + varian teks yang lolos kontras (6.3:1 di putih) */
+  --color-gold: #b89146;
+  --color-gold-soft: #f4ecd9;
+  --color-gold-text: #7a5a1e;
+  --color-gold-on-dark: #e6cf98;
 
   /* Pastel diredam (nama lama dipertahankan agar semua halaman ikut): dekorasi, chip, ikon. */
   --color-lilac: #d9d2e6;
@@ -116,17 +124,23 @@
   --shadow-glow: 0 16px 36px -18px color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-/* CPW — Dusty Rosé. Primary 6.4:1 dengan putih; ink-subtle >= 4.5:1 di latar terang. */
+/* CPW — Burgundy & Rose Gold. Primary 9.6:1 dengan putih; rose gold teks 6.3:1; ink-subtle >= 4.5:1. */
 :root[data-side='cpw'] {
-  --color-primary: #964a60;
-  --color-primary-hover: #7c3b4f;
-  --color-primary-deep: #4a1f2c;
-  --color-primary-soft: #f4e6e8;
-  --color-primary-light: #d9aeb8;
+  --color-primary: #7a2643;
+  --color-primary-hover: #641e37;
+  --color-primary-deep: #3b0f20;
+  --color-primary-soft: #f5e5ea;
+  --color-primary-light: #d5a4b2;
 
-  --color-partner: #34466f;
-  --color-partner-soft: #e6eaf2;
-  --color-partner-light: #a9b5cf;
+  --color-partner: #1f2c4d;
+  --color-partner-soft: #e4e8f1;
+  --color-partner-light: #a3aec6;
+
+  /* Aksen rose gold menggantikan emas di sisi CPW */
+  --color-gold: #b7787a;
+  --color-gold-soft: #f7eae6;
+  --color-gold-text: #8c4f52;
+  --color-gold-on-dark: #efc6bc;
 
   --color-canvas: #f8f3f1;
   --color-surface-muted: #f5eeec;
@@ -134,6 +148,164 @@
   --color-border: #ebdfd9;
   --color-border-strong: #d9c6bd;
 
+  --color-ink: #231a1b;
+  --color-ink-muted: #5c4c4d;
+  --color-ink-subtle: #6f5f5f;
+}
+
+/*
+ * Mode gelap (pilihan di Pengaturan > Tampilan; bawaan terang). Navy/burgundy menjadi latar,
+ * warna peran menjadi nada terang yang lolos kontras (teks >= 4.5:1, lihat MASTER.md).
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-cpp: #a9bbea;
+  --color-cpp-soft: #1d2640;
+  --color-cpw: #eaa6b9;
+  --color-cpw-soft: #3a1c28;
+
+  --color-primary: #a9bbea;
+  --color-primary-hover: #c0cef2;
+  --color-primary-deep: #1e2b4f;
+  --color-primary-soft: #1d2640;
+  --color-primary-light: #4b5d8e;
+  --color-on-primary: #0e1320;
+  --color-on-fill: #0e1320;
+  --color-scrim: #000000;
+
+  --color-partner: #eaa6b9;
+  --color-partner-soft: #3a1c28;
+  --color-partner-light: #84485b;
+
+  --color-gold: #d1ad62;
+  --color-gold-soft: #2b2516;
+  --color-gold-text: #e2c482;
+  --color-gold-on-dark: #e6cf98;
+
+  --color-lilac: #4a4060;
+  --color-lilac-soft: #221e2b;
+  --color-lilac-ink: #cbbfe6;
+  --color-blush: #5a3a42;
+  --color-blush-soft: #2a1d21;
+  --color-blush-ink: #eab3bf;
+  --color-peach: #5a4234;
+  --color-peach-soft: #2a211b;
+  --color-peach-ink: #e8bd9c;
+  --color-butter: #574b2c;
+  --color-butter-soft: #27231a;
+  --color-butter-ink: #e3cf91;
+  --color-mint: #39503f;
+  --color-mint-soft: #1b241e;
+  --color-mint-ink: #a9d2b5;
+  --color-sky: #36495e;
+  --color-sky-soft: #1a222b;
+  --color-sky-ink: #a9c3e0;
+
+  --color-canvas: #0e1320;
+  --color-surface: #151b2b;
+  --color-surface-muted: #1b2233;
+  --color-active: #232c40;
+  --color-border: #2e3852;
+  --color-border-strong: #45506e;
+
+  --color-ink: #eef0f6;
+  --color-ink-muted: #bcc3d3;
+  --color-ink-subtle: #99a2b8;
+
+  --color-success: #86d0a3;
+  --color-success-soft: #15271d;
+  --color-warning: #e9b46c;
+  --color-warning-soft: #2c2213;
+  --color-danger: #f29488;
+  --color-danger-soft: #301a17;
+
+  --shadow-card: none;
+  --shadow-lift: none;
+  --shadow-pop: 0 18px 48px -18px rgb(0 0 0 / 0.7);
+}
+
+/* Mode gelap CPW: latar anggur gelap, burgundy terang, rose gold. */
+:root[data-theme='dark'][data-side='cpw'] {
+  --color-primary: #eaa6b9;
+  --color-primary-hover: #f2c0ce;
+  --color-primary-deep: #4a1a2c;
+  --color-primary-soft: #3a1c28;
+  --color-primary-light: #84485b;
+  --color-on-primary: #160e12;
+  --color-on-fill: #160e12;
+
+  --color-partner: #a9bbea;
+  --color-partner-soft: #1d2640;
+  --color-partner-light: #4b5d8e;
+
+  /* Rose gold condong tembaga di gelap agar beda jelas dari rosé primary (batang dibayar/belum dibayar). */
+  --color-gold: #ddb08e;
+  --color-gold-soft: #33251c;
+  --color-gold-text: #ecc4a6;
+  --color-gold-on-dark: #f0cdb3;
+
+  --color-canvas: #160e12;
+  --color-surface: #1f151a;
+  --color-surface-muted: #271b21;
+  --color-active: #31222a;
+  --color-border: #432f38;
+  --color-border-strong: #5c4350;
+
+  --color-ink: #f6eef1;
+  --color-ink-muted: #d3c1c7;
+  --color-ink-subtle: #b19ca4;
+}
+
+/* Pratinjau undangan tamu: tetap terang walau aplikasi gelap, karena undangan aslinya terang. */
+:root[data-theme='dark'] .force-light {
+  color-scheme: light;
+  --color-canvas: #f5f4f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f1ee;
+  --color-active: #eceae6;
+  --color-border: #e6dfd4;
+  --color-border-strong: #d3c8b8;
+  --color-ink: #1f1a17;
+  --color-ink-muted: #574e47;
+  --color-ink-subtle: #6b625a;
+  --color-primary: #1f2c4d;
+  --color-primary-hover: #18233e;
+  --color-on-primary: #ffffff;
+  --color-on-fill: #ffffff;
+  --color-gold: #b89146;
+  --color-gold-soft: #f4ecd9;
+  --color-gold-text: #7a5a1e;
+  --color-lilac: #d9d2e6;
+  --color-lilac-soft: #f0edf5;
+  --color-lilac-ink: #5e4f7e;
+  --color-blush: #ebcfd2;
+  --color-blush-soft: #f8eeee;
+  --color-blush-ink: #8e4458;
+  --color-peach: #ebd3c2;
+  --color-peach-soft: #f8efe8;
+  --color-peach-ink: #8a5232;
+  --color-butter: #e9ddbf;
+  --color-butter-soft: #f6f0e2;
+  --color-butter-ink: #765b20;
+  --color-mint: #cbd8c9;
+  --color-mint-soft: #edf2eb;
+  --color-mint-ink: #3d664b;
+  --color-sky: #ccd8e4;
+  --color-sky-soft: #ecf1f6;
+  --color-sky-ink: #3b5d80;
+}
+:root[data-theme='dark'][data-side='cpw'] .force-light {
+  --color-primary: #7a2643;
+  --color-primary-hover: #641e37;
+  --color-gold: #b7787a;
+  --color-gold-soft: #f7eae6;
+  --color-gold-text: #8c4f52;
+  --color-canvas: #f8f3f1;
+  --color-surface-muted: #f5eeec;
+  --color-active: #efe7e5;
+  --color-border: #ebdfd9;
+  --color-border-strong: #d9c6bd;
   --color-ink: #231a1b;
   --color-ink-muted: #5c4c4d;
   --color-ink-subtle: #6f5f5f;

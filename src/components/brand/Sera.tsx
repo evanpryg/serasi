@@ -63,9 +63,9 @@ export function Sera({
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#e9d3a2" />
-          <stop offset="0.5" stopColor="#b8955a" />
-          <stop offset="1" stopColor="#8d6b33" />
+          <stop offset="0" style={{ stopColor: 'var(--color-gold-on-dark)' }} />
+          <stop offset="0.5" style={{ stopColor: 'var(--color-gold)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-gold-text)' }} />
         </linearGradient>
       </defs>
 
@@ -75,7 +75,7 @@ export function Sera({
       {/* cincin emas miring yang berputar pelan di belakang/depan mutiara */}
       <g className="sera-ring">
         <ellipse cx="60" cy="60" rx="50" ry="17" fill="none" stroke={`url(#${gold})`} strokeWidth="1.6" transform="rotate(-18 60 60)" opacity="0.9" />
-        <circle cx="108" cy="46" r="2.4" fill="#fffaf0" stroke="#b8955a" strokeWidth="0.8" />
+        <circle cx="108" cy="46" r="2.4" fill="#fffaf0" style={{ stroke: 'var(--color-gold)' }} strokeWidth="0.8" />
       </g>
 
       <g className={bob ? 'sera-bob' : undefined}>
@@ -124,7 +124,7 @@ function Face({ mood }: { mood: SeraMood }) {
           <path d="M55 71 Q 60 76 65 71" />
         </g>
         {cheek}
-        <path d="M60 86 c -4 -3.5 -6 -1 -4 1.5 l 4 3.5 l 4 -3.5 c 2 -2.5 0 -5 -4 -1.5 z" fill="#b8955a" opacity="0.85" />
+        <path d="M60 86 c -4 -3.5 -6 -1 -4 1.5 l 4 3.5 l 4 -3.5 c 2 -2.5 0 -5 -4 -1.5 z" style={{ fill: 'var(--color-gold)' }} opacity="0.85" />
       </g>
     )
   }
@@ -155,9 +155,8 @@ function Sparkle({ x, y, size, delay }: { x: number; y: number; size: number; de
   return (
     <path
       className="sera-sparkle"
-      style={delay ? { animationDelay: delay } : undefined}
+      style={{ fill: 'var(--color-gold)', ...(delay ? { animationDelay: delay } : {}) }}
       d={`M${x} ${y - s} Q ${x + s * 0.14} ${y - s * 0.14} ${x + s} ${y} Q ${x + s * 0.14} ${y + s * 0.14} ${x} ${y + s} Q ${x - s * 0.14} ${y + s * 0.14} ${x - s} ${y} Q ${x - s * 0.14} ${y - s * 0.14} ${x} ${y - s} Z`}
-      fill="#b8955a"
     />
   )
 }

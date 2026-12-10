@@ -7,8 +7,8 @@ import { cn } from '@/lib/cn'
 import { SIDE_LABEL, applySideTheme, otherSide, type MemberSide } from '@/lib/side'
 
 const OPTIONS: { side: MemberSide; theme: string; swatch: string; ring: string }[] = [
-  { side: 'cpp', theme: 'Tema Midnight Sapphire', swatch: 'bg-cpp', ring: 'peer-checked:border-cpp peer-checked:bg-cpp-soft/50' },
-  { side: 'cpw', theme: 'Tema Rosé Champagne', swatch: 'bg-cpw', ring: 'peer-checked:border-cpw peer-checked:bg-cpw-soft/50' },
+  { side: 'cpp', theme: 'Tema Midnight Navy & Gold', swatch: 'bg-cpp', ring: 'peer-checked:border-cpp peer-checked:bg-cpp-soft/50' },
+  { side: 'cpw', theme: 'Tema Burgundy & Rose Gold', swatch: 'bg-cpw', ring: 'peer-checked:border-cpw peer-checked:bg-cpw-soft/50' },
 ]
 
 /**
@@ -58,7 +58,7 @@ export function SidePicker({
             >
               {/* Contoh warna tema: bulatan warna peran dengan cincin emas tipis (motif logo). */}
               <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-gold/50 ring-offset-2 ring-offset-surface">
-                <span className={cn('flex size-full items-center justify-center rounded-full font-display text-[0.8125rem] italic text-white', opt.swatch)}>
+                <span className={cn('flex size-full items-center justify-center rounded-full font-display text-[0.8125rem] italic text-on-fill', opt.swatch)}>
                   {label.short}
                 </span>
               </span>
@@ -72,7 +72,7 @@ export function SidePicker({
                 aria-hidden
                 className={cn(
                   'flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
-                  selected ? cn('border-transparent text-white', opt.swatch) : 'border-border-strong',
+                  selected ? cn('border-transparent text-on-fill', opt.swatch) : 'border-border-strong',
                 )}
               >
                 {selected && (
@@ -128,7 +128,7 @@ export function SideGate() {
       ref={dialogRef}
       aria-labelledby="side-gate-title"
       onCancel={(e) => e.preventDefault()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-gold/30 bg-surface p-0 shadow-pop backdrop:bg-ink/50 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-gold/30 bg-surface p-0 shadow-pop backdrop:bg-scrim/50 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
         <h2 id="side-gate-title" className="text-lg font-semibold leading-tight text-ink">

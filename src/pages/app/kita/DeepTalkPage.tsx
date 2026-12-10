@@ -559,7 +559,7 @@ function QuestionPanel({ question, ctx, weddingId, onSaved, className }: QProps 
                   onClick={() => void rate(opt.value)}
                   className={cn(
                     'relative min-h-11 cursor-pointer rounded-full border px-2 py-2 text-sm font-semibold transition-colors',
-                    selected ? 'border-transparent text-white' : 'border-border bg-surface text-ink hover:bg-surface-muted',
+                    selected ? 'border-transparent text-on-fill' : 'border-border bg-surface text-ink hover:bg-surface-muted',
                   )}
                 >
                   {selected && (
@@ -621,7 +621,7 @@ function CardDeck({ questions, open, onClose, onAnswer }: { questions: typeof AL
       aria-label="Mode kartu deep talk"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto w-[min(92vw,26rem)] max-w-none overflow-visible bg-transparent p-0 backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[min(92vw,26rem)] max-w-none overflow-visible bg-transparent p-0 backdrop:bg-scrim/60 backdrop:backdrop-blur-sm"
     >
       <div className="flex justify-end pb-3">
         <button type="button" onClick={onClose} className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-muted" aria-label="Tutup mode kartu">
