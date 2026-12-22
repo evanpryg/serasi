@@ -44,7 +44,7 @@ function loadFile(url: string) {
   return file
 }
 
-function prefersStill(): boolean {
+export function prefersStill(): boolean {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
   return Boolean(saveData) || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

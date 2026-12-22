@@ -47,6 +47,10 @@ Tanpa `.env.local`, landing page tetap bisa dibuka; halaman login/aplikasi menam
    - `supabase/migrations/20261014000009_premium_payments.sql` — paket Premium: tabel `plans`, `payment_orders`, `wedding_entitlements`, `app_admins`, RPC pembayaran QRIS, dan batas paket Gratis (lihat **Premium & pembayaran**)
    - `000010` … `000013` — admin, pihak tamu, acara anggaran, undangan digital
    - `supabase/migrations/20261201000014_curhat_ai.sql` — tabel `curhat_messages` untuk **Teman curhat** (lihat bawah)
+   - `supabase/migrations/20261203000015_invitation_vintage.sql` — foto, galeri, love story, kado, dan ucapan undangan digital + bucket publik `invitation-photos`
+   - `supabase/migrations/20261222000016_invitation_theme.sql` — warna undangan digital (jalankan setelah 000015)
+   - `supabase/migrations/20261223000017_invitation_public_login.sql` — undangan yang sudah terbit bisa dibuka tamu yang sedang login
+   - `supabase/migrations/20261223000018_invitation_by_link_only.sql` — undangan hanya terbaca lewat link-nya. Di situs yang sudah berjalan: jalankan **setelah** kode baru tayang
 3. **Uji isolasi di proyek sungguhan:** jalankan `supabase/tests/rls_isolation.sql`, `supabase/tests/couple_access.sql`, dan `supabase/tests/premium_access.sql` di SQL Editor. Hasil yang diharapkan: `SEMUA UJI ISOLASI LULUS` dan `SEMUA UJI AKUN PASANGAN LULUS` (semua data uji di-rollback).
 4. Ambil **Project URL** dan **publishable key** (atau anon key lama) dari *Project Settings → API*, isi ke `.env.local`.
    > ⚠️ Jangan pernah menaruh `service_role` / secret key di variabel `VITE_*`: semua variabel `VITE_*` masuk ke bundle browser.

@@ -238,6 +238,14 @@ export type InvitationPhotos = {
   closing: string
 }
 
+/** Id pilihan warna undangan (lihat src/lib/invitationTheme.ts). */
+export type InvitationTheme = {
+  flower: string
+  paper: string
+  accent: string
+  wood: string
+}
+
 /** Satu babak "Love Story". Disimpan sebagai jsonb array. */
 export type InvitationStory = { title: string; text: string }
 
@@ -267,6 +275,8 @@ export type Invitation = Timestamps & {
   groom_instagram: string
   bride_instagram: string
   music_url: string
+  /** Migration 000016; dinormalkan lewat normalizeTheme. */
+  theme: InvitationTheme
   is_published: boolean
 }
 
@@ -413,6 +423,12 @@ export type Database = {
       get_invite_preview: {
         Args: { p_code: string }
         Returns: { wedding_title: string; wedding_date: string | null; inviter_name: string | null }[]
+      }
+      get_published_invitation: { Args: { p_slug: string }; Returns: Invitation[] }
+      get_invitation_wishes: { Args: { p_invitation_id: string }; Returns: InvitationWish[] }
+      add_invitation_wish: {
+        Args: { p_invitation_id: string; p_name: string; p_attendance: InvitationWish['attendance']; p_message: string }
+        Returns: InvitationWish
       }
       accept_wedding_invite: { Args: { p_code: string }; Returns: string }
       set_my_side: { Args: { p_side: MemberSide }; Returns: undefined }

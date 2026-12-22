@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_THEME, normalizeTheme } from './invitationTheme'
 import type { Invitation, InvitationEvent, InvitationGift, InvitationPhotos, InvitationStory, Wedding } from './database.types'
 
 // ---------------------------------------------------------------------------
@@ -78,6 +79,7 @@ export const invitationSchema = z.object({
   groom_instagram: text(64).transform((v) => v.replace(/^@+/, '')),
   bride_instagram: text(64).transform((v) => v.replace(/^@+/, '')),
   music_url: text(500).refine((v) => v === '' || /^https?:\/\//.test(v), 'Link harus diawali https://'),
+  theme: z.object({ flower: z.string(), paper: z.string(), accent: z.string(), wood: z.string() }).transform(normalizeTheme),
 })
 
 export type InvitationFormInput = z.input<typeof invitationSchema>
@@ -126,6 +128,7 @@ export function defaultInvitationInput(wedding: Wedding): InvitationFormInput {
     groom_instagram: '',
     bride_instagram: '',
     music_url: '',
+    theme: { ...DEFAULT_THEME },
   }
 }
 
@@ -150,6 +153,28 @@ export function invitationToFormInput(inv: Invitation): InvitationFormInput {
     groom_instagram: inv.groom_instagram,
     bride_instagram: inv.bride_instagram,
     music_url: inv.music_url,
+    theme: normalizeTheme(inv.theme),
+  }
+}
+
+/** Isian form yang belum disimpan → undangan untuk pratinjau. Tanpa id (tidak menyentuh ucapan tamu) dan tanpa musik. */
+export function draftInvitation(v: InvitationFormInput): Invitation {
+  return {
+    ...v,
+    id: '',
+    wedding_id: '',
+    created_at: '',
+    updated_at: '',
+    is_published: false,
+    groom_name: v.groom_name.trim() || 'Pria',
+    bride_name: v.bride_name.trim() || 'Wanita',
+    events: normalizeEvents(v.events),
+    photos: normalizePhotos(v.photos),
+    gallery: normalizeGallery(v.gallery),
+    story: normalizeStory(v.story),
+    gifts: normalizeGifts(v.gifts),
+    theme: normalizeTheme(v.theme),
+    music_url: '',
   }
 }
 
@@ -190,6 +215,11 @@ export function invitationUrl(slug: string, guestName?: string): string {
     .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
     .replace(/\.$/, '%2E')
   return `${base}?to=${to}`
+}
+
+/** Link untuk pasangan sendiri: draf ikut tampil dan foto kosong diisi foto contoh. Jangan dibagikan ke tamu. */
+export function invitationPreviewUrl(slug: string): string {
+  return `${invitationUrl(slug, 'Nama Tamu')}&pratinjau=1`
 }
 
 /** Teks undangan siap kirim via WhatsApp, mengikuti format undangan digital pada umumnya. */

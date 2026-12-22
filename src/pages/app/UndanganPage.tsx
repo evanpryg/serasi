@@ -3,7 +3,7 @@
  * bagikan teks undangan via WhatsApp per tamu, lengkap dengan ?to=Nama.
  * Dua tab (hash #kirim / #isi): kirim ke tamu dan isi undangan.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useFieldArray, useForm, type FieldErrors, type Path } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -18,6 +18,7 @@ import {
   Link2,
   MessageCircle,
   MessageSquareHeart,
+  Palette,
   Plus,
   Sparkles,
   Trash2,
@@ -27,6 +28,7 @@ import {
 import { useWedding } from '@/auth/WorkspaceProvider'
 import { useInvitationData, useInvitationWishes, SlugTakenError } from '@/hooks/useInvitation'
 import { useGuestsData } from '@/hooks/usePlanningData'
+import { useIsDesktop } from '@/hooks/useIsDesktop'
 import { Button, ButtonLink, buttonClass } from '@/components/ui/Button'
 import { TextField, FieldShell, inputClass } from '@/components/ui/Field'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
@@ -37,6 +39,7 @@ import { Sera } from '@/components/brand/Sera'
 import { EASE_OUT, m } from '@/components/motion'
 import {
   defaultInvitationInput,
+  invitationPreviewUrl,
   invitationSchema,
   invitationToFormInput,
   invitationUrl,
@@ -47,34 +50,34 @@ import {
   type InvitationFormValues,
 } from '@/lib/invitation'
 import { cn } from '@/lib/cn'
-import { formatDate } from '@/lib/format'
+import { SAMPLE_GALLERY, SAMPLE_PHOTOS } from '@/lib/invitationSamples'
+import { THEME_PRESETS, sameTheme } from '@/lib/invitationTheme'
 import { invitationPhotoUrl, removeInvitationPhoto, uploadInvitationPhoto } from '@/lib/invitationPhoto'
 import { validateItemPhoto } from '@/lib/itemPhoto'
 import type { Guest, Invitation, InvitationPhotos } from '@/lib/database.types'
 import { GuestAvatar } from './guests/GuestBits'
-import pemandangan from '@/assets/undangan/pemandangan.svg?url'
-import sudut from '@/assets/undangan/sudut.svg?url'
-import { Capsule, GapuraHalf } from '@/pages/public/invitation/ornaments'
-import '@/pages/public/invitation/invitation.css'
+import { InvitationPreview, type PendingPhotoUrls } from './undangan/InvitationPreview'
+import { ThemePicker } from './undangan/ThemePicker'
 import { STORY_TEMPLATE, eventTemplate } from './undangan/template'
 
-/** Slot foto undangan beserta keterangan letaknya di halaman publik. */
-const PHOTO_SLOTS: { key: keyof InvitationPhotos; label: string; hint: string }[] = [
-  { key: 'cover', label: 'Foto sampul', hint: 'Di tengah pintu sampul' },
-  { key: 'groom', label: 'Foto mempelai pria', hint: 'Bagian The Groom & Bride' },
-  { key: 'bride', label: 'Foto mempelai wanita', hint: 'Bagian The Groom & Bride' },
-  { key: 'couple', label: 'Foto berdua', hint: 'Bagian Our Journey' },
-  { key: 'closing', label: 'Foto penutup', hint: 'Di akhir undangan' },
+/** Tempat foto di undangan dan jenis foto yang cocok; contohnya di SAMPLE_PHOTOS. */
+const PHOTO_SLOTS: { key: keyof InvitationPhotos; label: string; tip: string }[] = [
+  { key: 'cover', label: 'Foto sampul', tip: 'Berdua, tegak, wajah di tengah' },
+  { key: 'groom', label: 'Foto mempelai pria', tip: 'Sendiri, tegak, setengah badan' },
+  { key: 'bride', label: 'Foto mempelai wanita', tip: 'Sendiri, tegak, setengah badan' },
+  { key: 'couple', label: 'Foto berdua', tip: 'Tegak, foto terbaik kalian' },
+  { key: 'closing', label: 'Foto penutup', tip: 'Berdua, suasana tenang' },
 ]
 
 type Tab = 'kirim' | 'isi'
 const TAB_IDS = { idPrefix: 'undangan-tab', panelId: 'undangan-panel' }
 
-type SectionKey = 'mempelai' | 'foto' | 'cerita' | 'acara' | 'lainnya'
-const SECTION_ORDER: SectionKey[] = ['mempelai', 'foto', 'cerita', 'acara', 'lainnya']
+type SectionKey = 'mempelai' | 'warna' | 'foto' | 'cerita' | 'acara' | 'lainnya'
+const SECTION_ORDER: SectionKey[] = ['mempelai', 'warna', 'foto', 'cerita', 'acara', 'lainnya']
 /** Field form per bagian; dipakai untuk membuka bagian pertama yang punya error. */
 const SECTION_FIELDS: Record<SectionKey, (keyof InvitationFormInput)[]> = {
   mempelai: ['slug', 'groom_name', 'groom_full', 'groom_parents', 'groom_instagram', 'bride_name', 'bride_full', 'bride_parents', 'bride_instagram'],
+  warna: ['theme'],
   foto: ['photos', 'gallery'],
   cerita: ['story'],
   acara: ['events'],
@@ -149,7 +152,7 @@ function UndanganBody({
   const [saved, setSaved] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState(false)
-  const [open, setOpen] = useState<Record<SectionKey, boolean>>({ mempelai: !invitation, foto: false, cerita: false, acara: false, lainnya: false })
+  const [open, setOpen] = useState<Record<SectionKey, boolean>>({ mempelai: !invitation, warna: false, foto: false, cerita: false, acara: false, lainnya: false })
 
   const form = useForm<InvitationFormInput, unknown, InvitationFormValues>({
     resolver: zodResolver(invitationSchema),
@@ -171,10 +174,12 @@ function UndanganBody({
   const galleryValue = watch('gallery')
   const groomName = watch('groom_name')
   const brideName = watch('bride_name')
+  const themeValue = watch('theme')
   const eventValues = watch('events')
   const slugValue = watch('slug')
   const quoteValue = watch('quote_text')
-  const coverFileUrl = useObjectUrl(pendingPhotos.cover ?? null)
+  const pendingUrls = usePendingUrls(pendingPhotos, pendingGallery)
+  const isDesktop = useIsDesktop()
 
   const toggleSection = (key: SectionKey) => (next: boolean) => setOpen((o) => ({ ...o, [key]: next }))
 
@@ -214,11 +219,14 @@ function UndanganBody({
       }
       const result = await save({ ...values, photos, gallery })
       reset(invitationToFormInput(result))
+      const themeSkipped = !sameTheme(result.theme, values.theme)
+      if (themeSkipped) setValue('theme', values.theme, { shouldDirty: true })
       setPendingPhotos({})
       setPendingGallery([])
       setToDelete([])
       for (const p of cleanup) void removeInvitationPhoto(p)
-      setSaved(true)
+      if (themeSkipped) setFormError('Isi undangan tersimpan, tapi warnanya belum. Database perlu diperbarui dulu (migration 000016).')
+      else setSaved(true)
     } catch (e) {
       if (e instanceof SlugTakenError) {
         setFormError('Link undangan ini sudah dipakai pasangan lain. Coba tambahkan angka atau kata lain.')
@@ -249,8 +257,7 @@ function UndanganBody({
   const photoCount = PHOTO_SLOTS.filter(({ key }) => Boolean(pendingPhotos[key] || photosValue?.[key])).length
   const galleryCount = (galleryValue?.length ?? 0) + pendingGallery.length
   const errorMeta = <span className="text-danger">Perlu dicek</span>
-  const coverUrl = coverFileUrl ?? invitationPhotoUrl(photosValue?.cover)
-  const firstDate = eventValues?.find((e) => e.date)?.date ?? wedding.wedding_date ?? null
+  const themeName = THEME_PRESETS.find((p) => sameTheme(p.theme, themeValue))?.label ?? 'Pilihan sendiri'
 
   /** Ringkasan kelengkapan per bagian (kolom pratinjau desktop); klik membuka bagiannya. */
   const progress: { key: SectionKey; label: string; done: boolean; optional?: boolean }[] = [
@@ -264,16 +271,6 @@ function UndanganBody({
     setOpen((o) => ({ ...o, [key]: true }))
     requestAnimationFrame(() => document.getElementById(`undangan-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
-
-  const preview = (
-    <PhonePreview
-      groom={groomName?.trim() || 'Pria'}
-      bride={brideName?.trim() || 'Wanita'}
-      date={firstDate ? formatDate(firstDate) : null}
-      coverUrl={coverUrl}
-      href={invitation ? invitationUrl(invitation.slug, 'Nama Tamu') : null}
-    />
-  )
 
   return (
     <div className="space-y-6 lg:space-y-10">
@@ -302,7 +299,7 @@ function UndanganBody({
               </div>
               <CopyButton text={liveUrl!} label="Salin link undangan" />
               <a
-                href={invitationUrl(invitation.slug, 'Nama Tamu')}
+                href={invitationPreviewUrl(invitation.slug)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
@@ -443,8 +440,27 @@ function UndanganBody({
               </EditorCard>
 
               <EditorCard
-                id={`undangan-foto`}
+                id={`undangan-warna`}
                 index={1}
+                tone="blush"
+                icon={<Palette aria-hidden />}
+                title="Warna"
+                sub={themeName}
+                open={open.warna}
+                onOpenChange={toggleSection('warna')}
+              >
+                {/* HP: pratinjau menempel di atas pilihan warna. Desktop: pratinjaunya di kolom kanan. */}
+                {!isDesktop && open.warna && tab === 'isi' && (
+                  <div className="sticky top-14 z-10 -mx-4 mb-4 bg-canvas px-4 pb-3 pt-2">
+                    <InvitationPreview control={control} pending={pendingUrls} compact />
+                  </div>
+                )}
+                <ThemePicker value={themeValue} onChange={(theme) => setValue('theme', theme, { shouldDirty: true })} />
+              </EditorCard>
+
+              <EditorCard
+                id={`undangan-foto`}
+                index={2}
                 tone="peach"
                 icon={<Images aria-hidden />}
                 title="Foto & galeri"
@@ -454,15 +470,16 @@ function UndanganBody({
                 onOpenChange={toggleSection('foto')}
               >
                 <div className="space-y-3">
-                  <p className="text-meta text-ink-muted">Kosongkan foto yang tidak ingin ditampilkan.</p>
+                  <p className="text-meta text-ink-muted">Foto contoh tidak tampil ke tamu. Ganti dengan foto kalian.</p>
                   <div className="divide-y divide-border/70 border-y border-border/70">
-                    {PHOTO_SLOTS.map(({ key, label, hint }) => (
+                    {PHOTO_SLOTS.map(({ key, label, tip }) => (
                       <PhotoSlot
                         key={key}
                         label={label}
-                        hint={hint}
+                        tip={tip}
+                        sample={SAMPLE_PHOTOS[key]}
                         savedPath={photosValue?.[key] ?? ''}
-                        file={pendingPhotos[key] ?? null}
+                        pendingUrl={pendingUrls.photos[key] ?? null}
                         onPick={(file) => setPendingPhotos((p) => ({ ...p, [key]: file }))}
                         onClear={() => {
                           const curr = getValues(`photos.${key}`)
@@ -480,7 +497,7 @@ function UndanganBody({
                   </div>
                   <GalleryField
                     saved={galleryValue ?? []}
-                    pending={pendingGallery}
+                    pending={pendingUrls.gallery}
                     onAdd={(files) => setPendingGallery((p) => [...p, ...files].slice(0, 12 - (galleryValue?.length ?? 0)))}
                     onRemoveSaved={(i) => {
                       const list = getValues('gallery')
@@ -499,7 +516,7 @@ function UndanganBody({
 
               <EditorCard
                 id={`undangan-cerita`}
-                index={2}
+                index={3}
                 tone="lilac"
                 icon={<BookHeart aria-hidden />}
                 title="Love story"
@@ -552,7 +569,7 @@ function UndanganBody({
 
               <EditorCard
                 id={`undangan-acara`}
-                index={3}
+                index={4}
                 tone="mint"
                 icon={<CalendarHeart aria-hidden />}
                 title="Acara"
@@ -621,7 +638,7 @@ function UndanganBody({
 
               <EditorCard
                 id={`undangan-lainnya`}
-                index={4}
+                index={5}
                 tone="butter"
                 icon={<Gift aria-hidden />}
                 title="Kutipan & kado"
@@ -700,11 +717,9 @@ function UndanganBody({
             {/* Pratinjau langsung (desktop): menempel di samping form, ikut berubah saat diisi. */}
             <aside aria-label="Pratinjau undangan" className="hidden lg:col-span-5 lg:block">
               <div className="sticky top-8 grid grid-cols-1 items-start gap-8 border-t border-border pt-6 xl:grid-cols-[auto_minmax(0,1fr)]">
-                <div className="mx-auto w-[12.5rem] xl:mx-0">{preview}</div>
+                {isDesktop && tab === 'isi' && <InvitationPreview control={control} pending={pendingUrls} className="mx-auto w-64 xl:mx-0" />}
                 <div className="min-w-0">
-                  <p className="eyebrow">Pratinjau langsung</p>
-                  <p className="mt-1 text-base font-semibold lg:text-lg leading-tight text-ink">Sampul untuk tamu</p>
-                  <p className="mt-1 text-meta text-ink-muted">Nama, foto sampul, dan tanggal ikut berubah saat kamu mengisi.</p>
+                  <p className="text-base font-semibold leading-tight text-ink lg:text-lg">Pratinjau langsung</p>
                   <ol className="mt-4 divide-y divide-border/70 border-y border-border/70">
                     {progress.map((row) => (
                       <li key={row.key}>
@@ -720,7 +735,7 @@ function UndanganBody({
                               <span className="sr-only">Sudah diisi</span>
                             </span>
                           ) : (
-                            <span className="shrink-0 text-xs text-ink-subtle">{row.optional ? 'Opsional' : 'Belum'}</span>
+                            !row.optional && <span className="shrink-0 text-xs text-ink-subtle">Belum</span>
                           )}
                         </button>
                       </li>
@@ -761,53 +776,6 @@ function UndanganBody({
           )}
         </form>
       </div>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Pratinjau HP (banner kanan)
-// ---------------------------------------------------------------------------
-
-/** Mockup HP berisi sampul undangan; ikut berubah saat nama/foto/tanggal diubah. */
-function PhonePreview({ groom, bride, date, coverUrl, href }: { groom: string; bride: string; date: string | null; coverUrl: string | null; href: string | null }) {
-  const phone = (
-    // data-ui: pratinjau ini meniru undangan publik (gaya undangan sendiri), bukan bagian workspace.
-    <div data-ui className="rounded-[2.6rem] border border-gold/40 bg-scrim p-2">
-      <div className="inv-root force-light relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem]">
-        <img src={pemandangan} alt="" className="absolute bottom-0 left-1/2 h-1/2 max-w-none -translate-x-1/2" />
-        <GapuraHalf className="absolute inset-y-0 left-0 w-1/2" />
-        <GapuraHalf className="absolute inset-y-0 right-0 w-1/2 -scale-x-100" />
-        <img src={sudut} alt="" className="absolute -left-2 bottom-0 w-[52%]" />
-        <img src={sudut} alt="" className="absolute -right-2 bottom-0 w-[52%] -scale-x-100" />
-        <div className="absolute inset-x-6 bottom-16 top-11 flex flex-col items-center justify-center gap-1.5 text-center">
-          <Capsule src={coverUrl} alt="" initials={`${groom.charAt(0)}&${bride.charAt(0)}`} className="mb-2 h-20 w-14 shrink-0 text-xs" />
-          <p className="inv-smallcaps text-[0.6875rem] text-[var(--inv-ink-soft)]">The Wedding of</p>
-          <p className="inv-smallcaps w-full truncate text-base leading-tight text-[var(--inv-maroon)]">
-            {groom} &amp; {bride}
-          </p>
-          {date && <p className="text-xs text-[var(--inv-ink-soft)]">{date}</p>}
-          <p className="mt-1 text-sm font-semibold leading-tight text-[var(--inv-ink)]">Nama Tamu</p>
-          <span className="rounded-full bg-[#7d5b2c] px-3 py-1 text-xs text-[#fffaf0]">Buka Undangan</span>
-        </div>
-      </div>
-    </div>
-  )
-  return (
-    <div className="w-full">
-      {href ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Buka pratinjau undangan di tab baru"
-          className="block rounded-[2.6rem] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-        >
-          {phone}
-        </a>
-      ) : (
-        <div aria-hidden>{phone}</div>
-      )}
     </div>
   )
 }
@@ -907,52 +875,44 @@ function RepeatHeader({ label, removeLabel, onRemove }: { label: string; removeL
 // Foto undangan
 // ---------------------------------------------------------------------------
 
-/** Pratinjau + pilih satu slot foto undangan. */
+/** Satu tempat foto: foto sekarang (atau foto contohnya) dan tombol ganti. */
 function PhotoSlot({
   label,
-  hint,
+  tip,
+  sample,
   savedPath,
-  file,
+  pendingUrl,
   onPick,
   onClear,
 }: {
   label: string
-  hint: string
+  tip: string
+  sample: string
   savedPath: string
-  file: File | null
+  pendingUrl: string | null
   onPick: (file: File) => void
   onClear: () => void
 }) {
-  const inputId = `inv-photo-${label.replace(/\s+/g, '-')}`
   const [error, setError] = useState<string | null>(null)
-  const fileUrl = useObjectUrl(file)
-  const preview = fileUrl ?? invitationPhotoUrl(savedPath)
-  const has = Boolean(file || savedPath)
+  const own = pendingUrl ?? invitationPhotoUrl(savedPath)
 
   return (
-    <div className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-center sm:gap-4">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-ink">{label}</p>
-        <p className="text-xs text-ink-muted">{hint}</p>
-      </div>
+    <div className="py-3">
       <div className="flex items-center gap-2">
-        <label
-          htmlFor={inputId}
-          className={cn(
-            'flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl border px-1.5 text-sm font-semibold transition-colors duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
-            has ? 'border-border bg-surface text-ink hover:border-border-strong' : 'border-dashed border-border-strong text-primary hover:border-primary/50',
-          )}
-        >
-          {preview ? (
-            <img src={preview} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
-          ) : (
-            <span className="flex size-9 shrink-0 items-center justify-center">
-              <ImagePlus className="size-4.5" aria-hidden />
+        <label className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+          <span className="relative block h-24 w-18 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
+            <img src={own ?? sample} alt="" loading="lazy" className="size-full object-cover" />
+            {!own && <SampleBadge />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink">{label}</span>
+            <span className="block text-xs text-ink-muted">{tip}</span>
+            <span className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong px-3 text-xs font-semibold text-primary transition-colors group-hover:border-primary/50 group-hover:bg-primary-soft">
+              <ImagePlus className="size-3.5" aria-hidden />
+              Ganti foto
             </span>
-          )}
-          <span className="truncate">{has ? 'Ganti foto' : 'Pilih foto'}</span>
+          </span>
           <input
-            id={inputId}
             type="file"
             accept="image/*"
             className="sr-only"
@@ -966,7 +926,7 @@ function PhotoSlot({
             }}
           />
         </label>
-        {has && (
+        {own && (
           <button
             type="button"
             onClick={onClear}
@@ -986,6 +946,10 @@ function PhotoSlot({
   )
 }
 
+function SampleBadge() {
+  return <span className="absolute inset-x-0 bottom-0 bg-scrim/65 py-0.5 text-center text-xs font-semibold text-white">Contoh</span>
+}
+
 /** Galeri: foto tersimpan + foto baru yang menunggu unggah. */
 function GalleryField({
   saved,
@@ -995,7 +959,8 @@ function GalleryField({
   onRemovePending,
 }: {
   saved: string[]
-  pending: File[]
+  /** Foto baru yang menunggu unggah (blob URL). */
+  pending: string[]
   onAdd: (files: File[]) => void
   onRemoveSaved: (index: number) => void
   onRemovePending: (index: number) => void
@@ -1011,8 +976,8 @@ function GalleryField({
         {saved.map((p, i) => (
           <GalleryThumb key={`s-${i}-${p}`} src={invitationPhotoUrl(p)} onRemove={() => onRemoveSaved(i)} />
         ))}
-        {pending.map((f, i) => (
-          <PendingThumb key={`p-${i}-${f.name}`} file={f} onRemove={() => onRemovePending(i)} />
+        {pending.map((url, i) => (
+          <GalleryThumb key={url} src={url} isNew onRemove={() => onRemovePending(i)} />
         ))}
         {total < 12 && (
           <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-strong text-xs font-semibold text-primary transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:border-primary/50">
@@ -1031,26 +996,23 @@ function GalleryField({
             />
           </label>
         )}
+        {total === 0 &&
+          SAMPLE_GALLERY.map((src) => (
+            <div key={src} className="relative aspect-square overflow-hidden rounded-xl bg-surface-muted">
+              <img src={src} alt="" loading="lazy" className="size-full object-cover" />
+              <SampleBadge />
+            </div>
+          ))}
       </div>
     </div>
   )
 }
 
-function GalleryThumb({ src, onRemove }: { src: string | null; onRemove: () => void }) {
+function GalleryThumb({ src, isNew, onRemove }: { src: string | null; isNew?: boolean; onRemove: () => void }) {
   return (
     <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-muted">
       {src && <img src={src} alt="" className="size-full object-cover" />}
-      <RemoveThumbButton onRemove={onRemove} />
-    </div>
-  )
-}
-
-function PendingThumb({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const url = useObjectUrl(file)
-  return (
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-muted">
-      {url && <img src={url} alt="" className="size-full object-cover" />}
-      <span className="absolute inset-x-0 bottom-0 bg-scrim/60 py-0.5 text-center text-xs font-semibold text-white">baru</span>
+      {isNew && <span className="absolute inset-x-0 bottom-0 bg-scrim/60 py-0.5 text-center text-xs font-semibold text-white">baru</span>}
       <RemoveThumbButton onRemove={onRemove} />
     </div>
   )
@@ -1072,18 +1034,39 @@ function RemoveThumbButton({ onRemove }: { onRemove: () => void }) {
   )
 }
 
-function useObjectUrl(file: File | null): string | null {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    if (!file) {
-      setUrl(null)
-      return
+/** Blob URL untuk foto yang belum diunggah; dilepas setelah fotonya diganti, dihapus, atau tersimpan. */
+function usePendingUrls(photos: Partial<Record<keyof InvitationPhotos, File>>, gallery: File[]): PendingPhotoUrls {
+  const made = useRef(new Map<File, string>())
+  const urls = useMemo(() => {
+    const url = (file: File) => {
+      let u = made.current.get(file)
+      if (!u) {
+        u = URL.createObjectURL(file)
+        made.current.set(file, u)
+      }
+      return u
     }
-    const u = URL.createObjectURL(file)
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [file])
-  return url
+    return {
+      photos: Object.fromEntries(Object.entries(photos).map(([key, file]) => [key, url(file)])) as PendingPhotoUrls['photos'],
+      gallery: gallery.map(url),
+    }
+  }, [photos, gallery])
+  useEffect(() => {
+    const used = new Set<File>([...Object.values(photos), ...gallery])
+    for (const [file, u] of made.current) {
+      if (used.has(file)) continue
+      URL.revokeObjectURL(u)
+      made.current.delete(file)
+    }
+  }, [photos, gallery])
+  useEffect(() => {
+    const map = made.current
+    return () => {
+      for (const u of map.values()) URL.revokeObjectURL(u)
+      map.clear()
+    }
+  }, [])
+  return urls
 }
 
 // ---------------------------------------------------------------------------

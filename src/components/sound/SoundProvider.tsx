@@ -21,6 +21,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
   const userPausedRef = useRef(false)
 
   useEffect(() => {
+    // Pratinjau undangan (iframe): musik sudah diputar halaman induknya.
+    if (window.self !== window.top) return
     // Inisialisasi elemen audio di tingkat root
     const audio = new Audio('/audio/bgm.mp3')
     audio.loop = true

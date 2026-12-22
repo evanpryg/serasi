@@ -32,10 +32,10 @@ export async function removeInvitationPhoto(path: string | null | undefined) {
   await db().storage.from(BUCKET).remove([path])
 }
 
-/** URL tampil — sinkron karena bucket publik. Data URL (demo) dikembalikan apa adanya. */
+/** URL tampil — sinkron karena bucket publik. Data URL (demo), blob (belum diunggah), dan foto contoh dikembalikan apa adanya. */
 export function invitationPhotoUrl(path: string | null | undefined): string | null {
   if (!path) return null
-  if (path.startsWith('data:') || path.startsWith('http')) return path
+  if (/^(data:|blob:|http|\/)/.test(path)) return path
   if (!supabase) return null
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }

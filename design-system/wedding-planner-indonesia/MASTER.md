@@ -23,6 +23,10 @@
 > - **Undangan tamu `/u/:slug`:** tampilan dan font sendiri, selalu terang: sampul pintu gebyok yang terbuka 3D, bunga Rive yang mekar,
 >   kelopak jatuh, foto kapsul. Sapaan mengikuti nama di link: `/u/slug?to=Andi+Frimawan` (`guestNameFrom`, `invitationUrl` di `src/lib/invitation.ts`);
 >   tanpa nama = "Tamu Undangan". Ornamen digambar sendiri lewat `npm run build:undangan`; jangan edit isi `src/assets/undangan` langsung.
+>   **Warna** dipilih pasangan di `/app/undangan` > Warna: 8 paduan siap pakai, atau bunga, latar, judul & tombol, dan gapura satu per satu.
+>   Daftarnya di `src/lib/invitationTheme.ts` (hanya id yang disimpan; semua kombinasi diuji kontrasnya); gambar diwarnai ulang di browser oleh
+>   `theme.ts`. Di `invitation.css` pakai `var(--inv-*)`, jangan hex baru. **Foto contoh** (`public/images/undangan-contoh`, Pexels) mengisi foto
+>   yang kosong hanya di pratinjau pasangan, selalu bertanda "Contoh"; tamu tidak pernah melihatnya.
 > - Mode gelap hanya di `/app`.
 
 > **Arah lama 2026-12-10 "Workspace" (riwayat; yang bertentangan dengan bagian di atas tidak berlaku):**

@@ -38,15 +38,16 @@ const RundownPage = named(() => import('@/pages/app/RundownPage'), 'RundownPage'
 const PremiumPage = named(() => import('@/pages/app/PremiumPage'), 'PremiumPage')
 const AdminPaymentsPage = named(() => import('@/pages/app/AdminPaymentsPage'), 'AdminPaymentsPage')
 const UndanganPage = named(() => import('@/pages/app/UndanganPage'), 'UndanganPage')
-// Halaman undangan publik: chunk sendiri karena membawa three.js.
+// Halaman undangan publik: chunk sendiri.
 const InvitationPage = named(() => import('@/pages/public/invitation/InvitationPage'), 'InvitationPage')
+const InvitationPreviewPage = named(() => import('@/pages/public/invitation/InvitationPreviewPage'), 'InvitationPreviewPage')
 
 function Root() {
   // Di dalam aplikasi musik diatur dari Menu/sidebar ("Musik latar"); tombol melayang hanya untuk
   // landing dan halaman publik, agar pojok kanan bawah tidak menutupi angka dan chevron di daftar.
   const { pathname } = useLocation()
   // Undangan punya tombol musik sendiri.
-  const hideSound = pathname.startsWith('/app') || pathname.startsWith('/u/')
+  const hideSound = pathname.startsWith('/app') || pathname.startsWith('/u/') || pathname === '/undangan-pratinjau'
   return (
     <>
       <ScrollRestoration />
@@ -90,6 +91,7 @@ export const router = createBrowserRouter([
       { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/join/:code', element: <JoinPage /> },
       { path: '/u/:slug', element: <InvitationPage /> },
+      { path: '/undangan-pratinjau', element: <InvitationPreviewPage /> },
       {
         element: <RequireAuth />,
         children: [

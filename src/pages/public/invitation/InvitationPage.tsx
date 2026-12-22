@@ -1,6 +1,7 @@
 /**
  * Halaman undangan digital publik: /u/:slug?to=Nama+Tamu
  * Tema "gebyok Jawa": sampul berupa pintu berukir yang terbuka, bunga Rive yang mekar, latar gravur.
+ * Warna mengikuti pilihan pasangan (theme.ts). ?pratinjau=1 dipakai pasangan untuk melihat draf beserta foto contoh.
  * Sapaan di sampul, isi undangan, form ucapan, dan penutup mengikuti nama tamu pada link.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
@@ -27,8 +28,8 @@ import { formatDate } from '@/lib/format'
 import type { Invitation, InvitationEvent, InvitationWish } from '@/lib/database.types'
 import type { RiveArtHandle } from '@/components/brand/RiveArt'
 import { cn } from '@/lib/cn'
-import rimba from '@/assets/undangan/rimba.svg?url'
-import { Bouquet, Capsule, CornerFlowers, FallingPetals, GapuraHalf, NotchFrame } from './ornaments'
+import { Bouquet, Capsule, CornerFlowers, FallingPetals, GapuraHalf, NotchFrame, SampleTag } from './ornaments'
+import { ThemeAssetsContext, useThemeLook, type ThemeLook } from './theme'
 import './invitation.css'
 
 /** Ikon Instagram (lucide tidak lagi menyertakan ikon merek). */
@@ -77,7 +78,8 @@ export function InvitationPage() {
   const { slug } = useParams()
   const [params] = useSearchParams()
   const guestName = guestNameFrom(params)
-  const state = usePublicInvitation(slug)
+  const state = usePublicInvitation(slug, params.has('pratinjau'))
+  const look = useThemeLook(state.status === 'ready' ? state.data.theme : null)
 
   useEffect(() => {
     const prev = document.title
@@ -87,10 +89,10 @@ export function InvitationPage() {
     }
   }, [state])
 
-  if (state.status === 'loading') {
+  if (state.status === 'loading' || (state.status === 'ready' && !look)) {
     return (
       <div className="inv-root flex min-h-dvh items-center justify-center">
-        <Heart className="size-8 animate-pulse text-[#9c2733]" aria-hidden />
+        <Heart className="size-8 animate-pulse text-[var(--inv-maroon)]" aria-hidden />
         <span className="sr-only">Memuat undangan…</span>
       </div>
     )
@@ -99,7 +101,7 @@ export function InvitationPage() {
   if (state.status === 'not_found') {
     return (
       <div className="inv-root flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <Heart className="size-10 text-[#9c2733]" aria-hidden />
+        <Heart className="size-10 text-[var(--inv-maroon)]" aria-hidden />
         <h1 className="inv-smallcaps text-3xl">Undangan tidak ditemukan</h1>
         <p className="max-w-md text-sm text-[var(--inv-ink-soft)]">
           Alamat undangan salah, atau undangannya belum dipublikasikan oleh pasangan pengantin.
@@ -111,15 +113,28 @@ export function InvitationPage() {
     )
   }
 
-  return <InvitationBody inv={state.data} guestName={guestName} />
+  return <InvitationBody inv={state.data} guestName={guestName} look={look!} />
 }
 
 // ---------------------------------------------------------------------------
 // Isi undangan
 // ---------------------------------------------------------------------------
 
-function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string }) {
-  const [opened, setOpened] = useState(false)
+export function InvitationBody({
+  inv,
+  guestName,
+  look,
+  startOpened = false,
+  onOpened,
+}: {
+  inv: Invitation
+  guestName: string
+  look: ThemeLook
+  /** Langsung ke isi, tanpa sampul (pratinjau di halaman pengelola). */
+  startOpened?: boolean
+  onOpened?: () => void
+}) {
+  const [opened, setOpened] = useState(startOpened)
   const target = useMemo(() => countdownTarget(inv.events), [inv.events])
   const mainEvent = inv.events.find((e) => e.date) ?? null
   const mainDate = mainEvent?.date ?? null
@@ -138,7 +153,7 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
   const flowersLeft = useRef<RiveArtHandle>(null)
   const flowersRight = useRef<RiveArtHandle>(null)
   /** Sampul dilepas setelah pintunya selesai terbuka. */
-  const [coverGone, setCoverGone] = useState(false)
+  const [coverGone, setCoverGone] = useState(startOpened)
 
   // Kunci scroll selama sampul belum dibuka.
   useEffect(() => {
@@ -158,6 +173,7 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
     flowersLeft.current?.fire()
     flowersRight.current?.fire()
     setOpened(true)
+    onOpened?.()
     const audio = audioRef.current
     if (audio) {
       audio.volume = 0.6
@@ -177,7 +193,8 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
   }
 
   return (
-    <div className="inv-root relative min-h-dvh overflow-x-clip">
+    <ThemeAssetsContext value={look.assets}>
+    <div className="inv-root relative min-h-dvh overflow-x-clip" style={look.style}>
       {inv.music_url && <audio ref={audioRef} src={inv.music_url} loop preload="none" />}
       {!coverGone && (
         <Cover
@@ -191,12 +208,12 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
           flowersRight={flowersRight}
         />
       )}
-      {opened && <FallingPetals />}
+      {opened && !startOpened && <FallingPetals />}
 
       {/* ---------------- Isi ---------------- */}
       <div className={opened ? 'relative' : 'relative max-h-dvh overflow-hidden'} inert={!opened}>
         {/* Pembuka: nama kedua mempelai di antara pepohonan */}
-        <section className="relative bg-cover bg-center px-5 py-6 sm:px-8" style={{ backgroundImage: `url("${rimba}")` }}>
+        <section className="relative bg-cover bg-center px-5 py-6 sm:px-8" style={{ backgroundImage: `url("${look.assets.rimba}")` }}>
           <div className="mx-auto h-[calc(100dvh-3rem)] max-h-[58rem] min-h-[34rem] max-w-lg">
             <NotchFrame className="flex flex-col items-center justify-center gap-4 px-6 text-center">
               <Bouquet className="w-52" />
@@ -225,7 +242,11 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
               {photo.couple && (
                 <Reveal>
                   <h2 className="inv-smallcaps mb-8 text-center text-3xl text-[var(--inv-gold-soft)]">Our Journey</h2>
-                  <img src={photo.couple} alt={`${inv.groom_name} dan ${inv.bride_name}`} loading="lazy" className="inv-arch aspect-[3/4] w-full border-4 border-[var(--inv-gold-soft)] object-cover" />
+                  <div className="relative">
+                    <img src={photo.couple} alt={`${inv.groom_name} dan ${inv.bride_name}`} loading="lazy" className="inv-arch aspect-[3/4] w-full border-4 border-[var(--inv-gold-soft)] object-cover" />
+                    {/* Kartu kutipan dan buketnya menutupi bagian bawah foto. */}
+                    <SampleTag src={photo.couple} bottom={inv.quote_text ? '6.5rem' : undefined} />
+                  </div>
                 </Reveal>
               )}
               {inv.quote_text && (
@@ -314,8 +335,9 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
                 const wide = i === 0 && inv.gallery.length % 2 === 1
                 return (
                   url && (
-                    <Reveal key={i} delay={(i % 2) * 0.08} className={wide ? 'col-span-2' : undefined}>
+                    <Reveal key={i} delay={(i % 2) * 0.08} className={cn('relative', wide && 'col-span-2')}>
                       <img src={url} alt={`Foto galeri ${i + 1}`} loading="lazy" className={cn('w-full rounded-xl object-cover shadow-md', wide ? 'aspect-[4/3]' : 'aspect-[3/4]')} />
+                      <SampleTag src={url} />
                     </Reveal>
                   )
                 )
@@ -353,6 +375,7 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
 
       {coverGone && <FloatingButtons playing={playing} hasMusic={Boolean(inv.music_url)} onToggleMusic={toggleMusic} />}
     </div>
+    </ThemeAssetsContext>
   )
 }
 
@@ -481,7 +504,7 @@ function Countdown({ target }: { target: Date | null }) {
     <Reveal delay={0.1}>
       <div className="mt-7 flex justify-center gap-2.5 sm:gap-4" role="timer" aria-label="Hitung mundur menuju hari pernikahan">
         {parts.map((p) => (
-          <div key={p.label} className="w-[4.5rem] rounded-xl bg-[rgb(253_249_238/0.96)] px-2 py-3 text-[var(--inv-ink)] shadow-md sm:w-20">
+          <div key={p.label} className="w-[4.5rem] rounded-xl bg-[var(--inv-field)] px-2 py-3 text-[var(--inv-ink)] shadow-md sm:w-20">
             <span className="block text-2xl font-semibold sm:text-3xl">{String(p.value).padStart(2, '0')}</span>
             <span className="inv-sans mt-0.5 block text-xs text-[var(--inv-ink-soft)]">{p.label}</span>
           </div>
@@ -569,7 +592,7 @@ const ATTENDANCE_LABEL: Record<InvitationWish['attendance'], string> = {
 const WISHES_PER_PAGE = 10
 
 function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string }) {
-  const { state, add } = useInvitationWishes(inv.id)
+  const { state, add } = useInvitationWishes(inv.id || null)
   const [name, setName] = useState(guestName)
   const [attendance, setAttendance] = useState<WishInput['attendance'] | ''>('')
   const [message, setMessage] = useState('')
@@ -608,7 +631,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
     <section className="inv-panel px-5 py-16">
       <Reveal className="text-center">
         <h2 className="inv-smallcaps text-3xl text-[var(--inv-gold-soft)]">Doa &amp; Ucapan</h2>
-        <p className="mt-2 text-base text-[#e8dcc2]">{guestName ? `${guestName}, tinggalkan doa untuk kami` : 'Tinggalkan doa untuk kami'}</p>
+        <p className="mt-2 text-base text-[var(--inv-on-panel-soft)]">{guestName ? `${guestName}, tinggalkan doa untuk kami` : 'Tinggalkan doa untuk kami'}</p>
       </Reveal>
       <form onSubmit={(e) => void submit(e)} className="mx-auto mt-7 max-w-xl space-y-3">
         <label className="sr-only" htmlFor="wish-name">
@@ -625,7 +648,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
               onClick={() => setAttendance(v)}
               className={cn(
                 'min-h-11 cursor-pointer rounded-[0.6rem] border px-1 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--inv-gold-soft)]',
-                attendance === v ? 'border-[var(--inv-gold-soft)] bg-[var(--inv-maroon)] font-semibold text-[#fffaf0]' : 'border-[#d8c9a6] bg-[#fbf7ec] text-[var(--inv-ink)]',
+                attendance === v ? 'border-[var(--inv-gold-soft)] bg-[var(--inv-maroon)] font-semibold text-[#fffaf0]' : 'border-[var(--inv-field-line)] bg-[var(--inv-field)] text-[var(--inv-ink)]',
               )}
             >
               {ATTENDANCE_LABEL[v]}
@@ -659,17 +682,17 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
       <div className="mx-auto mt-8 max-w-xl space-y-5">
         {visible.map((w) => (
           <div key={w.id}>
-            <p className="font-semibold text-[#fdf6e6]">
+            <p className="font-semibold text-[var(--inv-cream)]">
               {w.name}
-              <span className="inv-sans ml-2 rounded-full bg-[rgb(255_248_230/0.15)] px-2 py-0.5 text-xs font-medium text-[#e8dcc2]">
+              <span className="inv-sans ml-2 rounded-full bg-[rgb(255_248_230/0.15)] px-2 py-0.5 text-xs font-medium text-[var(--inv-on-panel-soft)]">
                 {ATTENDANCE_LABEL[w.attendance] ?? 'Hadir'}
               </span>
             </p>
-            <p className="mt-0.5 text-base leading-relaxed text-[#eee3c9]">{w.message}</p>
+            <p className="mt-0.5 text-base leading-relaxed text-[var(--inv-on-panel)]">{w.message}</p>
           </div>
         ))}
         {state.status === 'ready' && wishes.length === 0 && (
-          <p className="text-center text-sm text-[#e8dcc2]">Jadilah yang pertama memberikan ucapan &amp; doa.</p>
+          <p className="text-center text-sm text-[var(--inv-on-panel-soft)]">Jadilah yang pertama memberikan ucapan &amp; doa.</p>
         )}
       </div>
 
@@ -679,7 +702,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
             type="button"
             disabled={page === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[#f3e9d2] disabled:opacity-40"
+            className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[var(--inv-on-panel)] disabled:opacity-40"
           >
             Sebelumnya
           </button>
@@ -689,7 +712,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
               type="button"
               onClick={() => setPage(n)}
               aria-current={n === page ? 'page' : undefined}
-              className={`inv-sans size-8 cursor-pointer rounded-lg text-xs ${n === page ? 'bg-[var(--inv-gold)] text-white' : 'text-[#f3e9d2]'}`}
+              className={`inv-sans size-8 cursor-pointer rounded-lg text-xs ${n === page ? 'bg-[var(--inv-gold)] text-white' : 'text-[var(--inv-on-panel)]'}`}
             >
               {n}
             </button>
@@ -698,7 +721,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
             type="button"
             disabled={page === pageCount}
             onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[#f3e9d2] disabled:opacity-40"
+            className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[var(--inv-on-panel)] disabled:opacity-40"
           >
             Berikutnya
           </button>
@@ -716,7 +739,12 @@ function ClosingSection({ inv, guestName, photoUrl }: { inv: Invitation; guestNa
   const rsvp = rsvpLink(inv.rsvp_whatsapp, guestName, `${inv.groom_name} & ${inv.bride_name}`)
   return (
     <footer className="relative overflow-hidden">
-      {photoUrl && <img src={photoUrl} alt="" loading="lazy" className="max-h-[80dvh] w-full object-cover" />}
+      {photoUrl && (
+        <div className="relative">
+          <img src={photoUrl} alt="" loading="lazy" className="max-h-[80dvh] w-full object-cover" />
+          <SampleTag src={photoUrl} />
+        </div>
+      )}
       <CornerFlowers className="absolute -left-4 bottom-12 w-36 sm:w-56" />
       <CornerFlowers className="absolute -right-4 bottom-12 w-36 -scale-x-100 sm:w-56" />
       <div className="relative px-8 pb-48 pt-14 text-center sm:pb-56">
@@ -744,9 +772,10 @@ function ClosingSection({ inv, guestName, photoUrl }: { inv: Invitation; guestNa
         </Reveal>
       </div>
       <div className="relative bg-[var(--inv-brown-deep)] px-6 py-5 text-center">
-        <p className="inv-sans text-xs text-[#e8dcc2]">
+        <p className="inv-sans text-xs text-[var(--inv-on-panel-soft)]">
           Undangan digital dibuat dengan{' '}
-          <Link to="/" className="font-semibold text-[var(--inv-gold-soft)] hover:underline">
+          {/* Di dalam iframe pratinjau, pindah halaman akan mematikan pratinjaunya: buka di tab baru. */}
+          <Link to="/" target={window.parent !== window ? '_blank' : undefined} className="font-semibold text-[var(--inv-gold-soft)] hover:underline">
             Serasi
           </Link>
         </p>
@@ -793,7 +822,7 @@ function FloatingButtons({ playing, hasMusic, onToggleMusic }: { playing: boolea
     }
   }, [auto, stopAuto])
 
-  const btn = 'flex size-11 cursor-pointer items-center justify-center rounded-full border border-[var(--inv-gold)] bg-[rgb(60_49_36/0.82)] text-[#f0e4c8] shadow-lg backdrop-blur-sm'
+  const btn = 'flex size-11 cursor-pointer items-center justify-center rounded-full border border-[var(--inv-gold)] bg-[color-mix(in_srgb,var(--inv-brown-deep)_86%,transparent)] text-[var(--inv-on-panel)] shadow-lg backdrop-blur-sm'
 
   return (
     <div className="fixed bottom-5 right-4 z-20 flex flex-col gap-2.5">

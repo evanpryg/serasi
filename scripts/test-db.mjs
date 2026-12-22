@@ -1,6 +1,7 @@
 // Uji migration + RLS secara lokal tanpa Docker/Supabase: Postgres (PGlite/WASM)
 // dengan stub minimal skema `auth` & `storage` ala Supabase.
-//   npm run test:db
+//   npm run test:db              semua uji, berurutan
+//   npm run test:db -- 1/4       bagian 1 dari 4, supaya bisa dijalankan bersamaan
 // Ini pelengkap, bukan pengganti: tetap jalankan supabase/tests/rls_isolation.sql
 // di proyek Supabase sungguhan sebelum rilis.
 import { PGlite } from '@electric-sql/pglite'
@@ -34,7 +35,7 @@ grant usage on schema storage to anon, authenticated;
 create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
 alter table storage.objects enable row level security;
-grant all on storage.objects to authenticated;
+grant all on storage.objects to anon, authenticated;
 create function storage.foldername(name text) returns text[] language sql immutable as $$
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
 $$;
@@ -60,8 +61,13 @@ const tests = {
   'uji pihak tamu': readFileSync(join(root, 'supabase', 'tests', 'guest_sides.sql'), 'utf8'),
   'uji acara anggaran': readFileSync(join(root, 'supabase', 'tests', 'budget_events.sql'), 'utf8'),
   'uji curhat pribadi': readFileSync(join(root, 'supabase', 'tests', 'curhat_private.sql'), 'utf8'),
+  'uji undangan publik': readFileSync(join(root, 'supabase', 'tests', 'invitation_public.sql'), 'utf8'),
 }
 let failed = false
+
+/** "1/4" = kerjakan hanya kebocoran ke-1, 5, 9, ...; tanpa argumen = semuanya. */
+const [part, parts] = (process.argv[2] ?? '1/1').split('/').map(Number)
+if (!(part >= 1 && part <= parts)) throw new Error('Bagian harus berbentuk 1/4')
 
 async function runAll(db) {
   for (const [name, sql] of Object.entries(tests)) {
@@ -80,7 +86,7 @@ async function runAll(db) {
   if (error) {
     failed = true
     console.error('✗ gagal →', error)
-  } else console.log('✓ migration, uji isolasi, akun pasangan, tabungan bersama, rincian anggaran, peran CPP/CPW + berkas, Premium + pembayaran, pihak tamu, acara anggaran, dan curhat pribadi lulus')
+  } else console.log('✓ migration, uji isolasi, akun pasangan, tabungan bersama, rincian anggaran, peran CPP/CPW + berkas, Premium + pembayaran, pihak tamu, acara anggaran, curhat pribadi, dan undangan publik lulus')
 }
 
 // 2. Mutation test: kebocoran yang sengaja dibuat HARUS terdeteksi
@@ -133,6 +139,22 @@ const mutations = {
      create policy leak on public.curhat_messages for delete to authenticated using (user_id = auth.uid());`,
   'curhat atas nama orang lain': `drop policy "Curhat: owner insert" on public.curhat_messages;
      create policy leak on public.curhat_messages for insert to authenticated with check (true);`,
+  'draf undangan keluar lewat link': `create or replace function public.get_published_invitation(p_slug text)
+     returns setof public.invitations language sql stable security definer set search_path = '' as $f$
+       select i.* from public.invitations i where i.slug = p_slug; $f$;`,
+  'undangan terbuka tanpa slug persis': `create or replace function public.get_published_invitation(p_slug text)
+     returns setof public.invitations language sql stable security definer set search_path = '' as $f$
+       select i.* from public.invitations i where i.slug like p_slug and i.is_published; $f$;`,
+  'semua undangan terbit terdaftar untuk pengguna login': `create policy leak on public.invitations for select to authenticated using (is_published);`,
+  'semua undangan terbit terdaftar untuk tamu': `grant select on public.invitations to anon;
+     create policy leak on public.invitations for select to anon using (is_published);`,
+  'undangan terbit tertutup untuk tamu yang login': `revoke execute on function public.get_published_invitation(text) from authenticated;`,
+  'undangan terbit tertutup untuk tamu': `revoke execute on function public.get_published_invitation(text) from anon;`,
+  'ucapan di draf terbaca pengguna lain': `create or replace function public.get_invitation_wishes(p_invitation_id uuid)
+     returns setof public.invitation_wishes language sql stable security definer set search_path = '' as $f$
+       select w.* from public.invitation_wishes w where w.invitation_id = p_invitation_id; $f$;`,
+  'semua ucapan terdaftar untuk pengguna login': `create policy leak on public.invitation_wishes for select to authenticated using (true);`,
+  'daftar foto undangan terbuka': `create policy leak on storage.objects for select to public using (bucket_id = 'invitation-photos');`,
   'foto item tanpa Premium': `drop policy "Item photos need premium" on storage.objects;`,
   'nominal pesanan tidak unik': `drop index public.payment_orders_open_amount;
      create or replace function public.create_payment_order(p_wedding_id uuid, p_plan_id text default 'premium')
@@ -149,7 +171,7 @@ const mutations = {
        return v;
      end $f$;`,
 }
-for (const [name, sql] of Object.entries(mutations)) {
+for (const [name, sql] of Object.entries(mutations).filter((_, i) => i % parts === part - 1)) {
   const db = await freshDb()
   await db.exec(sql)
   if (await runAll(db)) console.log(`✓ kebocoran terdeteksi: ${name}`)
