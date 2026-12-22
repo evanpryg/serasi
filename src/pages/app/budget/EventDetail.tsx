@@ -94,7 +94,6 @@ export function EventDetail({ group, summaries, items, onOpen, onAdd, onApplyTem
       <Section
         eyebrow={`${group.categories.length} kebutuhan`}
         title={`Kebutuhan ${group.title}`}
-        description="Klik kebutuhan untuk isi rincian dan tandai lunas."
         action={
           group.categories.length > 6 ? (
             <SearchInput value={query} onChange={setQuery} placeholder="Cari kebutuhan" label="Cari kebutuhan" className="w-40 sm:w-60" />

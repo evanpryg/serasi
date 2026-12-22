@@ -43,7 +43,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: BadgeT
 export function ProgressBar({ value, label, tone = 'primary' }: { value: number; label: string; tone?: 'primary' | 'gold' | 'danger' }) {
   const bar = tone === 'danger' ? 'bg-danger' : tone === 'gold' ? 'bg-gold' : 'bg-primary'
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
       <m.div
         className={cn('h-full origin-left rounded-full', bar)}
         initial={{ scaleX: 0 }}

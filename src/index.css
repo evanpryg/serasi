@@ -8,15 +8,15 @@
  * Semua komponen memakai token semantik ini, bukan hex mentah.
  *
  * Tema mengikuti peran user yang login (data-side di <html>, lihat src/lib/side.ts):
- *   cpp = calon pengantin pria  → Midnight Navy & Gold (modern, profesional)
- *   cpw = calon pengantin wanita → Burgundy & Rose Gold (romantis, eksklusif)
- * Token "gold" adalah aksen peran: emas untuk CPP, rose gold untuk CPW.
+ *   cpp = calon pengantin pria  → biru (maskot beruang)
+ *   cpw = calon pengantin wanita → pink (maskot kelinci)
+ * Token "gold" adalah oranye hangat di kedua tema.
  * Tanpa data-side (landing, login) memakai tema CPP.
  * Token "partner" selalu warna pasangan dari sudut pandang yang login.
  */
 @theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Figtree', ui-sans-serif, system-ui, sans-serif;
 
   /* Skala teks (mobile-first, lihat MASTER.md "Tipografi"). Lantai teks 12px = text-xs. */
   --text-page: 1.5rem;
@@ -37,278 +37,292 @@
   --text-money-lg--line-height: 1.05;
 
   /*
-   * Arah "Atelier" (2026-12-09 v2): gading hangat, tinta espresso, emas champagne,
-   * pastel yang diredam (bukan permen). Dewasa, editorial, mewah — bukan kekanakan.
+   * Arah "Kelinci & Beruang" (2026-12-22, contoh dari pemilik): puncak halaman bergradasi warna peran,
+   * kartu putih membulat, maskot Rive, dan satu kartu oranye hangat. Pria biru, wanita pink.
    */
 
-  /* Warna tetap per peran — dipakai untuk label CPP/CPW apa pun tema yang aktif */
-  --color-cpp: #1f2c4d;
-  --color-cpp-soft: #e4e8f1;
-  --color-cpw: #7a2643;
-  --color-cpw-soft: #f5e5ea;
+  /* Warna tetap per peran: label CPP/CPW apa pun tema yang aktif */
+  --color-cpp: #1f60d0;
+  --color-cpp-soft: #e4eeff;
+  --color-cpw: #c4285f;
+  --color-cpw-soft: #ffe6ef;
 
-  /* Primary — warna peran user (CPP: Midnight Navy, 13.8:1 dengan putih) */
-  --color-primary: #1f2c4d;
-  --color-primary-hover: #18233e;
-  --color-primary-deep: #0f182d;
-  --color-primary-soft: #e4e8f1;
-  --color-primary-light: #a3aec6;
+  /* Warna peran (bawaan: CPP biru). hero = puncak halaman; teks putih di atasnya harus besar/tebal (3.5:1). */
+  --color-primary: #1f60d0;
+  --color-primary-hover: #184fb0;
+  --color-primary-deep: #14306b;
+  --color-primary-soft: #e4eeff;
+  --color-primary-light: #a6c6fb;
+  --color-hero: #3b7ff0;
+  --color-hero-2: #a3c8ff;
+
+  --color-partner: #c4285f;
+  --color-partner-soft: #ffe6ef;
+  --color-partner-light: #f9b3cb;
+
+  --color-canvas: #f4f8ff;
+  --color-surface-muted: #eef4fd;
+  --color-active: #e4eeff;
+  --color-border: #dfe9f9;
+  --color-border-strong: #b9cdec;
+
+  --color-ink: #1a1f2c;
+  --color-ink-muted: #4c566b;
+  --color-ink-subtle: #5f6a81;
+
   --color-on-primary: #ffffff;
   /* Teks/ikon di atas isian berwarna padat (cpp, cpw, success, danger). Putih di terang, gelap di mode gelap. */
   --color-on-fill: #ffffff;
   /* Latar gelap di belakang dialog, foto, dan penanda di atas foto: selalu gelap di kedua mode. */
-  --color-scrim: #1f1a17;
+  --color-scrim: #1c1418;
 
-  /* Partner — warna pasangan */
-  --color-partner: #7a2643;
-  --color-partner-soft: #f5e5ea;
-  --color-partner-light: #d5a4b2;
+  /* Oranye hangat: "belum dibayar", Premium, dan kartu sorotan Beranda */
+  --color-gold: #ff9f55;
+  --color-gold-soft: #fff0e0;
+  --color-gold-text: #9a4a0c;
+  --color-gold-on-dark: #ffcf9e;
 
-  /* Accent CPP — gold + varian teks yang lolos kontras (6.3:1 di putih) */
-  --color-gold: #b89146;
-  --color-gold-soft: #f4ecd9;
-  --color-gold-text: #7a5a1e;
-  --color-gold-on-dark: #e6cf98;
+  /* Pastel: chip, ikon, dekorasi */
+  --color-lilac: #ddccfa;
+  --color-lilac-soft: #f5efff;
+  --color-lilac-ink: #6b45b0;
+  --color-blush: #ffc6d9;
+  --color-blush-soft: #ffeef4;
+  --color-blush-ink: #b52a60;
+  --color-peach: #ffcfa8;
+  --color-peach-soft: #fff2e6;
+  --color-peach-ink: #a04a10;
+  --color-butter: #ffe29a;
+  --color-butter-soft: #fff7df;
+  --color-butter-ink: #85600a;
+  --color-mint: #b5ecd2;
+  --color-mint-soft: #e6f9f0;
+  --color-mint-ink: #117a52;
+  --color-sky: #bfdcff;
+  --color-sky-soft: #ebf4ff;
+  --color-sky-ink: #1f62b5;
 
-  /* Pastel diredam (nama lama dipertahankan agar semua halaman ikut): dekorasi, chip, ikon. */
-  --color-lilac: #d9d2e6;
-  --color-lilac-soft: #f0edf5;
-  --color-lilac-ink: #5e4f7e;
-  --color-blush: #ebcfd2;
-  --color-blush-soft: #f8eeee;
-  --color-blush-ink: #8e4458;
-  --color-peach: #ebd3c2;
-  --color-peach-soft: #f8efe8;
-  --color-peach-ink: #8a5232;
-  --color-butter: #e9ddbf;
-  --color-butter-soft: #f6f0e2;
-  --color-butter-ink: #765b20;
-  --color-mint: #cbd8c9;
-  --color-mint-soft: #edf2eb;
-  --color-mint-ink: #3d664b;
-  --color-sky: #ccd8e4;
-  --color-sky-soft: #ecf1f6;
-  --color-sky-ink: #3b5d80;
-
-  /* Surface — gading */
-  --color-canvas: #f5f4f2;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f1ee;
-  /* Pil aktif navigasi & baris terpilih (abu hangat netral, bukan warna peran) */
-  --color-active: #eceae6;
-  --color-border: #e6dfd4;
-  --color-border-strong: #d3c8b8;
-
-  /* Text — espresso */
-  --color-ink: #1f1a17;
-  --color-ink-muted: #574e47;
-  --color-ink-subtle: #6b625a;
 
   /* Status (selalu dipasangkan dengan ikon/teks, tidak hanya warna) */
-  --color-success: #2f6b4a;
-  --color-success-soft: #e7f0e9;
-  --color-warning: #8f5a12;
-  --color-warning-soft: #f8eedb;
-  --color-danger: #b23a30;
-  --color-danger-soft: #f8e7e4;
+  --color-success: #0f7a52;
+  --color-success-soft: #e2f7ee;
+  --color-warning: #97550a;
+  --color-warning-soft: #fff1dc;
+  --color-danger: #c9302f;
+  --color-danger-soft: #ffe9e7;
 
-  --radius-card: 1rem;
-  --radius-blob: 1.25rem;
-  /* Workspace: panel dipisah garis 1px, bukan bayangan. Bayangan hanya untuk yang melayang. */
-  --shadow-card: 0 1px 2px rgb(31 26 23 / 0.03);
-  --shadow-lift: 0 1px 2px rgb(31 26 23 / 0.04);
-  --shadow-pop: 0 18px 48px -18px rgb(31 26 23 / 0.28);
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.375rem;
+  --radius-3xl: 1.875rem;
+  --radius-card: 1.625rem;
+  --radius-blob: 1.625rem;
+  --shadow-card: 0 10px 28px -16px color-mix(in srgb, var(--color-primary) 34%, transparent);
+  --shadow-lift: 0 14px 32px -16px color-mix(in srgb, var(--color-primary) 46%, transparent);
+  --shadow-pop: 0 18px 44px -16px color-mix(in srgb, var(--color-primary-deep) 42%, transparent);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --shadow-glow: 0 16px 36px -18px color-mix(in srgb, var(--color-primary) 55%, transparent);
 }
 
-/* CPW — Burgundy & Rose Gold. Primary 9.6:1 dengan putih; rose gold teks 6.3:1; ink-subtle >= 4.5:1. */
+/* CPW: pink. */
 :root[data-side='cpw'] {
-  --color-primary: #7a2643;
-  --color-primary-hover: #641e37;
-  --color-primary-deep: #3b0f20;
-  --color-primary-soft: #f5e5ea;
-  --color-primary-light: #d5a4b2;
+  --color-primary: #c4285f;
+  --color-primary-hover: #a81f50;
+  --color-primary-deep: #5c1535;
+  --color-primary-soft: #ffe6ef;
+  --color-primary-light: #f9b3cb;
+  --color-hero: #e4568b;
+  --color-hero-2: #fbb4ce;
 
-  --color-partner: #1f2c4d;
-  --color-partner-soft: #e4e8f1;
-  --color-partner-light: #a3aec6;
+  --color-partner: #1f60d0;
+  --color-partner-soft: #e4eeff;
+  --color-partner-light: #a6c6fb;
 
-  /* Aksen rose gold menggantikan emas di sisi CPW */
-  --color-gold: #b7787a;
-  --color-gold-soft: #f7eae6;
-  --color-gold-text: #8c4f52;
-  --color-gold-on-dark: #efc6bc;
+  --color-canvas: #fff6f9;
+  --color-surface-muted: #fdeff4;
+  --color-active: #ffe6ef;
+  --color-border: #fbe1ea;
+  --color-border-strong: #efbfd0;
 
-  --color-canvas: #f8f3f1;
-  --color-surface-muted: #f5eeec;
-  --color-active: #efe7e5;
-  --color-border: #ebdfd9;
-  --color-border-strong: #d9c6bd;
-
-  --color-ink: #231a1b;
-  --color-ink-muted: #5c4c4d;
-  --color-ink-subtle: #6f5f5f;
+  --color-ink: #251b20;
+  --color-ink-muted: #5f4a54;
+  --color-ink-subtle: #735c66;
 }
 
-/*
- * Mode gelap (pilihan di Pengaturan > Tampilan; bawaan terang). Navy/burgundy menjadi latar,
- * warna peran menjadi nada terang yang lolos kontras (teks >= 4.5:1, lihat MASTER.md).
- */
+/* Mode gelap (pilihan di Pengaturan > Tampilan; bawaan terang): malam biru / malam plum. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-cpp: #a9bbea;
-  --color-cpp-soft: #1d2640;
-  --color-cpw: #eaa6b9;
-  --color-cpw-soft: #3a1c28;
+  --color-cpp: #8fb8ff;
+  --color-cpp-soft: #1a2a4a;
+  --color-cpw: #ff9dc0;
+  --color-cpw-soft: #451c30;
 
-  --color-primary: #a9bbea;
-  --color-primary-hover: #c0cef2;
-  --color-primary-deep: #1e2b4f;
-  --color-primary-soft: #1d2640;
-  --color-primary-light: #4b5d8e;
-  --color-on-primary: #0e1320;
-  --color-on-fill: #0e1320;
+  --color-primary: #8fb8ff;
+  --color-primary-hover: #b0ccff;
+  --color-primary-deep: #1a3264;
+  --color-primary-soft: #1a2a4a;
+  --color-primary-light: #44659e;
+  --color-hero: #20448a;
+  --color-hero-2: #1a2f5c;
+  --color-on-primary: #0b1426;
+  --color-on-fill: #0b1426;
   --color-scrim: #000000;
 
-  --color-partner: #eaa6b9;
-  --color-partner-soft: #3a1c28;
-  --color-partner-light: #84485b;
+  --color-partner: #ff9dc0;
+  --color-partner-soft: #451c30;
+  --color-partner-light: #96506d;
 
-  --color-gold: #d1ad62;
-  --color-gold-soft: #2b2516;
-  --color-gold-text: #e2c482;
-  --color-gold-on-dark: #e6cf98;
+  --color-gold: #ffb070;
+  --color-gold-soft: #38261a;
+  --color-gold-text: #ffc595;
+  --color-gold-on-dark: #ffcf9e;
 
-  --color-lilac: #4a4060;
-  --color-lilac-soft: #221e2b;
-  --color-lilac-ink: #cbbfe6;
-  --color-blush: #5a3a42;
-  --color-blush-soft: #2a1d21;
-  --color-blush-ink: #eab3bf;
-  --color-peach: #5a4234;
-  --color-peach-soft: #2a211b;
-  --color-peach-ink: #e8bd9c;
-  --color-butter: #574b2c;
-  --color-butter-soft: #27231a;
-  --color-butter-ink: #e3cf91;
-  --color-mint: #39503f;
-  --color-mint-soft: #1b241e;
-  --color-mint-ink: #a9d2b5;
-  --color-sky: #36495e;
-  --color-sky-soft: #1a222b;
-  --color-sky-ink: #a9c3e0;
+  --color-lilac: #55437c;
+  --color-lilac-soft: #282038;
+  --color-lilac-ink: #d3bfff;
+  --color-blush: #703850;
+  --color-blush-soft: #381c29;
+  --color-blush-ink: #ffb0cb;
+  --color-peach: #6d4830;
+  --color-peach-soft: #33231a;
+  --color-peach-ink: #ffc59c;
+  --color-butter: #665124;
+  --color-butter-soft: #2f2716;
+  --color-butter-ink: #f7d98a;
+  --color-mint: #285f49;
+  --color-mint-soft: #152c23;
+  --color-mint-ink: #92e3bf;
+  --color-sky: #33547f;
+  --color-sky-soft: #182840;
+  --color-sky-ink: #a9ceff;
 
-  --color-canvas: #0e1320;
-  --color-surface: #151b2b;
-  --color-surface-muted: #1b2233;
-  --color-active: #232c40;
-  --color-border: #2e3852;
-  --color-border-strong: #45506e;
+  --color-canvas: #0d1424;
+  --color-surface: #151e33;
+  --color-surface-muted: #1c2740;
+  --color-active: #22304e;
+  --color-border: #26334f;
+  --color-border-strong: #445679;
 
-  --color-ink: #eef0f6;
-  --color-ink-muted: #bcc3d3;
-  --color-ink-subtle: #99a2b8;
+  --color-ink: #eff4ff;
+  --color-ink-muted: #bfcae0;
+  --color-ink-subtle: #9caac4;
 
-  --color-success: #86d0a3;
-  --color-success-soft: #15271d;
-  --color-warning: #e9b46c;
-  --color-warning-soft: #2c2213;
-  --color-danger: #f29488;
-  --color-danger-soft: #301a17;
+  --color-success: #7edcb0;
+  --color-success-soft: #15302a;
+  --color-warning: #ffc27a;
+  --color-warning-soft: #33261a;
+  --color-danger: #ff9d95;
+  --color-danger-soft: #3d1d20;
 
   --shadow-card: none;
   --shadow-lift: none;
   --shadow-pop: 0 18px 48px -18px rgb(0 0 0 / 0.7);
 }
 
-/* Mode gelap CPW: latar anggur gelap, burgundy terang, rose gold. */
 :root[data-theme='dark'][data-side='cpw'] {
-  --color-primary: #eaa6b9;
-  --color-primary-hover: #f2c0ce;
-  --color-primary-deep: #4a1a2c;
-  --color-primary-soft: #3a1c28;
-  --color-primary-light: #84485b;
-  --color-on-primary: #160e12;
-  --color-on-fill: #160e12;
+  --color-primary: #ff9dc0;
+  --color-primary-hover: #ffbdd4;
+  --color-primary-deep: #5a1a36;
+  --color-primary-soft: #451c30;
+  --color-primary-light: #96506d;
+  --color-hero: #8a2850;
+  --color-hero-2: #571d37;
+  --color-on-primary: #220d17;
+  --color-on-fill: #220d17;
 
-  --color-partner: #a9bbea;
-  --color-partner-soft: #1d2640;
-  --color-partner-light: #4b5d8e;
+  --color-partner: #8fb8ff;
+  --color-partner-soft: #1a2a4a;
+  --color-partner-light: #44659e;
 
-  /* Rose gold condong tembaga di gelap agar beda jelas dari rosé primary (batang dibayar/belum dibayar). */
-  --color-gold: #ddb08e;
-  --color-gold-soft: #33251c;
-  --color-gold-text: #ecc4a6;
-  --color-gold-on-dark: #f0cdb3;
+  --color-canvas: #1b0f16;
+  --color-surface: #27171f;
+  --color-surface-muted: #321e28;
+  --color-active: #412735;
+  --color-border: #432a36;
+  --color-border-strong: #6c4757;
 
-  --color-canvas: #160e12;
-  --color-surface: #1f151a;
-  --color-surface-muted: #271b21;
-  --color-active: #31222a;
-  --color-border: #432f38;
-  --color-border-strong: #5c4350;
-
-  --color-ink: #f6eef1;
-  --color-ink-muted: #d3c1c7;
-  --color-ink-subtle: #b19ca4;
+  --color-ink: #fff1f6;
+  --color-ink-muted: #dcc3ce;
+  --color-ink-subtle: #bb9dab;
 }
 
 /* Pratinjau undangan tamu: tetap terang walau aplikasi gelap, karena undangan aslinya terang. */
 :root[data-theme='dark'] .force-light {
   color-scheme: light;
-  --color-canvas: #f5f4f2;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2f1ee;
-  --color-active: #eceae6;
-  --color-border: #e6dfd4;
-  --color-border-strong: #d3c8b8;
-  --color-ink: #1f1a17;
-  --color-ink-muted: #574e47;
-  --color-ink-subtle: #6b625a;
-  --color-primary: #1f2c4d;
-  --color-primary-hover: #18233e;
   --color-on-primary: #ffffff;
   --color-on-fill: #ffffff;
-  --color-gold: #b89146;
-  --color-gold-soft: #f4ecd9;
-  --color-gold-text: #7a5a1e;
-  --color-lilac: #d9d2e6;
-  --color-lilac-soft: #f0edf5;
-  --color-lilac-ink: #5e4f7e;
-  --color-blush: #ebcfd2;
-  --color-blush-soft: #f8eeee;
-  --color-blush-ink: #8e4458;
-  --color-peach: #ebd3c2;
-  --color-peach-soft: #f8efe8;
-  --color-peach-ink: #8a5232;
-  --color-butter: #e9ddbf;
-  --color-butter-soft: #f6f0e2;
-  --color-butter-ink: #765b20;
-  --color-mint: #cbd8c9;
-  --color-mint-soft: #edf2eb;
-  --color-mint-ink: #3d664b;
-  --color-sky: #ccd8e4;
-  --color-sky-soft: #ecf1f6;
-  --color-sky-ink: #3b5d80;
+  --color-primary: #1f60d0;
+  --color-primary-hover: #184fb0;
+  --color-primary-deep: #14306b;
+  --color-primary-soft: #e4eeff;
+  --color-primary-light: #a6c6fb;
+  --color-hero: #3b7ff0;
+  --color-hero-2: #a3c8ff;
+
+  --color-partner: #c4285f;
+  --color-partner-soft: #ffe6ef;
+  --color-partner-light: #f9b3cb;
+
+  --color-canvas: #f4f8ff;
+  --color-surface-muted: #eef4fd;
+  --color-active: #e4eeff;
+  --color-border: #dfe9f9;
+  --color-border-strong: #b9cdec;
+
+  --color-ink: #1a1f2c;
+  --color-ink-muted: #4c566b;
+  --color-ink-subtle: #5f6a81;
+  --color-gold: #ff9f55;
+  --color-gold-soft: #fff0e0;
+  --color-gold-text: #9a4a0c;
+  --color-gold-on-dark: #ffcf9e;
+  --color-lilac: #ddccfa;
+  --color-lilac-soft: #f5efff;
+  --color-lilac-ink: #6b45b0;
+  --color-blush: #ffc6d9;
+  --color-blush-soft: #ffeef4;
+  --color-blush-ink: #b52a60;
+  --color-peach: #ffcfa8;
+  --color-peach-soft: #fff2e6;
+  --color-peach-ink: #a04a10;
+  --color-butter: #ffe29a;
+  --color-butter-soft: #fff7df;
+  --color-butter-ink: #85600a;
+  --color-mint: #b5ecd2;
+  --color-mint-soft: #e6f9f0;
+  --color-mint-ink: #117a52;
+  --color-sky: #bfdcff;
+  --color-sky-soft: #ebf4ff;
+  --color-sky-ink: #1f62b5;
 }
 :root[data-theme='dark'][data-side='cpw'] .force-light {
-  --color-primary: #7a2643;
-  --color-primary-hover: #641e37;
-  --color-gold: #b7787a;
-  --color-gold-soft: #f7eae6;
-  --color-gold-text: #8c4f52;
-  --color-canvas: #f8f3f1;
-  --color-surface-muted: #f5eeec;
-  --color-active: #efe7e5;
-  --color-border: #ebdfd9;
-  --color-border-strong: #d9c6bd;
-  --color-ink: #231a1b;
-  --color-ink-muted: #5c4c4d;
-  --color-ink-subtle: #6f5f5f;
+  --color-primary: #c4285f;
+  --color-primary-hover: #a81f50;
+  --color-primary-deep: #5c1535;
+  --color-primary-soft: #ffe6ef;
+  --color-primary-light: #f9b3cb;
+  --color-hero: #e4568b;
+  --color-hero-2: #fbb4ce;
+
+  --color-partner: #1f60d0;
+  --color-partner-soft: #e4eeff;
+  --color-partner-light: #a6c6fb;
+
+  --color-canvas: #fff6f9;
+  --color-surface-muted: #fdeff4;
+  --color-active: #ffe6ef;
+  --color-border: #fbe1ea;
+  --color-border-strong: #efbfd0;
+
+  --color-ink: #251b20;
+  --color-ink-muted: #5f4a54;
+  --color-ink-subtle: #735c66;
 }
 
 @layer base {
@@ -332,8 +346,20 @@
   h1, h2, h3, h4 {
     text-wrap: balance;
   }
+  .font-display {
+    font-weight: 800;
+  }
+  /* Judul panel di aplikasi memakai huruf judul (undangan tamu punya hurufnya sendiri). */
+  .app-shell :is(h2, h3) {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
   p {
     text-wrap: pretty;
+  }
+  /* Kolom cari punya tombol hapus sendiri. */
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
   }
   :focus-visible {
     outline: 2px solid var(--color-primary);
@@ -348,12 +374,12 @@
 @utility font-display {
   font-family: var(--font-display);
   font-variant-numeric: lining-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-/* Angka besar (rupiah, persen, hitungan): sans tegak, digit sama lebar, rapat */
+/* Angka besar (rupiah, persen, hitungan): huruf judul yang gemuk, rapat */
 @utility font-num {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: 'tnum' 1, 'lnum' 1;
   letter-spacing: -0.025em;
@@ -366,32 +392,57 @@
 }
 
 /*
- * Latar aplikasi workspace: satu warna gading yang rata (tanpa sapuan warna atau butiran),
- * supaya panel putih dan tombol terbaca sebagai alat kerja, bukan halaman promosi.
+ * Puncak halaman aplikasi. Beranda: gradasi warna peran yang memudar ke kanvas (header HP memakai warna
+ * --color-hero yang sama, jadi menyambung). Halaman lain: rona tipis saja di laptop.
  */
 .app-backdrop {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 27rem;
   z-index: -1;
   pointer-events: none;
-  background: var(--color-canvas);
+}
+.app-backdrop[data-home='true'] {
+  background: linear-gradient(to bottom, var(--color-hero) 0, var(--color-hero) 6rem, color-mix(in oklab, var(--color-hero) 82%, var(--color-hero-2)) 11rem, var(--color-hero-2) 18rem, var(--color-canvas) 100%);
+}
+@media (min-width: 64rem) {
+  .app-backdrop[data-home='false'] {
+    background: linear-gradient(to bottom, var(--color-primary-soft), var(--color-canvas));
+  }
 }
 
 @layer components {
-/* Permukaan navigasi & panel melayang: putih padat dengan garis 1px (tanpa kaca/blur). */
+/* Kartu putih melayang lembut di atas kanvas. */
+.rounded-card.bg-surface {
+  box-shadow: var(--shadow-card);
+}
+
+/* Kartu sorotan oranye di Beranda. Teksnya selalu gelap, juga di mode gelap. */
+.sun-card {
+  --color-ink: #2b1a10;
+  --color-ink-muted: #56351d;
+  background: linear-gradient(120deg, #ffcb94, #ff9c5e);
+  color: #2b1a10;
+}
+
 .glass {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
 }
 
-/* Elemen yang bisa diklik: garis menebal saat hover (tanpa melompat). */
+/* Elemen yang bisa diklik: terangkat sedikit saat hover, mengecil sedikit saat ditekan. */
 .lift {
-  transition: border-color 160ms, background-color 160ms;
+  transition: border-color 200ms, background-color 200ms, transform 260ms var(--ease-spring), box-shadow 260ms;
 }
 @media (hover: hover) {
   .lift:hover {
     border-color: var(--color-border-strong);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
   }
+}
+.lift:active {
+  transform: scale(0.98);
 }
 
 /* Bingkai garis rambut emas tipis di sekeliling elemen ber-radius. Pakai bersama class rounded-*. */
@@ -428,14 +479,14 @@
 .tone-mint { --tone: var(--color-mint); --tone-2: var(--color-sky); --tone-soft: var(--color-mint-soft); --tone-ink: var(--color-mint-ink); }
 .tone-sky { --tone: var(--color-sky); --tone-2: var(--color-lilac); --tone-soft: var(--color-sky-soft); --tone-ink: var(--color-sky-ink); }
 
-/* Ikon dalam wadah netral (bukan lingkaran berwarna). */
+/* Ikon dalam wadah pastel; ikut nada tone-* bila ada. */
 .icon-blob {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-surface-muted);
-  color: var(--color-ink-muted);
-  border-radius: 0.625rem;
+  background: var(--tone-soft, var(--color-primary-soft));
+  color: var(--tone-ink, var(--color-primary));
+  border-radius: 0.875rem;
 }
 
 /* Garis pemisah editorial: rambut tipis dengan titik emas di tengah. */
@@ -462,7 +513,7 @@
   color: var(--color-ink-subtle);
 }
 
-/* Maskot Sera (mutiara): mengapung pelan, cincin berputar, kerlip. */
+/* Sera: mengapung pelan, daun hati bergoyang, kerlip. */
 @keyframes sera-blink {
   0%, 92%, 100% { transform: scaleY(1); }
   95% { transform: scaleY(0.1); }
@@ -471,9 +522,9 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
-@keyframes sera-ring {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes sera-leaf {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
 }
 @keyframes sera-sparkle {
   0%, 100% { transform: scale(0.5); opacity: 0.2; }
@@ -481,9 +532,9 @@
 }
 .sera-eye { transform-box: fill-box; transform-origin: center; animation: sera-blink 5.2s infinite; }
 .sera-bob { animation: sera-bob 5s ease-in-out infinite; }
-.sera-ring { transform-box: view-box; transform-origin: 60px 60px; animation: sera-ring 24s linear infinite; }
-.sera-waving .sera-ring,
-.group:hover .sera-ring { animation-duration: 4s; }
+.sera-leaf { transform-box: view-box; transform-origin: 60px 28px; animation: sera-leaf 3.6s ease-in-out infinite; }
+.sera-waving .sera-leaf,
+.group:hover .sera-leaf { animation-duration: 0.9s; }
 .sera-sparkle { transform-box: fill-box; transform-origin: center; animation: sera-sparkle 3.2s ease-in-out infinite; }
 
 @keyframes float-soft {
@@ -550,7 +601,7 @@
 
 
 @layer components {
-/* Tombol utama: satu warna peran padat, tanpa kilau atau bayangan. */
+/* Tombol utama: warna peran padat. */
 .btn-dream {
   background: var(--color-primary);
   transition: background-color 160ms;

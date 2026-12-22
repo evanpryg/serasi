@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Brain, Heart, PiggyBank } from 'lucide-react'
 import { EASE_OUT, m } from '@/components/motion'
-import { DEFAULT_COVER } from '@/lib/config'
+import { Maskot } from '@/components/brand/Maskot'
 import { Logo } from '@/components/ui/Logo'
 
 const points = [
@@ -16,36 +16,32 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       <main className="flex flex-col px-4 py-6 sm:px-8">
         <Logo />
         <div className="mx-auto flex w-full max-w-[26rem] flex-1 flex-col justify-center py-10">
-          <h1 className="font-display text-4xl font-semibold leading-tight text-ink">{title}</h1>
+          <Maskot scene="berdua" className="-ml-3 mb-4 w-44 lg:hidden" />
+          <h1 className="font-display text-[2rem] leading-tight text-ink lg:text-4xl">{title}</h1>
           {subtitle && <p className="mt-2 text-ink-muted">{subtitle}</p>}
           <m.div className="mt-8" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE_OUT, delay: 0.1 }}>{children}</m.div>
           {footer && <div className="mt-8 text-center text-sm text-ink-muted">{footer}</div>}
         </div>
       </main>
 
-      <aside className="relative hidden overflow-hidden bg-primary lg:block" aria-hidden>
-        <m.picture className="absolute inset-0 block" initial={{ scale: 1.08, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.4, ease: EASE_OUT }}>
-          <source srcSet={DEFAULT_COVER.webp} type="image/webp" />
-          <img src={DEFAULT_COVER.jpg} alt="" className="h-full w-full object-cover" />
-        </m.picture>
-        <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/55 to-primary/10" />
+      <aside className="relative m-3 hidden overflow-hidden rounded-[2rem] bg-gradient-to-b from-hero to-hero-2 lg:block" aria-hidden>
         <m.div
-          className="relative flex h-full flex-col justify-end p-12 xl:p-16"
+          className="flex h-full flex-col justify-between p-12 xl:p-16"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.3 }}
+          transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.15 }}
         >
-          <p className="font-display text-[2.6rem] font-medium italic leading-tight text-canvas">
+          <p className="font-display text-[2.6rem] leading-tight text-white">
             Merencanakan berdua,
             <br />
             melangkah serasi.
           </p>
-          <div className="my-8 h-px w-16 bg-gold" />
-          <ul className="space-y-4">
+          <Maskot scene="berdua" className="mx-auto w-full max-w-md" />
+          <ul className="space-y-3 rounded-card bg-surface p-5">
             {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-canvas/90">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-white/15 backdrop-blur">
-                  <Icon className="size-[1.1rem] text-gold-on-dark" />
+              <li key={text} className="flex items-center gap-3 text-body font-semibold text-ink">
+                <span className="icon-blob size-9 shrink-0">
+                  <Icon className="size-[1.1rem]" />
                 </span>
                 {text}
               </li>

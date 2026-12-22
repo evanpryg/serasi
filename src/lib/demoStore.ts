@@ -589,6 +589,7 @@ export function getDynamicDemoDashboardData(demoId: DemoAccountId): DashboardDat
       priority: t.priority,
       is_archived: t.is_archived,
       event: t.event,
+      completed_at: t.completed_at,
     })),
   }
 }

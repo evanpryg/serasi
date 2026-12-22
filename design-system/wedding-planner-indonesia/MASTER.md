@@ -1,6 +1,31 @@
 # Design System — Serasi (MASTER)
 
-> **Arah terbaru 2026-12-10 "Workspace" (keputusan pemilik, menggantikan "Atelier" v2 dan semua bagian yang bertentangan di bawah):**
+> **Arah terbaru 2026-12-22 "Pasangan imut" (keputusan pemilik, lewat gambar acuan; menggantikan tampilan "Workspace" dan semua bagian yang bertentangan di bawah):**
+> Ceria, membulat, bermaskot. **Wanita (CPW) = pink, pria (CPP) = biru.** Dari Workspace yang tetap berlaku: struktur menu, setiap hal
+> yang bisa diklik terlihat bisa diklik, kata-kata sederhana, dan aturan `text-on-fill` / `bg-scrim` / `force-light`.
+> - **Warna:** CPP primary #1F60D0, hero #3B7FF0 ke #A3C8FF, kanvas #F4F8FF. CPW primary #C4285F, hero #E4568B ke #FBB4CE, kanvas #FFF6F9.
+>   Aksen bersama oranye `gold` #FF9F55 (belum dibayar, Premium, kartu sorotan). Mode gelap: malam biru / malam plum. Sumber: `src/index.css`.
+>   `hero` hanya untuk latar kepala dengan teks putih besar atau tebal; tombol dan tautan memakai `primary`.
+> - **Font:** Bricolage Grotesque (judul dan angka) + Figtree (isi). Bricolage tidak punya italic, jadi jangan pakai `italic` pada judul.
+> - **Bentuk:** kartu putih `rounded-card` 26px dengan bayangan lembut berwarna peran; tombol, chip, dan tab berbentuk pil.
+> - **Shell:** HP = kepala berwarna hero, tab grup berbentuk pil, tab bawah melayang (Beranda, Uang, Persiapan, Tamu, Kita).
+>   Desktop = sidebar putih melayang.
+> - **Beranda:** sapaan + maskot + pencarian (`SearchSheet`: menu, tugas, vendor, tamu) → kartu hitung mundur dengan strip minggu
+>   (centang = ada tugas selesai hari itu, `src/lib/week.ts`) → kartu sorotan oranye berisi satu hal paling mendesak → 4 kartu angka.
+>   Hanya itu; undang pasangan dan langkah awal muncul hanya untuk akun yang masih sendiri atau masih kosong.
+> - **Ringkas (keputusan pemilik: "terlalu banyak button, terlalu banyak teks"):** satu tombol utama per halaman, sisanya tautan teks atau "⋯".
+>   Tanpa kalimat di bawah judul halaman, tanpa petunjuk di kartu, tanpa tombol "?". Setiap angka tampil sekali; nilai nol disembunyikan.
+>   Daftar panjang tampil 15 dulu lalu "Lihat semua" (`LIST_LIMIT`, `ShowAllButton` di PageKit). Pilihan tema hanya di Pengaturan. Sera tanpa balon teks.
+> - **Maskot:** kelinci = wanita, beruang = pria. `<Maskot scene>` di `src/components/brand/Maskot.tsx`: SVG tampil dulu, lalu animasi Rive
+>   (`@rive-app/canvas-lite`, wasm dimuat hanya saat maskot terlihat; diam bila sistem meminta gerak dikurangi atau hemat data; diketuk = menyapa).
+>   Gambar dan animasi dihasilkan `npm run build:maskot` (`scripts/build-maskot.mjs`); jangan edit isi `src/assets/maskot` langsung.
+>   Pakai maskot di Beranda, Kita, login, dan landing saja, tidak di layar angka.
+> - **Undangan tamu `/u/:slug`:** tampilan dan font sendiri, selalu terang: sampul pintu gebyok yang terbuka 3D, bunga Rive yang mekar,
+>   kelopak jatuh, foto kapsul. Sapaan mengikuti nama di link: `/u/slug?to=Andi+Frimawan` (`guestNameFrom`, `invitationUrl` di `src/lib/invitation.ts`);
+>   tanpa nama = "Tamu Undangan". Ornamen digambar sendiri lewat `npm run build:undangan`; jangan edit isi `src/assets/undangan` langsung.
+> - Mode gelap hanya di `/app`.
+
+> **Arah lama 2026-12-10 "Workspace" (riwayat; yang bertentangan dengan bagian di atas tidak berlaku):**
 > Atelier ditolak: "malah membingungkan", "terkesan seperti landing page, seperti tidak perlu diklik apa-apa". Serasi adalah **workspace**
 > tempat calon pengantin mengisi keuangan, checklist, tamu, dsb. Setiap layar harus jelas mana yang bisa diklik.
 > - **Shell:** sidebar kiri berlabel (`w-60 xl:w-64`, latar kanvas, garis kanan): logo, kartu pasangan, Beranda, grup bernama
@@ -38,7 +63,9 @@ Token diimplementasikan di `src/index.css` (`@theme`). Komponen tidak boleh mema
 - **Hasil pencarian ui-ux-pro-max:** palet "Wedding/Event" (pink) dan gaya "Liquid Glass" ditolak:
   PRD menetapkan deep green/ivory/gold, dan efek blur/translusen menurunkan keterbacaan angka.
 
-## Warna — dua tema mengikuti peran, terang dan gelap (2026-12-10)
+## Warna — dua tema mengikuti peran, terang dan gelap
+> Nilai hex di tabel ini adalah palet lama (navy/burgundy). Nilai yang berlaku ada di `src/index.css`; mekanisme temanya tetap sama.
+
 Satu akun berdua: **CPP** (calon pengantin pria) dan **CPW** (calon pengantin wanita). Tema mengikuti peran user yang login,
 dipasang di `<html data-side="cpp|cpw">` (`src/lib/side.ts`). Tanpa peran (landing/login) = CPP terang.
 Mode gelap: `<html data-theme="dark">` (hanya di `/app`). Navy/burgundy menjadi latar; warna peran menjadi nada terang
@@ -73,7 +100,9 @@ Status tidak pernah disampaikan hanya dengan warna — selalu ada ikon dan/atau 
   dengan gradien gelap di bawah, sapaan `text-xs`, nama Fraunces 22px/28px putih, meta tanggal · kota · hitung mundur `text-xs`, dan tombol kamera
   36px (area 44px, "Ganti foto sampul") yang membuka Sheet `CoverPhotoControls`. Hero foto 336px lama dihapus. Sampul tetap fitur Premium.
 
-## Tipografi (redesign "tenang, jelas, premium di HP", 2026-12)
+## Tipografi
+> Nama font di bawah sudah diganti (lihat arah 2026-12-22). Skala ukuran dan perannya masih menjadi acuan.
+
 - **Display:** Fraunces (variabel, optical size, SOFT 50), berat 600. **Hanya** untuk: h1 halaman, judul Sheet, judul keadaan kosong,
   dan nama pasangan di Beranda. Tidak untuk judul kartu, nama acara, label bagian, atau angka.
 - **Body/UI + angka:** Plus Jakarta Sans 400/500/600. 700 hanya untuk label tab bawah yang aktif. Angka tidak pernah `font-bold`.
@@ -119,7 +148,9 @@ Status tidak pernah disampaikan hanya dengan warna — selalu ada ikon dan/atau 
 - `animate-sheet-up` / `animate-fade-up` memakai fill-mode `backwards` supaya tidak menyisakan transform (elemen fixed di dalamnya tetap relatif ke viewport).
 - `MotionConfig reducedMotion="user"` + `useReducedMotion` mematikan gerak saat sistem meminta.
 
-## Navigasi (2026-12)
+## Navigasi (riwayat awal 2026-12)
+> Susunan menu yang berlaku: `src/components/layout/nav.ts`.
+
 - **Tab bawah HP (5):** Beranda, Anggaran, Checklist, Kita, Menu. `h-14`, ikon `size-5`, label `text-xs font-semibold`;
   yang aktif `font-bold text-primary` dengan pil `bg-primary-soft` (`layoutId`). Tidak pernah "Dashboard", "Budget", "Lainnya".
 - **Header HP `h-14`:** logo kecil (tanda 28px), chip Premium `h-7` (bila Premium), chip "Demo" tenang `h-7 bg-surface-muted text-ink-muted`

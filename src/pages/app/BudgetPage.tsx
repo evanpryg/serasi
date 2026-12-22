@@ -6,7 +6,7 @@ import { useBudgetData } from '@/hooks/usePlanningData'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { PageHero, Section, StarterTemplate } from '@/components/ui/Dream'
-import { ConfirmDialog, HelpButton, PageHeader, SearchInput, Snackbar, useConfirm, useSnackbar } from '@/components/ui/PageKit'
+import { ConfirmDialog, PageHeader, SearchInput, Snackbar, useConfirm, useSnackbar } from '@/components/ui/PageKit'
 import { formatRupiah, formatRupiahShort, toDateOnly } from '@/lib/format'
 import { calculateFinance } from '@/lib/finance'
 import { paymentTitle } from '@/lib/financeLabels'
@@ -27,12 +27,6 @@ import { PaySheet } from './budget/PaySheet'
 import { PaymentSchedule, SCHEDULE_ID } from './budget/PaymentSchedule'
 import { QuickAddSheet } from './budget/QuickAddSheet'
 import { templateFor, templateTotal, withoutExisting, type TemplatePos } from './budget/template'
-
-const HELP_STEPS = [
-  'Pilih acara di deretan atas.',
-  'Tambah kebutuhan dan anggarannya, misalnya Make up Rp 8 jt.',
-  'Ketuk Bayar kalau sudah dibayar.',
-]
 
 /** Kunci "applying" untuk template semua acara sekaligus. */
 const TEMPLATE_ALL = '__semua__'
@@ -323,13 +317,8 @@ export function BudgetPage() {
     ? allGroups.map((g) => ({ ...g, categories: g.categories.filter((c) => c.name.toLowerCase().includes(q)) })).filter((g) => g.categories.length > 0)
     : allGroups
 
-  const eventCount = events.length
-  const overviewDescription =
-    eventCount > 0 && !isEmpty
-      ? `${eventCount} acara · ${categories.length} kebutuhan · uang tiap acara dan yang sudah dibayar`
-      : 'Uang tiap acara dan yang sudah dibayar'
-
-  const manageButton = eventsReady ? (
+  // Begitu ada acara, "Atur" sudah tersedia di deretan chip acara.
+  const manageButton = eventsReady && events.length === 0 ? (
     <Button variant="secondary" size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={() => setManagerOpen(true)}>
       Atur acara
     </Button>
@@ -344,7 +333,7 @@ export function BudgetPage() {
         <PageHero
           key={activeGroup.key}
           title={activeGroup.title}
-          description={`Anggaran acara · ${groupSubtitle(activeGroup)}`}
+          description={groupSubtitle(activeGroup)}
           actions={
             <>
               {activeGroup.canAdd ? (
@@ -357,7 +346,6 @@ export function BudgetPage() {
                 </Button>
               )}
               {manageButton}
-              <HelpButton steps={HELP_STEPS} />
             </>
           }
         >
@@ -366,14 +354,12 @@ export function BudgetPage() {
       ) : (
         <PageHero
           title="Anggaran"
-          description={overviewDescription}
           actions={
             <>
               <Button size="md" icon={<Plus className="size-4" aria-hidden />} onClick={() => openCatat()}>
                 Catat pengeluaran
               </Button>
               {manageButton}
-              <HelpButton steps={HELP_STEPS} />
             </>
           }
         />
@@ -440,7 +426,6 @@ export function BudgetPage() {
       ) : (
         <Section
           title={events.length > 0 ? 'Buku anggaran' : 'Kebutuhan'}
-          description="Klik kebutuhan untuk isi rincian dan tandai lunas."
           action={searchInput('hidden sm:block sm:w-64')}
           flush
         >

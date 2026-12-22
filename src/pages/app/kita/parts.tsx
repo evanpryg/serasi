@@ -39,7 +39,7 @@ export function CoupleLink({ me, partner, size = 'xl', className }: { me: Member
       <m.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, ease: EASE_OUT }} className="relative z-10 rounded-full p-1 ring-1 ring-gold/40">
         <MemberAvatar member={left} size={size} />
       </m.span>
-      <span className="relative flex h-10 w-14 items-center justify-center sm:w-20">
+      <span className="relative flex h-10 w-8 items-center justify-center sm:w-16">
         <m.span
           className="absolute inset-x-0 top-1/2 h-px origin-center bg-gold/50"
           initial={{ scaleX: 0 }}

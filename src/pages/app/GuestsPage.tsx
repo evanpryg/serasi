@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { ArrowDown, ArrowUp, ArrowUpDown, Crown, LayoutGrid, Pencil, Plus, Rows3, Send, SlidersHorizontal, Trash2, UsersRound } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Crown, LayoutGrid, Pencil, Plus, Rows3, Send, SlidersHorizontal, Trash2, UsersRound } from 'lucide-react'
 import { useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { useGuestsData } from '@/hooks/usePlanningData'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/Field'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { Sheet } from '@/components/ui/Sheet'
-import { ChipGroup, ConfirmDialog, HelpButton, IconButton, SearchInput, SelectFilter, StackBar, useConfirm } from '@/components/ui/PageKit'
-import { PageHero, Section, StarterTemplate, StatPill } from '@/components/ui/Dream'
+import { ChipGroup, ConfirmDialog, IconButton, LIST_LIMIT, SearchInput, SelectFilter, ShowAllButton, StackBar, useConfirm } from '@/components/ui/PageKit'
+import { PageHero, Section, StarterTemplate } from '@/components/ui/Dream'
 import { CountUp, EASE_OUT, m } from '@/components/motion'
 import { cn } from '@/lib/cn'
 import type { Guest, MemberSide } from '@/lib/database.types'
@@ -71,7 +71,7 @@ export function GuestsPage() {
   /** Hanya undangan yang belum dikirim. */
   const [unsentOnly, setUnsentOnly] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
-  const [recapOpen, setRecapOpen] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const [view, setView] = useState<View>('daftar')
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
   const [sheet, setSheet] = useState<{ mode: 'add' } | { mode: 'edit'; id: string } | null>(null)
@@ -154,6 +154,7 @@ export function GuestsPage() {
   const sections = Array.from(
     shown.reduce((map, g) => map.set(catOf(g), [...(map.get(catOf(g)) ?? []), g]), new Map<string, Guest[]>()),
   ).sort(([a], [b]) => compareCategory(a, b))
+  const listed = showAll ? shown : shown.slice(0, LIST_LIMIT)
   const sheetFilterCount = (category !== 'all' ? 1 : 0) + (rsvpFilter !== 'all' ? 1 : 0) + (unsentOnly ? 1 : 0)
   const filtered = side !== 'all' || sheetFilterCount > 0 || q !== ''
   const sortValue = SORT_OPTIONS.find((o) => o.sort.key === sort.key && o.sort.dir === sort.dir)?.value ?? 'custom'
@@ -162,7 +163,6 @@ export function GuestsPage() {
   const pick = (s: SideFilter, c: string) => {
     setSide(s)
     setCategory(c)
-    setRecapOpen(false)
     scrollToList()
   }
   const clearSheetFilters = () => {
@@ -196,7 +196,6 @@ export function GuestsPage() {
     }
   }
 
-  const help = ['Tambah tamu per keluarga.', 'Ketuk amplop kalau undangan sudah dikirim.', 'Ketuk nama untuk mencatat jawaban.']
 
   return (
     <div className="space-y-8 lg:space-y-12">
@@ -207,19 +206,17 @@ export function GuestsPage() {
         eyebrow="Tamu undangan"
         mood="love"
         slot="guests-hero"
-        description="Undangan pihak pria dan wanita, rapi per kategori."
         actions={
           <>
             <Button size="md" onClick={addGuest} aria-label="Tambah tamu" icon={atLimit ? <Crown className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}>
               Tambah tamu
             </Button>
             {guests.length > 0 && (
-              <ButtonLink to="/app/undangan#kirim" variant="secondary" size="md" aria-label="Kirim undangan" icon={<Send className="size-4" aria-hidden />}>
+              <ButtonLink to="/app/undangan#kirim" variant="ghost" size="md" aria-label="Kirim undangan" icon={<Send className="size-4" aria-hidden />}>
                 <span className="sm:hidden">Kirim</span>
                 <span className="hidden sm:inline">Kirim undangan</span>
               </ButtonLink>
             )}
-            <HelpButton steps={help} />
           </>
         }
       >
@@ -234,31 +231,6 @@ export function GuestsPage() {
               <p className="mt-2 text-meta text-ink-muted tabular">
                 dari {guests.length} undangan · {people(guests)} orang diundang
               </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
-              <StatPill size="sm" label="Undangan" value={<span className="tabular">{guests.length}</span>} />
-              <StatPill size="sm" label="Belum jawab" value={<span className="tabular">{menunggu.length}</span>} />
-              <StatPill size="sm" label="Hadir" value={<span className="tabular text-success">{hadir.length}</span>} />
-              {unsent > 0 ? (
-                <button
-                  type="button"
-                  aria-pressed={unsentOnly}
-                  onClick={() => {
-                    setUnsentOnly(true)
-                    scrollToList()
-                  }}
-                  className="group cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  <StatPill
-                    size="sm"
-                    label={<span className={cn('text-primary underline-offset-4 group-hover:underline', unsentOnly && 'underline')}>Belum dikirim</span>}
-                    value={<span className="tabular">{unsent}</span>}
-                  />
-                </button>
-              ) : (
-                <StatPill size="sm" label="Belum dikirim" value={<span className="text-success">Semua terkirim</span>} />
-              )}
             </div>
 
             <div className="space-y-1.5">
@@ -276,6 +248,20 @@ export function GuestsPage() {
                 <Legend dot="bg-surface ring-1 ring-border-strong" label="Belum jawab" value={menunggu.length} />
               </p>
             </div>
+
+            {unsent > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setUnsentOnly(true)
+                  scrollToList()
+                }}
+                className="group -mb-2 flex min-h-11 w-full cursor-pointer items-center gap-2 border-t border-border pt-1 text-left text-meta font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className="flex-1">{unsent} undangan belum dikirim</span>
+                <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </button>
+            )}
 
             {nearLimit && (
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
@@ -338,37 +324,6 @@ export function GuestsPage() {
             />
           )}
 
-          {/* Angka per kategori: ketuk untuk menyaring daftar. Di layar sangat lebar pindah ke kolom kanan. */}
-          <Section
-            title="Per kategori"
-            description="Ketuk untuk menyaring"
-            className="2xl:hidden"
-            action={
-              <button
-                type="button"
-                onClick={() => setRecapOpen(true)}
-                aria-haspopup="dialog"
-                className="inline-flex min-h-11 cursor-pointer items-center text-meta font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Lihat per kategori
-              </button>
-            }
-          >
-            <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] lg:gap-x-8 lg:gap-y-5 lg:overflow-visible lg:px-0 lg:pb-0 [&::-webkit-scrollbar]:hidden">
-              {tally.rows.map((row, i) => (
-                <CategoryFigure
-                  key={row.category}
-                  index={i}
-                  category={row.category}
-                  total={row.total}
-                  cpp={row.cpp.invites}
-                  active={category === row.category}
-                  onClick={() => setCategory((c) => (c === row.category ? 'all' : row.category))}
-                />
-              ))}
-            </div>
-          </Section>
-
           <div className="grid grid-cols-1 gap-10 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-14">
             <section ref={listRef} aria-labelledby="guest-list-title" className="min-w-0 scroll-mt-[4.5rem] space-y-3 lg:scroll-mt-24">
               <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
@@ -376,7 +331,6 @@ export function GuestsPage() {
                   <h2 id="guest-list-title" className="text-base font-semibold leading-tight text-ink lg:text-lg">
                     Semua tamu
                   </h2>
-                  <p className="mt-0.5 text-meta text-ink-muted tabular">{guests.length} undangan · {people(guests)} orang</p>
                 </div>
                 <ChipGroup
                   label="Pihak tamu"
@@ -440,12 +394,13 @@ export function GuestsPage() {
                 />
               ) : view === 'daftar' ? (
                 <>
-                  <GuestTable guests={shown} sort={sort} onSort={toggleSort} onOpen={openGuest} onToggleInvite={toggleInvite} onDelete={(g) => confirm.ask(g)} />
+                  <GuestTable guests={listed} sort={sort} onSort={toggleSort} onOpen={openGuest} onToggleInvite={toggleInvite} onDelete={(g) => confirm.ask(g)} />
                   <ul aria-label="Daftar tamu" className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-8 lg:hidden">
-                    {shown.map((guest, i) => (
+                    {listed.map((guest, i) => (
                       <GuestRow key={guest.id} guest={guest} index={i} showSide={side === 'all'} onOpen={() => openGuest(guest)} onToggleInvite={() => toggleInvite(guest)} />
                     ))}
                   </ul>
+                  <ShowAllButton total={shown.length} open={showAll} onOpenChange={setShowAll} noun="undangan" />
                 </>
               ) : (
                 <div className="columns-1 gap-10 pt-2 lg:columns-2 2xl:columns-3">
@@ -467,7 +422,7 @@ export function GuestsPage() {
             {/* Layar sangat lebar: rekap kategori × pihak selalu terlihat di kolom kanan. */}
             <aside aria-label="Rekap per kategori" className="hidden min-w-0 2xl:block">
               <div className="sticky top-8">
-                <Section title="Per kategori" description="Ketuk angka untuk menyaring">
+                <Section title="Per kategori">
                   <CategoryRecap tally={tally} side={side} category={category} onPick={pick} />
                 </Section>
               </div>
@@ -523,10 +478,6 @@ export function GuestsPage() {
             ...(sortValue === 'custom' ? [{ value: 'custom', label: 'Urutan tabel' }] : []),
           ]}
         />
-      </Sheet>
-
-      <Sheet open={recapOpen} onClose={() => setRecapOpen(false)} title="Per kategori" description="Ketuk angka untuk melihat daftarnya.">
-        <CategoryRecap tally={tally} side={side} category={category} onPick={pick} />
       </Sheet>
 
       {sheet && (sheet.mode === 'add' || editing) && (
@@ -603,55 +554,6 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
         )
       })}
     </div>
-  )
-}
-
-/** Satu angka kategori (gaya indeks majalah): garis rambut kiri, nama, jumlah undangan & orang, rasio pria/wanita. */
-function CategoryFigure({
-  category,
-  total,
-  cpp,
-  active,
-  index,
-  onClick,
-}: {
-  category: string
-  total: Tally
-  cpp: number
-  active: boolean
-  index: number
-  onClick: () => void
-}) {
-  const { tone, icon: Icon } = categoryStyle(category)
-  const cppPct = total.invites ? (cpp / total.invites) * 100 : 0
-  return (
-    <m.button
-      type="button"
-      aria-pressed={active}
-      aria-label={`${category}: ${total.invites} undangan, ${total.people} orang${active ? ', sedang disaring' : ''}`}
-      onClick={onClick}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.08 + Math.min(index, 8) * 0.04 }}
-      className={cn(
-        `tone-${tone}`,
-        'group min-h-11 w-36 shrink-0 snap-start cursor-pointer py-1 pl-3 text-left transition-colors lg:w-auto',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-        active ? 'border-l-2 border-primary' : 'border-l border-border hover:border-border-strong',
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <Icon className="size-3.5 shrink-0 text-[color:var(--tone-ink)]" aria-hidden />
-        <span className={cn('truncate text-sm font-semibold transition-colors', active ? 'text-primary' : 'text-ink group-hover:text-primary')}>{category}</span>
-      </span>
-      <span className="mt-1.5 flex items-baseline gap-1.5">
-        <span className="font-num font-semibold text-xl leading-none text-ink tabular">{total.invites}</span>
-        <span className="text-xs text-ink-muted tabular">{total.people} orang</span>
-      </span>
-      <span aria-hidden className="mt-2 flex h-[3px] overflow-hidden rounded-full bg-cpw/60">
-        <span className="h-full bg-cpp" style={{ width: `${cppPct}%` }} />
-      </span>
-    </m.button>
   )
 }
 
@@ -837,6 +739,9 @@ function GuestRow({ guest, index, showSide, onOpen, onToggleInvite }: { guest: G
 }
 
 /** Satu kategori (tampilan "Per kategori"): judul serif + baris bergaris rambut, tanpa kartu. */
+/** Tamu yang tampil per kategori sebelum "Lihat semua". */
+const CATEGORY_LIMIT = 6
+
 function CategorySection({
   name,
   list,
@@ -853,6 +758,7 @@ function CategorySection({
   onToggleInvite: (g: Guest) => void
 }) {
   const { tone, icon: Icon } = categoryStyle(name)
+  const [open, setOpen] = useState(false)
   return (
     <m.section
       aria-label={name}
@@ -869,7 +775,7 @@ function CategorySection({
         </span>
       </header>
       <ul className="divide-y divide-border/70">
-        {list.map((g) => (
+        {(open ? list : list.slice(0, CATEGORY_LIMIT)).map((g) => (
           <li key={g.id} className="group flex items-stretch transition-colors hover:bg-active/40">
             <button
               type="button"
@@ -892,6 +798,7 @@ function CategorySection({
           </li>
         ))}
       </ul>
+      <ShowAllButton total={list.length} limit={CATEGORY_LIMIT} open={open} onOpenChange={setOpen} />
     </m.section>
   )
 }

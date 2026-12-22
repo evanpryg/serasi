@@ -81,8 +81,6 @@ type CategoryListProps = {
 const MAX_ROWS = 5
 
 const thCls = 'h-10 text-xs font-medium text-ink-muted'
-const addBtn =
-  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-meta font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-active/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const moreBtn =
   'group inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-meta font-semibold text-ink-muted transition-colors hover:bg-active/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-primary'
 
@@ -162,23 +160,12 @@ function EventChapter({ group, summaries, onOpen, onAdd, onShow, onApplyTemplate
         </ul>
       )}
 
-      {!empty && (
-        <div className="mt-2 flex items-center justify-between gap-2">
-          {group.canAdd ? (
-            <button type="button" onClick={() => onAdd(group.key)} className={addBtn}>
-              <Plus className="size-4" aria-hidden />
-              Kebutuhan
-              <span className="sr-only"> di {group.title}</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          <button type="button" onClick={() => onShow(group.key)} className={moreBtn}>
-            {hidden > 0 ? `${hidden} lainnya` : 'Buka acara'}
-            <span className="sr-only"> {group.title}</span>
-            <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-          </button>
-        </div>
+      {hidden > 0 && (
+        <button type="button" onClick={() => onShow(group.key)} className={cn(moreBtn, 'mt-1')}>
+          {hidden} lainnya
+          <span className="sr-only"> di {group.title}</span>
+          <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+        </button>
       )}
     </section>
   )
@@ -313,27 +300,14 @@ function EventLedger({ groups, summaries, onOpen, onAdd, onShow, onApplyTemplate
               })
             )}
 
-            {!empty && (
+            {hidden > 0 && (
               <tr className="border-t border-border/60">
-                <td colSpan={6} className="px-5 py-2">
-                  <div className="flex items-center justify-between gap-2 pl-5">
-                    {group.canAdd ? (
-                      <button type="button" onClick={() => onAdd(group.key)} className={addBtn}>
-                        <Plus className="size-4" aria-hidden />
-                        Kebutuhan
-                        <span className="sr-only"> di {group.title}</span>
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    {hidden > 0 && (
-                      <button type="button" onClick={() => onShow(group.key)} className={moreBtn}>
-                        {hidden} kebutuhan lainnya
-                        <span className="sr-only"> di {group.title}</span>
-                        <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-                      </button>
-                    )}
-                  </div>
+                <td colSpan={6} className="py-1 pl-8 pr-5">
+                  <button type="button" onClick={() => onShow(group.key)} className={moreBtn}>
+                    {hidden} kebutuhan lainnya
+                    <span className="sr-only"> di {group.title}</span>
+                    <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                  </button>
                 </td>
               </tr>
             )}

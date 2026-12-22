@@ -17,7 +17,6 @@ function Dot({ className }: { className: string }) {
  */
 export function BudgetSummary({ fin, className }: { fin: FinanceSummary; className?: string }) {
   const money = moneyLines(fin)
-  const pct = (v: number) => (money.anggaran > 0 ? `${Math.round((Math.max(v, 0) / money.anggaran) * 100)}% dari anggaran` : 'belum ada anggaran')
 
   return (
     <section aria-label="Ringkasan anggaran" className={cn('rounded-card border border-border bg-surface', className)}>
@@ -44,7 +43,6 @@ export function BudgetSummary({ fin, className }: { fin: FinanceSummary; classNa
             {FIN.sudahDibayar}
           </p>
           <p className="mt-1 font-num text-lg font-semibold text-ink lg:text-xl">{formatRupiah(money.sudahDibayar)}</p>
-          <p className="mt-0.5 text-xs text-ink-muted tabular">{pct(money.sudahDibayar)}</p>
         </div>
         <div className="p-4 lg:p-5">
           <p className="flex items-center gap-2 text-meta text-ink-muted">
@@ -52,9 +50,11 @@ export function BudgetSummary({ fin, className }: { fin: FinanceSummary; classNa
             {FIN.belumDibayar}
           </p>
           <p className="mt-1 font-num text-lg font-semibold text-ink lg:text-xl">{formatRupiah(money.belumDibayar)}</p>
-          <p className="mt-0.5 text-xs text-ink-muted tabular">
-            {money.diLuarKebutuhan > 0 ? `${FIN.diLuarKebutuhan} ${formatRupiah(money.diLuarKebutuhan)}` : pct(money.belumDibayar)}
-          </p>
+          {money.diLuarKebutuhan > 0 && (
+            <p className="mt-0.5 text-xs text-ink-muted tabular">
+              {FIN.diLuarKebutuhan} {formatRupiah(money.diLuarKebutuhan)}
+            </p>
+          )}
         </div>
       </div>
 

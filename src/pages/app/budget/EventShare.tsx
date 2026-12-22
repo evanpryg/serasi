@@ -55,7 +55,7 @@ export function EventShare({ groups, activeKey, onSelect, fin, onShowAll, wide =
       )}
 
       {total > 0 && (
-        <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-border/70" aria-hidden>
+        <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-border/70" aria-hidden>
           {groups.map((g, i) => (
             <m.span
               key={g.key}

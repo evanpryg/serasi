@@ -25,6 +25,7 @@ import { ButtonLink } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Card'
 import { usePublicPremiumPrice } from '@/hooks/usePremium'
 import { DEFAULT_COVER } from '@/lib/config'
+import { Maskot } from '@/components/brand/Maskot'
 import { cn } from '@/lib/cn'
 import { formatRupiah } from '@/lib/format'
 import { DEEPTALK_FREE_COUNT, FREE_GUEST_LIMIT, PLAN_ROWS, PREMIUM_HIGHLIGHTS } from '@/lib/plans'
@@ -84,7 +85,7 @@ function Hero() {
               {HEADLINE.map((w, i) => (
                 <m.span
                   key={w}
-                  className={cn('mr-[0.22em] inline-block', i === 4 && 'italic text-primary')}
+                  className={cn('mr-[0.22em] inline-block', i === 4 && 'text-primary')}
                   initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
                   animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                   transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.15 + i * 0.08 }}
@@ -173,15 +174,8 @@ function Hero() {
             </Float>
           </m.div>
 
-          <m.div className="absolute -bottom-5 left-1/2 -translate-x-1/2" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3, duration: 0.7, ease: EASE_OUT }}>
-            <Float amplitude={5} duration={5.5} delay={0.4}>
-              <div aria-hidden className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/60 bg-white/90 px-4 py-2 text-sm font-semibold text-ink shadow-pop backdrop-blur-md">
-                <span className="flex size-6 items-center justify-center rounded-full bg-success text-white">
-                  <Check className="size-3.5" strokeWidth={3} />
-                </span>
-                Deep talk keuangan: sejalan
-              </div>
-            </Float>
+          <m.div className="absolute -bottom-7 -left-2 sm:-left-8" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3, duration: 0.7, ease: EASE_OUT }}>
+            <Maskot scene="berdua" className="w-44 lg:w-60" />
           </m.div>
           <figcaption className="mt-10 text-center text-xs text-ink-subtle">Data pada kartu adalah ilustrasi</figcaption>
         </figure>

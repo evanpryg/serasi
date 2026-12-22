@@ -5,8 +5,7 @@ import { useWedding } from '@/auth/WorkspaceProvider'
 import { useRundownData } from '@/hooks/usePlanningData'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { AddRow, HelpButton } from '@/components/ui/PageKit'
-import { PageHero, Section, StarterTemplate, StatPill } from '@/components/ui/Dream'
+import { PageHero, Section, StarterTemplate } from '@/components/ui/Dream'
 import { EASE_OUT, m } from '@/components/motion'
 import { cn } from '@/lib/cn'
 import { formatDateShort, parseDateOnly, toDateOnly } from '@/lib/format'
@@ -17,11 +16,6 @@ import { RUNDOWN_TEMPLATE, templateInputs } from './rundown/template'
 
 type SheetState = { kind: 'add' } | { kind: 'edit'; id: string } | null
 
-const HELP = [
-  'Tambah sesi dengan jam mulai dan selesai. Sesi berikutnya otomatis mulai saat sesi sebelumnya selesai.',
-  'Isi tempat dan penanggung jawab di Tambah detail.',
-  'Ketuk sesi untuk mengubah jam atau menghapusnya.',
-]
 
 /** Kolom baris garis waktu: jam · tulang punggung (garis rambut + titik) · isi. */
 const ROW_GRID = 'grid-cols-[3.5rem_1.5rem_minmax(0,1fr)] lg:grid-cols-[4.5rem_2.5rem_minmax(0,1fr)]'
@@ -122,7 +116,6 @@ export function RundownPage() {
     return t != null && (max == null || t > (ms(max.ends_at) ?? 0)) ? i : max
   }, null)?.ends_at ?? null
   const lastEndTime = wibParts(lastEnd)?.time ?? null
-  const span = minutesBetween(firstStart, lastEnd)
 
   // Fase per sesi → blok berurutan (Persiapan, Akad, Resepsi ...).
   const phases = phasesFor(items.map((i) => i.title))
@@ -180,13 +173,11 @@ export function RundownPage() {
         eyebrow="Susunan acara"
         slot="rundown-hero"
         mood="wink"
-        description="Urutan acara di hari H: jam, tempat, dan penanggung jawab."
         actions={
           <>
             <Button onClick={() => openSheet({ kind: 'add' })} aria-label="Tambah sesi" icon={<Plus className="size-4" aria-hidden />}>
               Tambah sesi
             </Button>
-            <HelpButton steps={HELP} />
           </>
         }
       >
@@ -205,11 +196,6 @@ export function RundownPage() {
                 </>
               )}
             </p>
-            <div className="mt-5 grid grid-cols-3 gap-3 lg:mt-6 lg:gap-5">
-              <StatPill size="sm" label="Sesi" value={items.length} />
-              <StatPill size="sm" label="Durasi" value={span > 0 ? durationLabel(span) : '-'} />
-              <StatPill size="sm" label="Acara" value={phaseSummary.length} />
-            </div>
           </>
         ) : (
           wedding.wedding_date && <p className="eyebrow">{dayLabel(wedding.wedding_date)}</p>
@@ -258,7 +244,7 @@ export function RundownPage() {
           <section aria-label="Susunan acara" className="min-w-0 space-y-6 rounded-card border border-border bg-surface p-4 lg:space-y-8 lg:p-5">
             {/* Pembagian waktu per acara: satu garis proporsional + angka bergaris rambut */}
             <div>
-              <div aria-hidden className="flex h-1 gap-px overflow-hidden rounded-full bg-border/60">
+              <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-border/60">
                 {phaseSummary.map((p, i) => (
                   <m.span
                     key={p.key}
@@ -437,18 +423,11 @@ export function RundownPage() {
                 )
               })}
 
-              <div className={cn(ROW_GRID, 'grid')}>
-                <span />
-                <span />
-                <div className="border-b border-border/60">
-                  <AddRow label={lastEndTime ? `Tambah sesi mulai ${displayTime(lastEndTime)}` : 'Tambah sesi'} onClick={() => openSheet({ kind: 'add' })} />
-                </div>
-              </div>
             </div>
           </section>
 
           {pics.length > 0 && (
-            <Section title="Penanggung jawab" description="Siapa memegang apa" className="xl:sticky xl:top-8">
+            <Section title="Penanggung jawab" className="xl:sticky xl:top-8">
               <ul className="-mt-1 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-1">
                 {pics.slice(0, 12).map(([name, count]) => (
                   <li key={name} className="flex min-h-11 items-start gap-2.5 border-b border-border/60 py-3 text-sm leading-5">

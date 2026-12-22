@@ -38,32 +38,126 @@
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #c6a06a, #a9854f);
-  color: #fdf8ec;
+  background: linear-gradient(180deg, #96703a, #7d5b2c);
+  color: #fffaf0;
   font-family: Poppins, system-ui, sans-serif;
   font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.08em;
+  min-height: 2.75rem;
   padding: 0.62rem 1.5rem;
-  border: 1px solid #8f6d3e;
+  border: 1px solid #d3b27a;
   box-shadow: 0 2px 10px rgb(94 72 39 / 0.35);
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.inv-btn:focus-visible {
+  outline: 2px solid var(--inv-maroon);
+  outline-offset: 3px;
 }
 .inv-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 14px rgb(94 72 39 / 0.45);
 }
 
-/* Kartu kertas dengan bingkai garis ganda marun & sudut bertakik */
-.inv-frame {
-  position: relative;
-  border: 1.5px solid var(--inv-maroon);
+/* Sudut bertakik: empat lingkaran kosong di pojok. Lapis garis + lapis kertas = bingkai garis tipis. */
+.inv-notch {
+  --r: 1.6rem;
+  height: 100%;
+  -webkit-mask:
+    radial-gradient(circle var(--r) at 0 0, #0000 98%, #000) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000) 100% 100% / 51% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--r) at 0 0, #0000 98%, #000) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 0, #0000 98%, #000) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 0 100%, #0000 98%, #000) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle var(--r) at 100% 100%, #0000 98%, #000) 100% 100% / 51% 51% no-repeat;
+}
+.inv-notch-line {
+  background: var(--inv-maroon);
+  padding: 1.5px;
+}
+.inv-notch-paper {
+  background: radial-gradient(120% 90% at 50% 0%, #fffaf0, transparent 65%), var(--inv-paper);
+}
+
+/* Dinding bermotif sulur bunga (toile) */
+.inv-toile {
+  background: #efe5cb url('../../../assets/undangan/motif.svg') center top / 10rem;
+}
+
+/* Kartu acara: tepi bermotif, panel putih di dalam */
+.inv-arch {
+  border-radius: 11rem 11rem 1.75rem 1.75rem;
+}
+
+/* Tiang gebyok di bawah lengkung gapura (64/300 lebar separuh gapura) */
+.inv-tiang {
+  width: 21.4%;
+  background: url('../../../assets/undangan/tiang.svg') center top / 100% auto repeat-y;
+}
+
+/* Foto kapsul bergaris marun ganda */
+.inv-capsule {
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid var(--inv-maroon);
   outline: 1.5px solid var(--inv-maroon);
-  outline-offset: 6px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(255 252 242 / 0.65), transparent 60%),
-    var(--inv-paper);
+  outline-offset: 5px;
+  background: var(--inv-paper);
+}
+
+/* Pintu gebyok sampul: dua daun, engsel di tepi luar */
+.inv-doors {
+  perspective: 1600px;
+}
+.inv-door {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  overflow: hidden;
+  background: var(--inv-paper);
+  transition: transform 1.5s cubic-bezier(0.7, 0, 0.2, 1);
+  will-change: transform;
+}
+.inv-door-scene {
+  position: absolute;
+  inset-block: 0;
+  width: 200%;
+  background: radial-gradient(85% 56% at 50% 38%, #fffaf0 62%, rgb(255 250 240 / 0) 100%), url('../../../assets/undangan/pemandangan.svg') center bottom / max(100%, 33rem) auto no-repeat, var(--inv-paper);
+}
+@media (min-width: 640px) {
+  .inv-door-scene {
+    background: radial-gradient(17rem 62% at 50% 44%, #fffaf0 60%, rgb(255 250 240 / 0) 100%), url('../../../assets/undangan/pemandangan.svg') center bottom / max(100%, 60rem) auto no-repeat, var(--inv-paper);
+  }
+}
+.inv-open .inv-door-left {
+  transform: rotateY(-108deg);
+}
+.inv-open .inv-door-right {
+  transform: rotateY(108deg);
+}
+
+@keyframes inv-petal {
+  0% { transform: translate3d(0, -8vh, 0) rotate(0); opacity: 0; }
+  8% { opacity: 0.95; }
+  50% { transform: translate3d(3rem, 50vh, 0) rotate(220deg) rotateX(60deg); }
+  92% { opacity: 0.9; }
+  100% { transform: translate3d(-1.5rem, 108vh, 0) rotate(460deg); opacity: 0; }
+}
+.inv-petal {
+  position: absolute;
+  top: 0;
+  border-radius: 70% 10% 70% 30%;
+  opacity: 0;
+  animation: inv-petal 8s linear 1 both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-door { transition: opacity 0.3s; }
+  .inv-open .inv-door { transform: none; opacity: 0; }
+  .inv-petal, .inv-scroll-dot { animation: none; }
 }
 
 /* Panel cokelat solid (Save the Date, Gallery, Doa & Ucapan) */
@@ -104,14 +198,6 @@
   inset: 0;
   background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%);
   pointer-events: none;
-}
-
-/* Foto oval mempelai */
-.inv-oval {
-  border-radius: 50%;
-  overflow: hidden;
-  border: 3px solid #7c5a40;
-  box-shadow: 0 14px 30px -16px rgb(58 46 28 / 0.6);
 }
 
 /* Animasi panah gulir di hero */

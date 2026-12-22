@@ -44,7 +44,9 @@ const InvitationPage = named(() => import('@/pages/public/invitation/InvitationP
 function Root() {
   // Di dalam aplikasi musik diatur dari Menu/sidebar ("Musik latar"); tombol melayang hanya untuk
   // landing dan halaman publik, agar pojok kanan bawah tidak menutupi angka dan chevron di daftar.
-  const hideSound = useLocation().pathname.startsWith('/app')
+  const { pathname } = useLocation()
+  // Undangan punya tombol musik sendiri.
+  const hideSound = pathname.startsWith('/app') || pathname.startsWith('/u/')
   return (
     <>
       <ScrollRestoration />

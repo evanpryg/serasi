@@ -89,7 +89,6 @@ export function PersonalityPage() {
           accent="kepribadian"
           slot="kepribadian-hero"
           mood={mine ? 'love' : 'think'}
-          description="Kenali karakter masing-masing, antisipasi konflik, dan cara terbaik menghadapi pasangan saat beda pendapat."
           actions={
             !mine ? (
               <Button size="lg" onClick={() => setMode('quiz')} icon={<Sparkles className="size-4" aria-hidden />}>
@@ -106,7 +105,7 @@ export function PersonalityPage() {
               label={partner ? firstName(partner.name) : 'Pasangan'}
               value={partnerResult && isTypeCode(partnerResult.type_code) ? partnerResult.type_code : partnerDone ? 'Selesai' : 'Belum'}
             />
-            <StatPill label="Pernyataan" value={QUESTIONS.length} />
+            {!mine && <StatPill label="Pernyataan" value={QUESTIONS.length} />}
           </div>
         </PageHero>
       )}
@@ -567,7 +566,7 @@ function ProfileColumn({ result, member, title, isPremium, onRetake }: { result:
 
       <figure className="mt-7 border-l-2 border-gold/60 pl-4">
         <figcaption className="eyebrow !text-blush-ink">Bahasa cinta utama</figcaption>
-        <blockquote className="mt-1.5 font-display text-lg italic leading-snug text-ink lg:text-xl">{profile.feelsLoved}</blockquote>
+        <blockquote className="mt-1.5 font-display text-lg leading-snug text-ink lg:text-xl">{profile.feelsLoved}</blockquote>
       </figure>
     </section>
   )
@@ -758,7 +757,7 @@ function PairSection({ partner, partnerResult, mine, isPremium, onUnlock }: { pa
           <p className="flex items-center gap-2 text-xs font-semibold text-gold-on-dark">
             <HeartHandshake className="size-4" aria-hidden /> Cara terbaik menghadapi {name}
           </p>
-          <h2 className="mt-3 font-display text-xl italic leading-snug lg:text-[1.625rem]">{profile.feelsLoved}</h2>
+          <h2 className="mt-3 font-display text-xl leading-snug lg:text-[1.625rem]">{profile.feelsLoved}</h2>
 
           <Stagger as="ol" inView={false} className="mt-6 divide-y divide-white/15 border-y border-white/15">
             {(isPremium ? profile.approach : profile.approach.slice(0, 1)).map((t) => (

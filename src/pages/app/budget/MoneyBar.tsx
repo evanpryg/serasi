@@ -21,7 +21,7 @@ export function MoneyBar({
   total: number
   label: string
   className?: string
-  /** thin = 3px; md = 4px; lg = 6px. */
+  /** thin = 6px; md = 8px; lg = 10px. */
   size?: 'thin' | 'md' | 'lg'
   delay?: number
 }) {
@@ -36,7 +36,7 @@ export function MoneyBar({
     <div
       role="img"
       aria-label={description}
-      className={cn('flex gap-px overflow-hidden rounded-full bg-border/70', size === 'thin' ? 'h-[3px]' : size === 'lg' ? 'h-1.5' : 'h-1', className)}
+      className={cn('flex gap-px overflow-hidden rounded-full bg-border/70', size === 'thin' ? 'h-1.5' : size === 'lg' ? 'h-2.5' : 'h-2', className)}
     >
       <m.span
         className={cn('block h-full', over ? 'bg-danger' : 'bg-[color:var(--tone-ink)]')}

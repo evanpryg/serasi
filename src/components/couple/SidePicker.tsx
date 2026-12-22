@@ -58,7 +58,7 @@ export function SidePicker({
             >
               {/* Contoh warna tema: bulatan warna peran dengan cincin emas tipis (motif logo). */}
               <span aria-hidden className="relative flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-gold/50 ring-offset-2 ring-offset-surface">
-                <span className={cn('flex size-full items-center justify-center rounded-full font-display text-[0.8125rem] italic text-on-fill', opt.swatch)}>
+                <span className={cn('flex size-full items-center justify-center rounded-full font-display text-[0.8125rem] text-on-fill', opt.swatch)}>
                   {label.short}
                 </span>
               </span>

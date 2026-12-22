@@ -10,7 +10,7 @@ import { PageHero, Section, StarterTemplate, StatPill } from '@/components/ui/Dr
 import { MoneyField, TextField } from '@/components/ui/Field'
 import { ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { Sheet } from '@/components/ui/Sheet'
-import { ConfirmDialog, HelpButton, InlineSuccess, ScrollChips, useConfirm } from '@/components/ui/PageKit'
+import { ConfirmDialog, InlineSuccess, ScrollChips, ShowAllButton, useConfirm } from '@/components/ui/PageKit'
 import { SIDE_TONE, resolveSide } from '@/lib/side'
 import { cn } from '@/lib/cn'
 import { formatDate, formatDateShort, formatRupiah, formatRupiahShort, parseDateOnly, toDateOnly } from '@/lib/format'
@@ -23,13 +23,6 @@ const AMOUNT_FIELD_ID = 'tabungan-jumlah'
 const QUICK_AMOUNTS = [100_000, 500_000, 1_000_000, 5_000_000]
 const NOTE_MAX = 200
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-
-const HELP_STEPS = [
-  'Isi berapa yang ditabung, atau ketuk salah satu nominal cepat, lalu Simpan.',
-  'Tanggal otomatis hari ini. Ketuk Ubah tanggal/catatan untuk menggantinya.',
-  'Pasanganmu mencatat tabungannya sendiri dari akunnya.',
-  'Ketuk setoranmu di Riwayat untuk mengubah atau menghapusnya.',
-]
 
 /** "2026-11-14" → "14 Nov" (tahun ditulis hanya bila bukan tahun ini). */
 /** Ujung kanan memudar sebagai tanda baris bisa digeser (HP). */
@@ -91,19 +84,10 @@ export function SavingsPage() {
         accent="berdua"
         tone="peach"
         mood="love"
-        description="Setiap setoran menambah uang terkumpul di Anggaran dan Beranda."
-        aside={summary.target > 0 ? <SavingsRing summary={summary} /> : undefined}
+        aside={summary.target > 0 && !summary.reached ? <SavingsRing summary={summary} /> : undefined}
         slot={summary.target > 0 ? undefined : 'tabungan-hero'}
-        actions={
-          <>
-            <Button size="lg" onClick={focusAmountField} icon={<PiggyBank className="size-4" aria-hidden />}>
-              Isi celengan
-            </Button>
-            <HelpButton steps={HELP_STEPS} />
-          </>
-        }
       >
-        <HeroNumbers summary={summary} weddingDate={wedding.wedding_date} entriesCount={entries.length} />
+        <HeroNumbers summary={summary} weddingDate={wedding.wedding_date} />
       </PageHero>
 
       {/* Urutan DOM (celengan → porsi → riwayat) = urutan di HP; layar lebar memindahkan celengan & porsi ke kolom kanan.
@@ -156,7 +140,7 @@ function memberLabel(member: Member) {
 // ---------------------------------------------------------------------------
 const heroLine = 'inline-flex max-w-full items-center gap-2 text-meta text-ink'
 
-function HeroNumbers({ summary, weddingDate, entriesCount }: { summary: SavingsSummary; weddingDate: string | null; entriesCount: number }) {
+function HeroNumbers({ summary, weddingDate }: { summary: SavingsSummary; weddingDate: string | null }) {
   let line
   if (summary.target <= 0) {
     line = (
@@ -209,14 +193,9 @@ function HeroNumbers({ summary, weddingDate, entriesCount }: { summary: SavingsS
         {formatRupiah(summary.collected)}
       </m.p>
       <div className="mt-3">{line}</div>
-      <div className="mt-4 grid max-w-xl grid-cols-3 gap-x-4">
+      <div className="mt-4 grid max-w-xl grid-cols-2 gap-x-4">
         <StatPill size="sm" label="Bulan ini" value={formatRupiahShort(summary.thisMonth)} />
-        <StatPill size="sm" label="Target" value={summary.target > 0 ? formatRupiahShort(summary.target) : 'Belum'} />
-        {summary.target > 0 && !summary.reached ? (
-          <StatPill size="sm" label="Kurang" value={formatRupiahShort(summary.remaining)} />
-        ) : (
-          <StatPill size="sm" label="Setoran" value={`${entriesCount}x`} />
-        )}
+        {summary.target > 0 && !summary.reached && <StatPill size="sm" label="Target" value={formatRupiahShort(summary.target)} />}
       </div>
     </div>
   )
@@ -233,7 +212,7 @@ function SavingsRing({ summary }: { summary: SavingsSummary }) {
         className="relative aspect-square w-[5.25rem] lg:w-36"
       >
         <svg viewBox="0 0 200 200" className="size-full -rotate-90" aria-hidden>
-                    <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-border)" strokeWidth="6" />
+                    <circle cx="100" cy="100" r="80" fill="none" stroke="var(--color-border)" strokeWidth="14" />
           {summary.progress > 0 && (
             <m.circle
               cx="100"
@@ -241,7 +220,7 @@ function SavingsRing({ summary }: { summary: SavingsSummary }) {
               r="80"
               fill="none"
               stroke="var(--color-primary)"
-              strokeWidth="6"
+              strokeWidth="14"
               strokeLinecap="round"
               initial={{ pathLength: 0 }}
               animate={{ pathLength: summary.progress }}
@@ -326,7 +305,6 @@ function CelenganCard({
           <h2 id={formLabelId} className="text-base font-semibold leading-tight text-ink">
             Isi celengan
           </h2>
-          <p className="mt-1 text-meta text-ink-muted">Sedikit demi sedikit, lama-lama jadi pelaminan.</p>
         </div>
         <PiggyBank className="mt-1 size-5 shrink-0 text-gold-text" strokeWidth={1.5} aria-hidden />
       </div>
@@ -464,7 +442,7 @@ function SplitCard({ summary, members }: { summary: SavingsSummary; members: Mem
           role="img"
           aria-label={rows.map((r, i) => `${r.member.isMe ? 'Kamu' : firstName(r.member.name)} ${shares[i]}%`).join(', ')}
         >
-          <div className="flex h-1.5 gap-px overflow-hidden rounded-full bg-border/70" aria-hidden>
+          <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-border/70" aria-hidden>
             {rows.map((r, i) => (
               <m.div
                 key={r.member.userId}
@@ -526,6 +504,9 @@ function SplitCard({ summary, members }: { summary: SavingsSummary; members: Mem
 /** Kolom buku tabungan di layar lebar: tanggal · oleh · catatan · jumlah · ubah. */
 const ledgerGrid = 'lg:grid-cols-[5.5rem_minmax(0,11rem)_minmax(0,1fr)_9rem_1.25rem] lg:gap-6'
 
+/** Bulan yang tampil sebelum "Lihat semua". */
+const MONTHS_SHOWN = 3
+
 function History({
   entries,
   members,
@@ -545,6 +526,7 @@ function History({
 }) {
   const [who, setWho] = useState<string>('all')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [allMonths, setAllMonths] = useState(false)
   const confirm = useConfirm<SavingsEntry>()
 
   const filtered = useMemo(() => (who === 'all' ? entries : entries.filter((e) => e.user_id === who)), [entries, who])
@@ -586,7 +568,7 @@ function History({
     { value: 'all', label: 'Semua' },
     ...members.map((mb) => ({
       value: mb.userId,
-      label: `${memberLabel(mb)} ${formatRupiahShort(summary.byMember[mb.userId]?.total ?? 0)}`,
+      label: memberLabel(mb),
     })),
   ]
 
@@ -615,7 +597,7 @@ function History({
             <span />
           </div>
           <ol>
-            {months.map((month, mi) => (
+            {(allMonths ? months : months.slice(0, MONTHS_SHOWN)).map((month, mi) => (
               <m.li
                 key={month.key}
                 initial={{ opacity: 0, y: 10 }}
@@ -695,6 +677,7 @@ function History({
               </m.li>
             ))}
           </ol>
+          <ShowAllButton total={months.length} limit={MONTHS_SHOWN} open={allMonths} onOpenChange={setAllMonths} noun="bulan" />
         </m.div>
       )}
 

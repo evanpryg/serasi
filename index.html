@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F8F5F0" />
+    <meta name="theme-color" content="#f4f8ff" />
     <script>
       // Pasang tema CPP/CPW dan mode gelap sebelum aplikasi dimuat agar tidak berkedip
       // (lihat src/lib/side.ts dan src/lib/theme.ts). Mode gelap hanya untuk /app.
@@ -15,8 +15,9 @@
         var t = localStorage.getItem('serasi:theme')
         var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark && location.pathname.indexOf('/app') === 0) root.dataset.theme = 'dark'
-        var canvas = root.dataset.theme === 'dark' ? (s === 'cpw' ? '#160e12' : '#0e1320') : s === 'cpw' ? '#f8f3f1' : '#f5f4f2'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', canvas)
+        var inApp = location.pathname.indexOf('/app') === 0
+        var bar = root.dataset.theme === 'dark' ? (s === 'cpw' ? '#8a2850' : '#20448a') : inApp ? (s === 'cpw' ? '#e4568b' : '#3b7ff0') : s === 'cpw' ? '#fff6f9' : '#f4f8ff'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bar)
       } catch (e) {}
     </script>
     <meta name="description" content="Serasi: rencanakan pernikahan berdua. Anggaran, vendor, checklist, tes kepribadian, dan deep talk untuk calon pengantin Indonesia." />
@@ -24,7 +25,7 @@
     <link rel="preload" as="image" href="/images/default-cover.webp" type="image/webp" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:ital,wght@0,400..800;1,400..700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>

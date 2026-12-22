@@ -410,7 +410,7 @@ function EmptyChat({ name, suggestions, onPick, disabled }: { name: string; sugg
               onClick={() => onPick(s)}
               className="group flex min-h-13 w-full cursor-pointer items-center gap-3 py-3 text-left text-sm text-ink transition-colors hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
             >
-              <span className="min-w-0 flex-1 font-display text-[1.0625rem] italic leading-snug">“{s}”</span>
+              <span className="min-w-0 flex-1 text-body font-medium leading-snug">“{s}”</span>
               <ArrowUpRight className="size-4 shrink-0 text-ink-subtle transition-colors group-hover:text-primary" aria-hidden />
             </button>
           </m.li>

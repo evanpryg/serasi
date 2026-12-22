@@ -72,16 +72,19 @@ export function useTheme() {
   }
 }
 
-/** Pasang (atau lepas, dengan null) mode gelap di <html>, lalu samakan warna bilah browser. */
+/** Pasang (atau lepas, dengan null) tema aplikasi di <html>, lalu samakan warna bilah browser. */
 export function applyTheme(mode: ThemeMode | null): void {
   const root = document.documentElement
   if (mode === 'dark') root.dataset.theme = 'dark'
   else delete root.dataset.theme
+  inApp = mode != null
   syncThemeColor()
 }
 
-/** Warna bilah browser HP = warna kanvas tema yang sedang aktif (peran + terang/gelap). */
+let inApp = false
+
+/** Warna bilah browser HP: di aplikasi = warna puncak halaman (hero), di halaman publik = kanvas. */
 export function syncThemeColor(): void {
-  const canvas = getComputedStyle(document.documentElement).getPropertyValue('--color-canvas').trim()
-  if (canvas) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas)
+  const color = getComputedStyle(document.documentElement).getPropertyValue(inApp ? '--color-hero' : '--color-canvas').trim()
+  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
 }

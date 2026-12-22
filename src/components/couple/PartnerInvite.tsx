@@ -99,7 +99,7 @@ export function PartnerInvite({ className, wide = false }: { className?: string;
       <div className="flex items-start gap-4">
         <div className="flex shrink-0 -space-x-3">
           <MemberAvatar member={me} />
-          <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-partner/50 bg-surface font-display italic text-partner ring-2 ring-surface" aria-hidden>
+          <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-partner/50 bg-surface font-display text-partner ring-2 ring-surface" aria-hidden>
             ?
           </span>
         </div>

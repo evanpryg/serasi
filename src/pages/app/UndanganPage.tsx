@@ -27,11 +27,12 @@ import {
 import { useWedding } from '@/auth/WorkspaceProvider'
 import { useInvitationData, useInvitationWishes, SlugTakenError } from '@/hooks/useInvitation'
 import { useGuestsData } from '@/hooks/usePlanningData'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { Button, ButtonLink, buttonClass } from '@/components/ui/Button'
 import { TextField, FieldShell, inputClass } from '@/components/ui/Field'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { ChipGroup, Disclosure, IconButton, InlineSuccess, SearchInput, Segmented } from '@/components/ui/PageKit'
-import { ImageSlot, Ornament, PageHero, StatPill, type Tone } from '@/components/ui/Dream'
+import { ChipGroup, Disclosure, IconButton, InlineSuccess, LIST_LIMIT, SearchInput, Segmented, ShowAllButton } from '@/components/ui/PageKit'
+import { PageHero, type Tone } from '@/components/ui/Dream'
+import { Sheet } from '@/components/ui/Sheet'
 import { Sera } from '@/components/brand/Sera'
 import { EASE_OUT, m } from '@/components/motion'
 import {
@@ -51,15 +52,19 @@ import { invitationPhotoUrl, removeInvitationPhoto, uploadInvitationPhoto } from
 import { validateItemPhoto } from '@/lib/itemPhoto'
 import type { Guest, Invitation, InvitationPhotos } from '@/lib/database.types'
 import { GuestAvatar } from './guests/GuestBits'
+import pemandangan from '@/assets/undangan/pemandangan.svg?url'
+import sudut from '@/assets/undangan/sudut.svg?url'
+import { Capsule, GapuraHalf } from '@/pages/public/invitation/ornaments'
+import '@/pages/public/invitation/invitation.css'
 import { STORY_TEMPLATE, eventTemplate } from './undangan/template'
 
 /** Slot foto undangan beserta keterangan letaknya di halaman publik. */
 const PHOTO_SLOTS: { key: keyof InvitationPhotos; label: string; hint: string }[] = [
-  { key: 'cover', label: 'Foto sampul', hint: 'Oval kecil di sampul undangan' },
+  { key: 'cover', label: 'Foto sampul', hint: 'Di tengah pintu sampul' },
   { key: 'groom', label: 'Foto mempelai pria', hint: 'Bagian The Groom & Bride' },
   { key: 'bride', label: 'Foto mempelai wanita', hint: 'Bagian The Groom & Bride' },
-  { key: 'couple', label: 'Foto berdua', hint: 'Foto lebar dan bagian Love Story' },
-  { key: 'closing', label: 'Foto penutup', hint: 'Foto lebar sebelum Save the Date' },
+  { key: 'couple', label: 'Foto berdua', hint: 'Bagian Our Journey' },
+  { key: 'closing', label: 'Foto penutup', hint: 'Di akhir undangan' },
 ]
 
 type Tab = 'kirim' | 'isi'
@@ -239,8 +244,6 @@ function UndanganBody({
   const dirty = formState.isDirty || hasPending
   const showBar = !invitation || dirty || saved || formError != null
 
-  const guestList = guestsData.state.status === 'ready' ? guestsData.state.data : []
-  const sentCount = guestList.filter((g) => g.invitation_status === 'terkirim').length
 
   const eventNames = (eventValues ?? []).map((e) => e.name.trim()).filter(Boolean)
   const photoCount = PHOTO_SLOTS.filter(({ key }) => Boolean(pendingPhotos[key] || photosValue?.[key])).length
@@ -279,7 +282,6 @@ function UndanganBody({
         eyebrow="Untuk tamu"
         title="Undangan"
         accent="digital"
-        description="Kirim lewat WhatsApp dengan nama tamu di sampul."
         slot="undangan-cover-bg"
         mood="love"
         actions={
@@ -320,9 +322,7 @@ function UndanganBody({
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">Bisa dibuka tamu</span>
-                <span className="mt-0.5 block text-meta text-ink-muted">
-                  {invitation.is_published ? 'Nyala: siapa pun yang punya link bisa membuka.' : 'Mati: hanya kalian yang bisa lihat pratinjau.'}
-                </span>
+                {!invitation.is_published && <span className="mt-0.5 block text-meta font-semibold text-warning">Nyalakan dulu sebelum mengirim ke tamu</span>}
               </span>
               <span
                 aria-hidden
@@ -340,19 +340,6 @@ function UndanganBody({
               </span>
             </button>
 
-            <div className="grid grid-cols-3 gap-4 pt-4">
-              <StatPill label="Tamu" className="lg:border-l-0 lg:pl-0" value={<span className="tabular">{guestList.length}</span>} />
-              <StatPill
-                label="Terkirim"
-                value={
-                  <span className="tabular">
-                    {sentCount}
-                    <span className="text-sm text-ink-muted">/{guestList.length}</span>
-                  </span>
-                }
-              />
-              <StatPill label="Acara" value={<span className="tabular">{eventValues?.length ?? 0}</span>} />
-            </div>
           </div>
         ) : (
           <div className="border-l-2 border-gold/50 pl-4 lg:max-w-xl lg:border-l-0 lg:pl-0">
@@ -381,8 +368,6 @@ function UndanganBody({
             <KirimPanel
               invitation={invitation}
               guests={guestsData}
-              onPublish={() => void togglePublish()}
-              publishing={publishing}
             />
           ) : (
             <EmptyState
@@ -751,8 +736,7 @@ function UndanganBody({
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, ease: EASE_OUT }}
-              // mr-*: sisakan tempat untuk tombol Sera melayang (kanan bawah) agar tidak menutupi tombol Simpan.
-              className="glass sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 mr-[3.75rem] rounded-2xl px-4 py-3 shadow-lift lg:bottom-6 lg:mr-[4.75rem]"
+              className="glass sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 rounded-2xl px-4 py-3 shadow-lift lg:bottom-6"
             >
               {formError && (
                 <p role="alert" className="mb-2 text-meta text-danger">
@@ -790,32 +774,21 @@ function PhonePreview({ groom, bride, date, coverUrl, href }: { groom: string; b
   const phone = (
     // data-ui: pratinjau ini meniru undangan publik (gaya undangan sendiri), bukan bagian workspace.
     <div data-ui className="rounded-[2.6rem] border border-gold/40 bg-scrim p-2">
-      <div className="force-light relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem] bg-surface">
-        {/* absolute! : ImageSlot memasang `relative` sendiri yang menang atas `absolute` (tinggi jadi 0). */}
-        <ImageSlot name="undangan-cover-bg" alt="" tone="blush" showSera={false} className="absolute! inset-0" />
-        <div aria-hidden className="absolute left-1/2 top-2 h-4 w-16 -translate-x-1/2 rounded-full bg-scrim/90" />
-        <div className="absolute inset-x-3 bottom-4 top-9 flex flex-col items-center rounded-2xl border border-gold/40 bg-surface/75 px-3 pb-4 pt-5 text-center backdrop-blur-[3px]">
-          <p className="text-[0.625rem] font-semibold tracking-[0.22em] text-gold-text">THE WEDDING OF</p>
-          <div className="relative mt-2 h-24 w-16 shrink-0 overflow-hidden rounded-[999px] ring-2 ring-white shadow-card">
-            {coverUrl ? (
-              <img src={coverUrl} alt="" className="size-full object-cover" />
-            ) : (
-              <div className="tone-blush dream-mesh flex size-full items-center justify-center">
-                <Ornament className="size-14 text-white" />
-              </div>
-            )}
-          </div>
-          <p className="mt-2 w-full text-base font-semibold lg:text-lg leading-[1.1] text-ink">
-            <span className="block truncate">{groom}</span>
-            <span className="text-dream text-base">&</span>
-            <span className="block truncate">{bride}</span>
+      <div className="inv-root force-light relative aspect-[9/17.5] overflow-hidden rounded-[2.1rem]">
+        <img src={pemandangan} alt="" className="absolute bottom-0 left-1/2 h-1/2 max-w-none -translate-x-1/2" />
+        <GapuraHalf className="absolute inset-y-0 left-0 w-1/2" />
+        <GapuraHalf className="absolute inset-y-0 right-0 w-1/2 -scale-x-100" />
+        <img src={sudut} alt="" className="absolute -left-2 bottom-0 w-[52%]" />
+        <img src={sudut} alt="" className="absolute -right-2 bottom-0 w-[52%] -scale-x-100" />
+        <div className="absolute inset-x-6 bottom-16 top-11 flex flex-col items-center justify-center gap-1.5 text-center">
+          <Capsule src={coverUrl} alt="" initials={`${groom.charAt(0)}&${bride.charAt(0)}`} className="mb-2 h-20 w-14 shrink-0 text-xs" />
+          <p className="inv-smallcaps text-[0.6875rem] text-[var(--inv-ink-soft)]">The Wedding of</p>
+          <p className="inv-smallcaps w-full truncate text-base leading-tight text-[var(--inv-maroon)]">
+            {groom} &amp; {bride}
           </p>
-          {date && <p className="mt-1 text-xs font-medium text-ink-muted">{date}</p>}
-          <div className="mt-auto w-full">
-            <p className="text-xs text-ink-muted">Kepada Yth.</p>
-            <p className="truncate text-sm font-semibold text-ink">Nama Tamu</p>
-            <span className="btn-dream mt-2 inline-flex h-8 items-center rounded-full px-4 text-xs font-semibold text-on-primary">Buka undangan</span>
-          </div>
+          {date && <p className="text-xs text-[var(--inv-ink-soft)]">{date}</p>}
+          <p className="mt-1 text-sm font-semibold leading-tight text-[var(--inv-ink)]">Nama Tamu</p>
+          <span className="rounded-full bg-[#7d5b2c] px-3 py-1 text-xs text-[#fffaf0]">Buka Undangan</span>
         </div>
       </div>
     </div>
@@ -1036,7 +1009,7 @@ function GalleryField({
       </p>
       <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
         {saved.map((p, i) => (
-          <GalleryThumb key={`s-${p}`} src={invitationPhotoUrl(p)} onRemove={() => onRemoveSaved(i)} />
+          <GalleryThumb key={`s-${i}-${p}`} src={invitationPhotoUrl(p)} onRemove={() => onRemoveSaved(i)} />
         ))}
         {pending.map((f, i) => (
           <PendingThumb key={`p-${i}-${f.name}`} file={f} onRemove={() => onRemovePending(i)} />
@@ -1120,20 +1093,12 @@ function useObjectUrl(file: File | null): string | null {
 type SendFilter = 'belum' | 'semua'
 type GuestsData = ReturnType<typeof useGuestsData>
 
-function KirimPanel({
-  invitation,
-  guests,
-  onPublish,
-  publishing,
-}: {
-  invitation: Invitation
-  guests: GuestsData
-  onPublish: () => void
-  publishing: boolean
-}) {
+function KirimPanel({ invitation, guests }: { invitation: Invitation; guests: GuestsData }) {
   const { state, updateGuestInvitation } = guests
   const [filter, setFilter] = useState<SendFilter | null>(null)
   const [search, setSearch] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const [openId, setOpenId] = useState<string | null>(null)
   // Tamu yang baru dikirimi di sesi ini tetap tampil di "Belum dikirim" agar baris tidak melompat.
   const [sentNow, setSentNow] = useState<Set<string>>(() => new Set())
 
@@ -1141,6 +1106,7 @@ function KirimPanel({
   const unsent = all.filter((g) => g.invitation_status !== 'terkirim').length
   const sent = all.length - unsent
   const active: SendFilter = filter ?? (unsent > 0 ? 'belum' : 'semua')
+  const openGuest = all.find((g) => g.id === openId)
   const pct = all.length ? Math.round((sent / all.length) * 100) : 0
 
   const list = useMemo(() => {
@@ -1175,17 +1141,6 @@ function KirimPanel({
 
   return (
     <div className="space-y-4">
-      {!invitation.is_published && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-l-2 border-warning bg-warning-soft/60 py-3 pl-4 pr-3">
-          <p className="min-w-0 flex-1 text-meta text-ink">
-            Tamu belum bisa membuka undangan. Nyalakan <strong className="font-semibold">Bisa dibuka tamu</strong> di atas.
-          </p>
-          <Button variant="secondary" size="md" onClick={onPublish} loading={publishing}>
-            Nyalakan sekarang
-          </Button>
-        </div>
-      )}
-
       {all.length === 0 ? (
         <EmptyState
           title="Belum ada daftar tamu"
@@ -1199,43 +1154,29 @@ function KirimPanel({
       ) : (
         <>
           <section aria-label="Progres kirim undangan">
-            <div className="grid grid-cols-1 gap-5 border-b border-border pb-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-end lg:gap-10">
-              <div className="flex items-end gap-6">
-                <div>
-                  <p className="eyebrow">Undangan terkirim</p>
-                  <p className="mt-1 font-num font-semibold leading-none text-ink">
-                    <span className="text-money tabular lg:text-money-lg">{sent}</span>
-                    <span className="text-xl text-ink-subtle tabular"> / {all.length}</span>
-                  </p>
-                </div>
-                <StatPill size="sm" label="Belum dikirimi" value={<span className="tabular">{unsent}</span>} />
-              </div>
-              <div className="min-w-0 lg:pb-2">
-                <div className="flex items-center justify-between text-xs text-ink-muted">
-                  <span>Progres</span>
-                  <span className="font-semibold tabular text-ink">{pct}%</span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label="Undangan terkirim"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={pct}
-                  className="mt-1.5 h-[3px] overflow-hidden bg-border"
-                >
-                  <m.div className="h-full bg-success" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE_OUT }} />
-                </div>
-              </div>
-              <p className="text-meta text-ink-muted lg:pb-1 lg:text-right">
-                <span className="font-semibold text-ink tabular">{unsent}</span> dari <span className="tabular">{all.length}</span> tamu belum dikirimi
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-body font-semibold text-ink">Undangan terkirim</p>
+              <p className="font-num text-lg font-semibold text-ink tabular">
+                {sent}
+                <span className="text-sm text-ink-muted"> dari {all.length}</span>
               </p>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Undangan terkirim"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              className="mt-2 h-2 overflow-hidden rounded-full bg-border"
+            >
+              <m.div className="h-full rounded-full bg-success" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE_OUT }} />
             </div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
               <ChipGroup<SendFilter>
                 label="Saring tamu"
                 options={[
-                  { value: 'belum', label: 'Belum dikirim', count: unsent },
-                  { value: 'semua', label: 'Semua', count: all.length },
+                  { value: 'belum', label: 'Belum dikirim' },
+                  { value: 'semua', label: 'Semua' },
                 ]}
                 value={active}
                 onChange={setFilter}
@@ -1251,21 +1192,68 @@ function KirimPanel({
               <p className="text-meta text-ink-muted">{search.trim() ? 'Tidak ada tamu yang cocok.' : 'Semua tamu sudah dikirimi undangan.'}</p>
             </div>
           ) : (
-            <div role="list" aria-label="Daftar tamu" className="grid grid-cols-1 border-t border-border/70 lg:grid-cols-2 lg:gap-x-10 2xl:grid-cols-3">
-              {list.map((g, i) => (
-                <GuestShareCard key={g.id} guest={g} index={i} invitation={invitation} onShared={() => markSent(g)} />
-              ))}
+            <div>
+              <div role="list" aria-label="Daftar tamu" className="grid grid-cols-1 border-t border-border/70 lg:grid-cols-2 lg:gap-x-10 2xl:grid-cols-3">
+                {(showAll ? list : list.slice(0, LIST_LIMIT)).map((g, i) => (
+                  <GuestShareCard key={g.id} guest={g} index={i} invitation={invitation} onOpen={() => setOpenId(g.id)} onShared={() => markSent(g)} />
+                ))}
+              </div>
+              <ShowAllButton total={list.length} open={showAll} onOpenChange={setShowAll} noun="tamu" />
             </div>
           )}
         </>
       )}
 
       <WishesModeration invitation={invitation} />
+
+      <GuestLinkSheet key={openGuest?.id} guest={openGuest} invitation={invitation} onClose={() => setOpenId(null)} onShared={markSent} />
     </div>
   )
 }
 
-function GuestShareCard({ guest, index, invitation, onShared }: { guest: Guest; index: number; invitation: Invitation; onShared: () => void }) {
+/** Undangan untuk satu tamu: linknya sendiri, siap disalin atau dikirim. */
+function GuestLinkSheet({ guest, invitation, onClose, onShared }: { guest: Guest | undefined; invitation: Invitation; onClose: () => void; onShared: (g: Guest) => void }) {
+  const [copied, setCopied] = useState<'link' | 'teks' | 'gagal' | null>(null)
+  const url = guest ? invitationUrl(invitation.slug, guest.name) : ''
+  const text = guest ? shareText(invitation, guest.name) : ''
+
+  async function copy(kind: 'link' | 'teks') {
+    if (!guest) return
+    try {
+      await navigator.clipboard.writeText(kind === 'link' ? url : text)
+      setCopied(kind)
+      onShared(guest)
+    } catch {
+      setCopied('gagal')
+    }
+  }
+
+  return (
+    <Sheet open={guest != null} onClose={onClose} title={guest?.name ?? ''}>
+      <div className="space-y-3">
+        <p className="select-all break-all rounded-2xl bg-surface-muted px-4 py-3 text-sm text-ink">{url.replace(/^https?:\/\//, '')}</p>
+        <Button className="w-full" size="lg" onClick={() => void copy('link')} icon={copied === 'link' ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}>
+          {copied === 'link' ? 'Link tersalin' : 'Salin link'}
+        </Button>
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" onClick={() => void copy('teks')}>
+            {copied === 'teks' ? 'Teks tersalin' : 'Salin teks undangan'}
+          </Button>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass('ghost', 'md')}>
+            Lihat undangannya
+          </a>
+        </div>
+        {copied === 'gagal' && (
+          <p role="alert" className="text-meta text-danger">
+            Tidak bisa menyalin otomatis. Tekan lama link di atas untuk menyalinnya.
+          </p>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+function GuestShareCard({ guest, index, invitation, onOpen, onShared }: { guest: Guest; index: number; invitation: Invitation; onOpen: () => void; onShared: () => void }) {
   const text = shareText(invitation, guest.name)
   const sent = guest.invitation_status === 'terkirim'
   const isCpw = guest.side === 'cpw'
@@ -1278,25 +1266,29 @@ function GuestShareCard({ guest, index, invitation, onShared }: { guest: Guest; 
       transition={{ duration: 0.35, ease: EASE_OUT, delay: Math.min(index, 15) * 0.025 }}
       className="group flex min-h-16 items-center gap-3 border-b border-border/70 py-2 transition-colors hover:bg-active/40"
     >
-      <GuestAvatar guest={guest} />
-      <div className="min-w-0 flex-1">
-        <p className={cn('truncate text-body font-semibold leading-tight', sent ? 'text-ink-muted' : 'text-ink')}>
-          <span className="sr-only">{isCpw ? 'Pihak wanita: ' : 'Pihak pria: '}</span>
-          {guest.name}
-        </p>
-        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-muted">
-          {sent ? (
-            <>
-              <Check className="size-3.5 shrink-0 text-success" aria-hidden />
-              Terkirim
-            </>
-          ) : (
-            <span className="truncate">
-              {guest.group_name || 'Lainnya'} · <span className="tabular">{guest.guest_count} orang</span>
-            </span>
-          )}
-        </p>
-      </div>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      >
+        <GuestAvatar guest={guest} />
+        <span className="min-w-0 flex-1">
+          <span className={cn('block truncate text-body font-semibold leading-tight', sent ? 'text-ink-muted' : 'text-ink')}>
+            <span className="sr-only">{isCpw ? 'Pihak wanita: ' : 'Pihak pria: '}</span>
+            {guest.name}
+          </span>
+          <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-ink-muted">
+            {sent && (
+              <>
+                <Check className="size-3.5 shrink-0 text-success" aria-hidden />
+                Terkirim ·
+              </>
+            )}
+            <span className="truncate">{invitationUrl(invitation.slug, guest.name).split('?')[1]}</span>
+          </span>
+        </span>
+      </button>
       <div className="flex shrink-0 items-center gap-1">
         <a
           href={waShareLink(text)}
@@ -1309,7 +1301,6 @@ function GuestShareCard({ guest, index, invitation, onShared }: { guest: Guest; 
         >
           <MessageCircle className="size-5" aria-hidden />
         </a>
-        <CopyButton text={text} label={`Salin teks undangan untuk ${guest.name}`} onCopied={onShared} />
       </div>
     </m.div>
   )
@@ -1346,7 +1337,7 @@ function WishesModeration({ invitation }: { invitation: Invitation }) {
                   <span className="truncate text-body font-semibold text-ink">{w.name}</span>
                   <span className="shrink-0 text-xs font-medium text-[color:var(--tone-ink)]">{WISH_ATTENDANCE_LABEL[w.attendance] ?? 'Hadir'}</span>
                 </p>
-                <p className="mt-1 font-display text-[1.0625rem] italic leading-snug text-ink-muted">“{w.message}”</p>
+                <p className="mt-1 text-body leading-snug text-ink-muted">“{w.message}”</p>
               </div>
               <IconButton label={`Hapus ucapan dari ${w.name}`} tone="danger" onClick={() => void remove(w.id)}>
                 <Trash2 className="size-4" aria-hidden />

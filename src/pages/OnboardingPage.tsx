@@ -118,14 +118,14 @@ export function OnboardingPage() {
         <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
           <p className="eyebrow !text-gold-text">{greeting}</p>
           <p className="mt-2 font-display text-[1.75rem] font-normal leading-tight text-ink lg:text-[2.25rem]">
-            Mari siapkan <span className="italic text-primary">workspace pernikahanmu.</span>
+            Mari siapkan <span className="text-primary">workspace pernikahanmu.</span>
           </p>
 
           <ol className="mt-5 flex gap-2 lg:mt-10 lg:block lg:border-t lg:border-border" aria-label="Langkah onboarding">
             {steps.map((s, i) => (
               <li key={s.title} className="flex-1 lg:flex lg:min-h-14 lg:items-center lg:gap-3 lg:border-b lg:border-border/70" aria-current={i === step ? 'step' : undefined}>
                 <div className={cn('h-1 rounded-full transition-colors duration-300 lg:hidden', i <= step ? 'bg-primary' : 'bg-border')} />
-                <span className={cn('hidden w-7 shrink-0 font-display text-lg italic tabular lg:inline', i <= step ? 'text-gold-text' : 'text-ink-subtle')}>
+                <span className={cn('hidden w-7 shrink-0 font-display text-lg tabular lg:inline', i <= step ? 'text-gold-text' : 'text-ink-subtle')}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className={cn('mt-2 hidden text-xs font-medium sm:block lg:mt-0 lg:flex-1 lg:text-sm', i === step ? 'text-ink' : 'text-ink-subtle')}>

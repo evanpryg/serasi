@@ -16,12 +16,11 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, type LinkProps } from 'react-router'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, CircleHelp, Plus, Search, X } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { AnimatePresence, EASE_OUT, SPRING, m } from '@/components/motion'
 import { cn } from '@/lib/cn'
 import { Card } from './Card'
 import { Button } from './Button'
-import { Sheet } from './Sheet'
 
 // ---------------------------------------------------------------------------
 // Kepala halaman + bantuan
@@ -32,7 +31,6 @@ export function PageHeader({
   description,
   meta,
   actions,
-  help,
 }: {
   title: ReactNode
   /** Hanya tampil di desktop (>=1024px), satu baris. Di HP layar menjelaskan dirinya sendiri. */
@@ -40,8 +38,6 @@ export function PageHeader({
   /** Baris kecil di bawah judul di semua lebar, mis. "12 dari 40 tugas beres". */
   meta?: ReactNode
   actions?: ReactNode
-  /** Langkah "Cara pakai"; tampil sebagai tombol ? yang membuka lembar bantuan. */
-  help?: ReactNode[]
 }) {
   return (
     <header className="flex items-start justify-between gap-3">
@@ -50,50 +46,9 @@ export function PageHeader({
         {meta && <div className="mt-1 text-meta text-ink-muted tabular">{meta}</div>}
         {description && <p className="mt-1 max-w-2xl text-meta text-ink-muted lg:text-body">{description}</p>}
       </div>
-      {(help?.length || actions) && (
-        <div className="flex shrink-0 items-center gap-2">
-          {help && help.length > 0 && <HelpButton steps={help} />}
-          {actions}
-        </div>
-      )}
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   )
-}
-
-/** Tombol ? 44px yang membuka lembar berisi langkah bernomor. */
-export function HelpButton({ steps, title = 'Cara pakai' }: { steps: ReactNode[]; title?: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={title}
-        aria-haspopup="dialog"
-        title={title}
-        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-subtle shadow-[inset_0_0_0_1px_var(--color-border-strong)] transition-[color,background-color] duration-300 hover:bg-surface hover:text-primary lg:size-10"
-      >
-        <CircleHelp className="size-5" aria-hidden />
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={title}>
-        <ol className="list-decimal space-y-2 pl-5 text-body text-ink">
-          {steps.map((step, i) => (
-            <li key={i} className="pl-1 marker:text-ink-subtle">
-              {step}
-            </li>
-          ))}
-        </ol>
-      </Sheet>
-    </>
-  )
-}
-
-/**
- * @deprecated Panduan tidak lagi tampil sebagai kotak di halaman. Berikan langkahnya ke
- * `PageHeader help={steps}` (tombol ? membuka lembar bantuan). Komponen ini sengaja tidak merender apa pun.
- */
-export function HowTo(_props: { id: string; steps: ReactNode[] }): null {
-  return null
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +85,7 @@ export function StackBar({ segments, total, label, className }: { segments: Stac
     <m.div
       role="img"
       aria-label={description}
-      className={cn('flex h-1.5 w-full origin-left gap-px overflow-hidden rounded-full bg-surface-muted', className)}
+      className={cn('flex h-2.5 w-full origin-left gap-0.5 overflow-hidden rounded-full bg-surface-muted', className)}
       initial={{ scaleX: 0 }}
       animate={{ scaleX: 1 }}
       transition={{ duration: 0.6, ease: EASE_OUT }}
@@ -328,6 +283,24 @@ export function ListRow({
   )
 }
 
+/** Daftar panjang tampil sebagian dulu; sisanya dibuka lewat tombol ini. */
+export const LIST_LIMIT = 15
+
+export function ShowAllButton({ total, limit = LIST_LIMIT, open, onOpenChange, noun }: { total: number; limit?: number; open: boolean; onOpenChange: (open: boolean) => void; noun?: string }) {
+  if (total <= limit) return null
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={() => onOpenChange(!open)}
+      className="mt-1 flex min-h-12 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-primary transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      {open ? 'Tampilkan lebih sedikit' : `Lihat semua ${total}${noun ? ` ${noun}` : ''}`}
+      <ChevronDown className={cn('size-4 transition-transform duration-300', open && 'rotate-180')} aria-hidden />
+    </button>
+  )
+}
+
 /** Baris tombol "+ Tambah ..." di bawah daftar (bukan kotak putus-putus). */
 export function AddRow({ label, onClick, className }: { label: ReactNode; onClick: () => void; className?: string }) {
   return (
@@ -389,7 +362,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange, c
             onClick={() => onChange(opt.value)}
             className={cn(
               'inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border px-3.5 text-meta font-semibold transition-colors',
-              active ? 'border-primary bg-primary text-on-primary' : 'border-border-strong/70 bg-transparent text-ink-muted hover:border-ink/40 hover:text-ink',
+              active ? 'border-primary bg-primary-soft text-primary' : 'border-border-strong/70 bg-transparent text-ink-muted hover:border-ink/40 hover:text-ink',
             )}
           >
             {opt.label}
@@ -456,7 +429,7 @@ export function ScrollChips<T extends string>({
                   'relative flex h-9 items-center whitespace-nowrap rounded-full px-4 text-meta font-semibold transition-[color,background-color,transform] duration-200',
                   'group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
                   active
-                    ? 'bg-ink text-surface'
+                    ? 'bg-primary-soft text-primary shadow-[inset_0_0_0_1px_var(--color-primary)]'
                     : 'bg-surface text-ink-muted shadow-[inset_0_0_0_1px_var(--color-border-strong)] group-hover:text-ink group-hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]',
                 )}
               >

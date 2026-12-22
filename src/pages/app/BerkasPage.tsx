@@ -4,7 +4,7 @@ import { CalendarClock, ChevronDown, ExternalLink, Handshake } from 'lucide-reac
 import { AnimatePresence, EASE_OUT, m } from '@/components/motion'
 import { buttonClass } from '@/components/ui/Button'
 import { Alert, ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { Disclosure, HelpButton, Segmented, type SegmentOption } from '@/components/ui/PageKit'
+import { Disclosure, Segmented, type SegmentOption } from '@/components/ui/PageKit'
 import { PageHero, Section, StatPill, type Tone } from '@/components/ui/Dream'
 import { firstName, useWedding, useWorkspace, type Member } from '@/auth/WorkspaceProvider'
 import { useDocuments } from '@/hooks/useDocuments'
@@ -36,11 +36,6 @@ const RING: Record<DocumentSide, { from: string; to: string }> = {
 const COLUMNS: DocumentSide[] = ['cpp', 'cpw', 'joint']
 const TAB_HASH = /^#(cpp|cpw|joint)$/
 
-const HELP = [
-  'Centang berkas yang sudah siap. Pasanganmu melihat centang yang sama.',
-  'Ketuk nama berkas untuk melihat detail, tempat mengurus, dan dasar aturannya.',
-  'Buka "Ada kondisi khusus?" bila ada syarat tambahan, misalnya beda kecamatan atau wali tidak hadir.',
-]
 
 const WIDE_QUERY = '(min-width: 1024px)'
 function subscribeWide(cb: () => void) {
@@ -122,7 +117,6 @@ function BerkasView({ showHeader = true, documents, extraTasks, onToggleTask, on
           eyebrow="Syarat nikah · PMA 30/2024"
           slot="berkas-hero"
           mood="think"
-          description="Syarat daftar nikah di KUA. Pasanganmu melihat centang yang sama."
           actions={
             <>
               <a href={KUA_SOURCE.simkahUrl} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'md')}>
@@ -130,7 +124,6 @@ function BerkasView({ showHeader = true, documents, extraTasks, onToggleTask, on
                 <ExternalLink className="size-4" aria-hidden />
                 <span className="sr-only">(buka situs daftar nikah online)</span>
               </a>
-              <HelpButton steps={HELP} />
             </>
           }
         >
@@ -335,7 +328,7 @@ function PersonColumn({
           value={p.done}
           total={p.total}
           size={52}
-          stroke={2.5}
+          stroke={6}
           from={RING[side].from}
           to={RING[side].to}
           label={`${name}: ${p.done} dari ${p.total} berkas siap`}

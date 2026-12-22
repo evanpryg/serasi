@@ -1,10 +1,9 @@
 /**
  * Halaman undangan digital publik: /u/:slug?to=Nama+Tamu
- * Tema "vintage Jawa" (kertas krem, gravur sepia, mawar, emas) — meniru susunan
- * & nuansa undangan websiteinvite.id dengan aset gambar milik sendiri.
- * Teks bawaan mengikuti contoh; pasangan tinggal mengganti teks & foto.
+ * Tema "gebyok Jawa": sampul berupa pintu berukir yang terbuka, bunga Rive yang mekar, latar gravur.
+ * Sapaan di sampul, isi undangan, form ucapan, dan penutup mengikuti nama tamu pada link.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
   ArrowDown,
@@ -14,18 +13,22 @@ import {
   Copy,
   Gift,
   Heart,
+  MailOpen,
   MapPin,
   MessageCircle,
   Music,
   Pause,
 } from 'lucide-react'
-import { AnimatePresence, Reveal, m } from '@/components/motion'
+import { Reveal, m } from '@/components/motion'
 import { usePublicInvitation, useInvitationWishes, type WishInput } from '@/hooks/useInvitation'
-import { calendarLink, rsvpLink } from '@/lib/invitation'
+import { calendarLink, guestAddress, guestNameFrom, rsvpLink } from '@/lib/invitation'
 import { invitationPhotoUrl } from '@/lib/invitationPhoto'
 import { formatDate } from '@/lib/format'
 import type { Invitation, InvitationEvent, InvitationWish } from '@/lib/database.types'
-import { Bouquet, EtchScene, EtchTree, FloralDivider, OrnateCorner, RoseCluster } from './ornaments'
+import type { RiveArtHandle } from '@/components/brand/RiveArt'
+import { cn } from '@/lib/cn'
+import rimba from '@/assets/undangan/rimba.svg?url'
+import { Bouquet, Capsule, CornerFlowers, FallingPetals, GapuraHalf, NotchFrame } from './ornaments'
 import './invitation.css'
 
 /** Ikon Instagram (lucide tidak lagi menyertakan ikon merek). */
@@ -73,7 +76,7 @@ function useCountdown(target: Date | null) {
 export function InvitationPage() {
   const { slug } = useParams()
   const [params] = useSearchParams()
-  const guestName = (params.get('to') ?? '').trim()
+  const guestName = guestNameFrom(params)
   const state = usePublicInvitation(slug)
 
   useEffect(() => {
@@ -131,6 +134,12 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
     closing: invitationPhotoUrl(inv.photos.closing),
   }
 
+  const initials = `${inv.groom_name.charAt(0)}&${inv.bride_name.charAt(0)}`
+  const flowersLeft = useRef<RiveArtHandle>(null)
+  const flowersRight = useRef<RiveArtHandle>(null)
+  /** Sampul dilepas setelah pintunya selesai terbuka. */
+  const [coverGone, setCoverGone] = useState(false)
+
   // Kunci scroll selama sampul belum dibuka.
   useEffect(() => {
     document.documentElement.style.overflow = opened ? '' : 'hidden'
@@ -139,7 +148,15 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
     }
   }, [opened])
 
+  useEffect(() => {
+    if (!opened) return
+    const t = window.setTimeout(() => setCoverGone(true), 2600)
+    return () => window.clearTimeout(t)
+  }, [opened])
+
   function open() {
+    flowersLeft.current?.fire()
+    flowersRight.current?.fire()
     setOpened(true)
     const audio = audioRef.current
     if (audio) {
@@ -162,142 +179,97 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
   return (
     <div className="inv-root relative min-h-dvh overflow-x-clip">
       {inv.music_url && <audio ref={audioRef} src={inv.music_url} loop preload="none" />}
-      <Backdrop />
-
-      {/* ---------------- Sampul ---------------- */}
-      <AnimatePresence>
-        {!opened && (
-          <m.div
-            key="cover"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -60, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } }}
-            className="fixed inset-0 z-30 overflow-hidden"
-          >
-            <div className="absolute inset-0 bg-[var(--inv-paper)]" />
-            <EtchScene className="absolute inset-x-0 bottom-0 w-full opacity-45" />
-            <OrnateCorner className="absolute left-2 top-2" />
-            <OrnateCorner className="absolute right-2 top-2 -scale-x-100" />
-            <OrnateCorner className="absolute bottom-2 left-2 -scale-y-100" />
-            <OrnateCorner className="absolute bottom-2 right-2 -scale-100" />
-            <div className="relative flex h-full flex-col items-center justify-center gap-4 px-8 text-center">
-              {photo.cover && (
-                <m.div
-                  initial={{ opacity: 0, scale: 0.92 }}
-                  animate={{ opacity: 1, scale: 1, transition: { delay: 0.15, duration: 0.7 } }}
-                  className="inv-oval h-44 w-32 sm:h-52 sm:w-38"
-                >
-                  <img src={photo.cover} alt="" className="size-full object-cover" />
-                </m.div>
-              )}
-              <m.p
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0, transition: { delay: 0.25 } }}
-                className="inv-smallcaps text-sm uppercase tracking-[0.3em] text-[var(--inv-ink-soft)]"
-              >
-                The Wedding of
-              </m.p>
-              <m.h1
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0, transition: { delay: 0.4 } }}
-                className="inv-smallcaps text-4xl text-[var(--inv-ink)] sm:text-5xl"
-              >
-                {inv.groom_name} &amp; {inv.bride_name}
-              </m.h1>
-              <m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.55 } }} className="mt-2 space-y-1">
-                <p className="text-sm text-[var(--inv-ink-soft)]">Kepada Yth. Ibu/Bapak/Saudara/i</p>
-                <p className="text-2xl font-semibold text-[var(--inv-ink)]">{guestName || 'Tamu Undangan'}</p>
-              </m.div>
-              <m.button
-                type="button"
-                onClick={open}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0, transition: { delay: 0.7 } }}
-                whileTap={{ scale: 0.97 }}
-                className="inv-btn mt-4 uppercase"
-              >
-                Buka Undangan
-              </m.button>
-              <m.p initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.85 } }} className="text-xs text-[var(--inv-ink-soft)]">
-                Mohon maaf apabila ada kesalahan pada penulisan nama &amp; gelar
-              </m.p>
-            </div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      {!coverGone && (
+        <Cover
+          inv={inv}
+          guestName={guestName}
+          photoUrl={photo.cover ?? photo.couple}
+          initials={initials}
+          opened={opened}
+          onOpen={open}
+          flowersLeft={flowersLeft}
+          flowersRight={flowersRight}
+        />
+      )}
+      {opened && <FallingPetals />}
 
       {/* ---------------- Isi ---------------- */}
-      <div className={opened ? 'relative z-10' : 'invisible relative z-10 max-h-dvh overflow-hidden'} aria-hidden={!opened}>
-        {/* Hero berbingkai */}
-        <section className="px-4 py-6 sm:px-8">
-          <div className="inv-frame mx-auto flex min-h-[88dvh] max-w-xl flex-col items-center justify-center gap-5 px-6 py-16 text-center">
-            <Reveal>
-              <p className="inv-smallcaps text-lg text-[var(--inv-ink-soft)]">The Wedding of</p>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <h2 className="inv-script text-6xl leading-snug text-[var(--inv-ink)] sm:text-7xl">{inv.groom_name}</h2>
-              <p className="inv-script my-1 text-3xl text-[var(--inv-ink-soft)]">and</p>
-              <h2 className="inv-script text-6xl leading-snug text-[var(--inv-ink)] sm:text-7xl">{inv.bride_name}</h2>
-            </Reveal>
-            {mainDate && (
-              <Reveal delay={0.2}>
+      <div className={opened ? 'relative' : 'relative max-h-dvh overflow-hidden'} inert={!opened}>
+        {/* Pembuka: nama kedua mempelai di antara pepohonan */}
+        <section className="relative bg-cover bg-center px-5 py-6 sm:px-8" style={{ backgroundImage: `url("${rimba}")` }}>
+          <div className="mx-auto h-[calc(100dvh-3rem)] max-h-[58rem] min-h-[34rem] max-w-lg">
+            <NotchFrame className="flex flex-col items-center justify-center gap-4 px-6 text-center">
+              <Bouquet className="w-52" />
+              <p className="inv-smallcaps text-base text-[var(--inv-ink-soft)]">The Wedding of</p>
+              <h1 className="inv-script leading-[1.15] text-[var(--inv-maroon)]">
+                <span className="block text-6xl sm:text-7xl">{inv.groom_name}</span>
+                <span className="block text-4xl text-[var(--inv-gold)]">&amp;</span>
+                <span className="block text-6xl sm:text-7xl">{inv.bride_name}</span>
+              </h1>
+              {mainDate && (
                 <p className="inv-smallcaps text-lg tracking-[0.12em] text-[var(--inv-ink)]">
                   {weekdayOf(mainDate)}, {formatDate(mainDate)}
                 </p>
-              </Reveal>
-            )}
-            <div className="mt-4 flex h-12 w-7 justify-center rounded-full border border-[var(--inv-ink-soft)] pt-2" aria-hidden>
-              <span className="inv-scroll-dot block h-2.5 w-1 rounded-full bg-[var(--inv-ink-soft)]" />
-            </div>
+              )}
+              <div className="mt-3 flex h-12 w-7 justify-center rounded-full border border-[var(--inv-ink-soft)] pt-2" aria-hidden>
+                <span className="inv-scroll-dot block h-2.5 w-1 rounded-full bg-[var(--inv-ink-soft)]" />
+              </div>
+            </NotchFrame>
           </div>
         </section>
 
-        {photo.couple && <PhotoBand src={photo.couple} />}
-
-        {/* Kutipan */}
-        {inv.quote_text && (
-          <section className="inv-panel px-5 py-14">
-            <Reveal className="mx-auto max-w-xl">
-              <div className="relative rounded-2xl bg-[rgb(255_250_238/0.92)] px-6 py-10 text-center text-[var(--inv-ink)] shadow-lg">
-                <Bouquet width={110} className="absolute -top-8 left-1/2 -translate-x-1/2" />
-                <p className="text-base leading-relaxed">&ldquo; {inv.quote_text} &rdquo;</p>
-                {inv.quote_source && <p className="mt-5 font-semibold">({inv.quote_source})</p>}
-              </div>
-            </Reveal>
+        {/* Foto berdua + kutipan */}
+        {(photo.couple || inv.quote_text) && (
+          <section className="inv-panel px-5 py-16">
+            <div className="mx-auto max-w-md">
+              {photo.couple && (
+                <Reveal>
+                  <h2 className="inv-smallcaps mb-8 text-center text-3xl text-[var(--inv-gold-soft)]">Our Journey</h2>
+                  <img src={photo.couple} alt={`${inv.groom_name} dan ${inv.bride_name}`} loading="lazy" className="inv-arch aspect-[3/4] w-full border-4 border-[var(--inv-gold-soft)] object-cover" />
+                </Reveal>
+              )}
+              {inv.quote_text && (
+                <Reveal className={cn('relative', photo.couple ? 'z-10 -mt-10' : 'mt-14')}>
+                  <div className="rounded-3xl bg-[var(--inv-cream)] px-7 pb-9 pt-16 text-center text-[var(--inv-ink)] shadow-xl">
+                    <Bouquet className="absolute -top-12 left-1/2 -translate-x-1/2" />
+                    <p className="text-[1.0625rem] leading-relaxed">&ldquo;{inv.quote_text}&rdquo;</p>
+                    {inv.quote_source && <p className="mt-4 font-semibold text-[var(--inv-maroon)]">{inv.quote_source}</p>}
+                  </div>
+                </Reveal>
+              )}
+            </div>
           </section>
         )}
 
         {/* Mempelai */}
-        <section className="relative px-5 py-16">
-          <div className="mx-auto max-w-xl text-center">
+        <section className="inv-toile px-5 py-14">
+          <div className="inv-arch relative mx-auto max-w-lg border border-[var(--inv-gold-soft)] bg-[var(--inv-cream)] px-6 pb-14 pt-20 text-center shadow-xl">
             <Reveal>
-              <h3 className="inv-smallcaps text-3xl text-[var(--inv-ink)]">The Groom &amp; Bride</h3>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--inv-ink-soft)]">
-                Tanpa mengurangi rasa hormat. Kami mengundang Bapak/Ibu/Saudara/i serta kerabat sekalian untuk menghadiri acara pernikahan kami
+              <h2 className="inv-smallcaps text-3xl text-[var(--inv-maroon)]">The Groom &amp; Bride</h2>
+              <p className="mx-auto mt-4 max-w-sm text-base leading-relaxed text-[var(--inv-ink-soft)]">
+                Tanpa mengurangi rasa hormat, kami mengundang <strong className="font-semibold text-[var(--inv-ink)]">{guestAddress(guestName)}</strong> untuk menghadiri acara pernikahan kami.
               </p>
             </Reveal>
             <PersonProfile photoUrl={photo.groom} nickname={inv.groom_name} full={inv.groom_full} parents={inv.groom_parents} instagram={inv.groom_instagram} />
-            <Reveal className="my-2 flex flex-col items-center">
-              <span className="inv-script text-7xl leading-none text-[var(--inv-ink)]">&amp;</span>
-              <FloralDivider className="mt-2" />
-            </Reveal>
+            <p className="inv-script mt-8 text-6xl leading-none text-[var(--inv-gold)]" aria-hidden>
+              &amp;
+            </p>
             <PersonProfile photoUrl={photo.bride} nickname={inv.bride_name} full={inv.bride_full} parents={inv.bride_parents} instagram={inv.bride_instagram} />
           </div>
         </section>
 
-        {photo.closing && <PhotoBand src={photo.closing} />}
-
         {/* Save the Date */}
         <section className="inv-panel px-5 py-16 text-center">
           <Reveal className="flex flex-col items-center">
-            <Bouquet width={120} />
-            <h3 className="inv-smallcaps mt-4 text-3xl text-[var(--inv-gold-soft)]">Save the Date</h3>
+            <Bouquet className="w-52" />
+            <h2 className="inv-smallcaps mt-3 text-3xl text-[var(--inv-gold-soft)]">Save the Date</h2>
           </Reveal>
           <Countdown target={target} />
           {mainEvent && (
             <Reveal delay={0.15}>
               <a href={calendarLink(inv, mainEvent) ?? '#'} target="_blank" rel="noopener noreferrer" className="inv-btn mt-8">
                 <CalendarDays className="size-4" aria-hidden />
-                Save The Date
+                Simpan ke kalender
               </a>
             </Reveal>
           )}
@@ -305,7 +277,7 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
 
         {/* Rangkaian acara */}
         {inv.events.length > 0 && (
-          <section className="space-y-10 px-5 py-14">
+          <section className="inv-toile space-y-10 px-5 py-14">
             {inv.events.map((ev, i) => (
               <EventCard key={i} ev={ev} />
             ))}
@@ -314,39 +286,36 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
 
         {/* Love Story */}
         {inv.story.length > 0 && (
-          <section className="px-5 py-14">
-            <Reveal className="mx-auto max-w-xl rounded-[2rem] bg-[rgb(250_245_231/0.94)] px-6 py-10 text-center shadow-xl">
-              <h3 className="inv-smallcaps text-3xl text-[var(--inv-ink)]">Love Story</h3>
-              {photo.couple && (
-                <div className="mx-auto mt-6 max-w-sm overflow-hidden rounded-2xl shadow-md">
-                  <img src={photo.couple} alt="" loading="lazy" className="w-full object-cover" />
-                </div>
-              )}
-              <div className="mt-8 space-y-8">
-                {inv.story.map((s, i) => (
-                  <Reveal key={i}>
-                    <h4 className="inv-smallcaps text-xl uppercase tracking-wide text-[var(--inv-ink)]">{s.title}</h4>
-                    <p className="mt-2 text-[15px] leading-relaxed text-[var(--inv-ink-soft)]">{s.text}</p>
+          <section className="px-6 py-16">
+            <h2 className="inv-smallcaps text-center text-3xl text-[var(--inv-maroon)]">Love Story</h2>
+            <ol className="mx-auto mt-9 max-w-md space-y-9 border-l-[1.5px] border-[var(--inv-gold)] pl-7">
+              {inv.story.map((s, i) => (
+                <li key={i} className="relative">
+                  <span className="absolute -left-[2.3rem] top-1 flex size-4 items-center justify-center rounded-full border-[1.5px] border-[var(--inv-maroon)] bg-[var(--inv-paper)]" aria-hidden>
+                    <span className="size-1.5 rounded-full bg-[var(--inv-maroon)]" />
+                  </span>
+                  <Reveal>
+                    <h3 className="inv-smallcaps text-xl leading-snug text-[var(--inv-ink)]">{s.title}</h3>
+                    <p className="mt-2 text-base leading-relaxed text-[var(--inv-ink-soft)]">{s.text}</p>
                   </Reveal>
-                ))}
-              </div>
-            </Reveal>
+                </li>
+              ))}
+            </ol>
           </section>
         )}
 
-        {/* Galeri */}
+        {/* Galeri: foto pertama selebar kolom, sisanya dua-dua */}
         {inv.gallery.length > 0 && (
           <section className="inv-panel px-5 py-16">
-            <Reveal className="text-center">
-              <h3 className="inv-smallcaps text-3xl text-[var(--inv-gold-soft)]">Our Gallery</h3>
-            </Reveal>
+            <h2 className="inv-smallcaps text-center text-3xl text-[var(--inv-gold-soft)]">Our Gallery</h2>
             <div className="mx-auto mt-8 grid max-w-xl grid-cols-2 gap-3">
               {inv.gallery.map((p, i) => {
                 const url = invitationPhotoUrl(p)
+                const wide = i === 0 && inv.gallery.length % 2 === 1
                 return (
                   url && (
-                    <Reveal key={i} delay={(i % 2) * 0.08}>
-                      <img src={url} alt={`Foto galeri ${i + 1}`} loading="lazy" className="w-full rounded-sm object-cover shadow-md" />
+                    <Reveal key={i} delay={(i % 2) * 0.08} className={wide ? 'col-span-2' : undefined}>
+                      <img src={url} alt={`Foto galeri ${i + 1}`} loading="lazy" className={cn('w-full rounded-xl object-cover shadow-md', wide ? 'aspect-[4/3]' : 'aspect-[3/4]')} />
                     </Reveal>
                   )
                 )
@@ -357,18 +326,18 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
 
         {/* Wedding Gift */}
         {(inv.gifts.length > 0 || inv.gift_address) && (
-          <section className="px-5 py-14">
-            <Reveal className="mx-auto max-w-xl rounded-[2rem] bg-[rgb(250_245_231/0.94)] px-5 py-10 text-center shadow-xl sm:px-8">
-              <h3 className="inv-smallcaps text-3xl text-[var(--inv-ink)]">Wedding Gift</h3>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[var(--inv-ink-soft)]">
-                Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika memberi adalah ungkapan tanda kasih, Anda dapat memberi kado secara cashless.
+          <section className="inv-toile px-5 py-14">
+            <Reveal className="mx-auto max-w-lg rounded-[2rem] bg-[var(--inv-cream)] px-5 py-10 text-center shadow-xl sm:px-8">
+              <h2 className="inv-smallcaps text-3xl text-[var(--inv-maroon)]">Wedding Gift</h2>
+              <p className="mx-auto mt-3 max-w-sm text-base leading-relaxed text-[var(--inv-ink-soft)]">
+                Doa restu Anda sangat berarti bagi kami. Bila ingin memberi tanda kasih, bisa dikirim ke sini.
               </p>
               <div className="mt-7 space-y-5">
                 {inv.gifts.map((g, i) => (
                   <GiftCard key={i} label={g.bank} number={g.number} holder={g.holder} copyValue={g.number.replace(/[^0-9]/g, '')} />
                 ))}
                 {inv.gift_address && (
-                  <GiftCard label="GIFT" number={null} holder="Kirim kado ke alamat" note={inv.gift_address} copyValue={inv.gift_address} />
+                  <GiftCard label="Kado" number={null} holder="Kirim kado ke alamat" note={inv.gift_address} copyValue={inv.gift_address} />
                 )}
               </div>
             </Reveal>
@@ -382,35 +351,73 @@ function InvitationBody({ inv, guestName }: { inv: Invitation; guestName: string
         <ClosingSection inv={inv} guestName={guestName} photoUrl={photo.closing ?? photo.couple} />
       </div>
 
-      {opened && <FloatingButtons playing={playing} hasMusic={Boolean(inv.music_url)} onToggleMusic={toggleMusic} />}
+      {coverGone && <FloatingButtons playing={playing} hasMusic={Boolean(inv.music_url)} onToggleMusic={toggleMusic} />}
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Latar belakang
+// Sampul: pintu gebyok dengan nama tamu
 // ---------------------------------------------------------------------------
 
-function Backdrop() {
+function Cover({
+  inv,
+  guestName,
+  photoUrl,
+  initials,
+  opened,
+  onOpen,
+  flowersLeft,
+  flowersRight,
+}: {
+  inv: Invitation
+  guestName: string
+  photoUrl: string | null
+  initials: string
+  opened: boolean
+  onOpen: () => void
+  flowersLeft: Ref<RiveArtHandle>
+  flowersRight: Ref<RiveArtHandle>
+}) {
+  const gapura = 'absolute inset-y-0 w-[min(100%,17rem)]'
+  const flowers = 'absolute -bottom-3 w-[min(98%,17rem)]'
   return (
-    <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-      <div className="absolute inset-0 bg-[var(--inv-paper)]" />
-      <EtchScene className="absolute inset-x-0 bottom-0 w-full opacity-40" />
-      <EtchTree className="absolute -left-8 top-[12%] w-24 opacity-70 sm:w-32" />
-      <EtchTree className="absolute -right-10 top-[34%] w-28 -scale-x-100 opacity-70 sm:w-36" />
-      <RoseCluster className="absolute -left-6 bottom-0 w-36 sm:w-44" />
-      <RoseCluster flip className="absolute -right-6 bottom-0 w-36 sm:w-44" />
-    </div>
-  )
-}
+    <div className={cn('inv-doors fixed inset-0 z-30 overflow-hidden', opened && 'inv-open pointer-events-none')} inert={opened}>
+      {/* Pintu ditahan sebentar supaya bunganya sempat mekar. */}
+      <div className="inv-door inv-door-left left-0 origin-left" style={{ transitionDelay: '0.75s' }}>
+        <div className="inv-door-scene left-0" />
+        <GapuraHalf className={cn(gapura, 'right-0')} />
+        <CornerFlowers ref={flowersLeft} className={cn(flowers, 'right-[2%] sm:right-[13rem]')} />
+      </div>
+      <div className="inv-door inv-door-right right-0 origin-right" style={{ transitionDelay: '0.75s' }}>
+        <div className="inv-door-scene right-0" />
+        <GapuraHalf className={cn(gapura, 'left-0 -scale-x-100')} />
+        <CornerFlowers ref={flowersRight} className={cn(flowers, 'left-[2%] sm:left-[13rem] -scale-x-100')} />
+      </div>
 
-/** Foto pasangan selebar layar dengan tepi memudar ke warna kertas. */
-function PhotoBand({ src }: { src: string }) {
-  return (
-    <div className="relative">
-      <img src={src} alt="" loading="lazy" className="max-h-[80dvh] w-full object-cover" />
-      <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[var(--inv-paper)] to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[var(--inv-paper)] to-transparent" />
+      <m.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={opened ? { opacity: 0, scale: 1.04 } : { opacity: 1, y: 0 }}
+        transition={opened ? { duration: 0.45, delay: 0.35 } : { duration: 0.7, delay: 0.1 }}
+        className="relative mx-auto flex h-full max-w-[21rem] flex-col items-center px-11 pb-[min(34vw,8.5rem)] pt-[min(27vw,7.5rem)] text-center"
+      >
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[1.6dvh]">
+          <Capsule src={photoUrl} alt="" initials={initials} className="mb-2 h-[21dvh] max-h-48 shrink-0 aspect-[3/4.2]" />
+          <p className="inv-smallcaps text-sm uppercase tracking-[0.22em] text-[var(--inv-ink-soft)]">The Wedding of</p>
+          <p className="inv-smallcaps text-[1.75rem] leading-tight text-[var(--inv-maroon)]">
+            {inv.groom_name} &amp; {inv.bride_name}
+          </p>
+          <div>
+            <p className="text-[0.9375rem] text-[var(--inv-ink-soft)]">Kepada Yth. Ibu/Bapak/Saudara/i</p>
+            <p className="mt-1 line-clamp-3 text-balance break-words text-[1.625rem] font-semibold leading-tight text-[var(--inv-ink)]">{guestName || 'Tamu Undangan'}</p>
+          </div>
+          <button type="button" onClick={onOpen} className="inv-btn mt-1 uppercase">
+            <MailOpen className="size-4" aria-hidden />
+            Buka Undangan
+          </button>
+          <p className="text-[0.8125rem] leading-snug text-[var(--inv-ink-soft)]">Mohon maaf bila ada kesalahan penulisan nama dan gelar</p>
+        </div>
+      </m.div>
     </div>
   )
 }
@@ -434,18 +441,14 @@ function PersonProfile({
 }) {
   return (
     <Reveal className="mt-10 flex flex-col items-center">
-      {photoUrl && (
-        <div className="inv-oval h-72 w-56 sm:h-80 sm:w-60">
-          <img src={photoUrl} alt={`Foto ${nickname}`} loading="lazy" className="size-full object-cover" />
-        </div>
-      )}
-      <p className="inv-script mt-6 text-5xl text-[var(--inv-ink)]">{nickname}</p>
+      {photoUrl && <Capsule src={photoUrl} alt={`Foto ${nickname}`} initials="" className="h-72 w-52" />}
+      <h3 className="inv-script mt-6 text-5xl text-[var(--inv-maroon)]">{nickname}</h3>
       {full && <p className="inv-smallcaps mt-3 text-xl uppercase tracking-wide text-[var(--inv-ink)]">{full}</p>}
-      {parents && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-[var(--inv-ink-soft)]">{parents}</p>}
+      {parents && <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-[var(--inv-ink-soft)]">{parents}</p>}
       {instagram && (
-        <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer" className="inv-btn mt-4 !py-2 text-xs">
-          <InstagramIcon className="size-3.5" />
-          Instagram
+        <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer" className="inv-btn mt-4">
+          <InstagramIcon className="size-4" />
+          {instagram}
         </a>
       )}
     </Reveal>
@@ -463,7 +466,7 @@ function Countdown({ target }: { target: Date | null }) {
     return (
       <Reveal delay={0.1}>
         <p className="mt-6 inline-block rounded-full border border-[var(--inv-gold-soft)] px-5 py-2 text-sm font-semibold text-[var(--inv-gold-soft)]">
-          Hari bahagia telah tiba 🎉
+          Hari bahagia telah tiba
         </p>
       </Reveal>
     )
@@ -489,23 +492,23 @@ function Countdown({ target }: { target: Date | null }) {
 }
 
 function EventCard({ ev }: { ev: InvitationEvent }) {
-  const time = ev.time_start ? `${ev.time_start.replace(':', '.')} WIB - ${ev.time_end ? ev.time_end.replace(':', '.') + ' WIB' : 'Selesai'}` : 'Bebas'
+  const time = ev.time_start ? `${ev.time_start.replace(':', '.')} WIB - ${ev.time_end ? ev.time_end.replace(':', '.') + ' WIB' : 'Selesai'}` : null
   return (
     <Reveal className="mx-auto max-w-md">
-      <div className="rounded-[2.4rem] border-[6px] border-double border-[var(--inv-gold)] bg-[rgb(250_245_231/0.95)] px-6 py-10 text-center shadow-xl">
-        <Bouquet width={110} className="mx-auto" />
-        <h3 className="inv-script mt-3 text-5xl text-[var(--inv-ink)]">{ev.name}</h3>
+      <div className="inv-arch border-[5px] border-double border-[var(--inv-gold)] bg-[var(--inv-cream)] px-7 pb-11 pt-12 text-center shadow-xl">
+        <Bouquet className="mx-auto" />
+        <h2 className="inv-script mt-3 text-5xl leading-tight text-[var(--inv-maroon)]">{ev.name}</h2>
         {ev.date && (
           <p className="inv-smallcaps mt-5 text-xl text-[var(--inv-ink)]">
             {weekdayOf(ev.date)}, {formatDate(ev.date)}
           </p>
         )}
-        <p className="mt-1.5 text-[15px] text-[var(--inv-ink-soft)]">{time}</p>
+        {time && <p className="mt-1.5 text-base text-[var(--inv-ink-soft)]">{time}</p>}
         {(ev.venue || ev.address) && (
           <>
             <MapPin className="mx-auto mt-5 size-5 text-[var(--inv-ink-soft)]" aria-hidden />
             {ev.venue && <p className="mt-1.5 text-lg font-semibold text-[var(--inv-ink)]">{ev.venue}</p>}
-            {ev.address && <p className="mt-1 text-[15px] leading-relaxed text-[var(--inv-ink-soft)]">{ev.address}</p>}
+            {ev.address && <p className="mt-1 text-base leading-relaxed text-[var(--inv-ink-soft)]">{ev.address}</p>}
           </>
         )}
         {ev.maps_url && (
@@ -544,9 +547,9 @@ function GiftCard({ label, number, holder, note, copyValue }: { label: string; n
       <p className="inv-sans mt-1 text-xs font-semibold uppercase tracking-wide text-[var(--inv-ink-soft)]">{holder}</p>
       {note && <p className="mt-1.5 text-sm leading-relaxed text-[var(--inv-ink-soft)]">{note}</p>}
       <div className="mt-3 flex justify-end">
-        <button type="button" onClick={() => void copy()} className="inv-btn !px-4 !py-1.5 text-xs">
+        <button type="button" onClick={() => void copy()} className="inv-btn !px-4">
           {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          {copied ? 'Tersalin' : 'Copy'}
+          {copied ? 'Tersalin' : 'Salin'}
         </button>
       </div>
     </div>
@@ -585,9 +588,13 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
       setError('Nama dan ucapan wajib diisi.')
       return
     }
+    if (!attendance) {
+      setError('Pilih dulu: hadir, tidak hadir, atau masih ragu.')
+      return
+    }
     setSending(true)
     try {
-      await add({ name: name.trim().slice(0, 80), attendance: attendance || 'hadir', message: message.trim().slice(0, 600) })
+      await add({ name: name.trim().slice(0, 80), attendance, message: message.trim().slice(0, 600) })
       setMessage('')
       setPage(1)
     } catch {
@@ -600,28 +607,31 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
   return (
     <section className="inv-panel px-5 py-16">
       <Reveal className="text-center">
-        <h3 className="inv-smallcaps text-3xl text-[var(--inv-gold-soft)]">Doa &amp; Ucapan</h3>
-        <p className="mt-2 text-sm text-[#e8dcc2]">Berikan ucapan harapan dan doa kepada kedua mempelai</p>
+        <h2 className="inv-smallcaps text-3xl text-[var(--inv-gold-soft)]">Doa &amp; Ucapan</h2>
+        <p className="mt-2 text-base text-[#e8dcc2]">{guestName ? `${guestName}, tinggalkan doa untuk kami` : 'Tinggalkan doa untuk kami'}</p>
       </Reveal>
       <form onSubmit={(e) => void submit(e)} className="mx-auto mt-7 max-w-xl space-y-3">
         <label className="sr-only" htmlFor="wish-name">
           Nama
         </label>
         <input id="wish-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nama" className="inv-input" />
-        <label className="sr-only" htmlFor="wish-attendance">
-          Konfirmasi Kehadiran
-        </label>
-        <select
-          id="wish-attendance"
-          value={attendance}
-          onChange={(e) => setAttendance(e.target.value as WishInput['attendance'] | '')}
-          className="inv-input"
-        >
-          <option value="">Konfirmasi Kehadiran</option>
-          <option value="hadir">Hadir</option>
-          <option value="tidak_hadir">Tidak Hadir</option>
-          <option value="ragu">Masih Ragu</option>
-        </select>
+        <div role="radiogroup" aria-label="Konfirmasi kehadiran" className="grid grid-cols-3 gap-2">
+          {(Object.keys(ATTENDANCE_LABEL) as InvitationWish['attendance'][]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={attendance === v}
+              onClick={() => setAttendance(v)}
+              className={cn(
+                'min-h-11 cursor-pointer rounded-[0.6rem] border px-1 text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--inv-gold-soft)]',
+                attendance === v ? 'border-[var(--inv-gold-soft)] bg-[var(--inv-maroon)] font-semibold text-[#fffaf0]' : 'border-[#d8c9a6] bg-[#fbf7ec] text-[var(--inv-ink)]',
+              )}
+            >
+              {ATTENDANCE_LABEL[v]}
+            </button>
+          ))}
+        </div>
         <label className="sr-only" htmlFor="wish-message">
           Tulis Ucapan
         </label>
@@ -651,11 +661,11 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
           <div key={w.id}>
             <p className="font-semibold text-[#fdf6e6]">
               {w.name}
-              <span className="inv-sans ml-2 rounded-full bg-[rgb(255_248_230/0.15)] px-2 py-0.5 text-[10px] font-medium text-[#e8dcc2]">
+              <span className="inv-sans ml-2 rounded-full bg-[rgb(255_248_230/0.15)] px-2 py-0.5 text-xs font-medium text-[#e8dcc2]">
                 {ATTENDANCE_LABEL[w.attendance] ?? 'Hadir'}
               </span>
             </p>
-            <p className="mt-0.5 text-[15px] leading-relaxed text-[#eee3c9]">{w.message}</p>
+            <p className="mt-0.5 text-base leading-relaxed text-[#eee3c9]">{w.message}</p>
           </div>
         ))}
         {state.status === 'ready' && wishes.length === 0 && (
@@ -671,7 +681,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[#f3e9d2] disabled:opacity-40"
           >
-            Previous
+            Sebelumnya
           </button>
           {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
             <button
@@ -690,7 +700,7 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
             onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
             className="inv-sans cursor-pointer rounded-lg px-3 py-1.5 text-xs text-[#f3e9d2] disabled:opacity-40"
           >
-            Next
+            Berikutnya
           </button>
         </nav>
       )}
@@ -705,39 +715,30 @@ function WishesSection({ inv, guestName }: { inv: Invitation; guestName: string 
 function ClosingSection({ inv, guestName, photoUrl }: { inv: Invitation; guestName: string; photoUrl: string | null }) {
   const rsvp = rsvpLink(inv.rsvp_whatsapp, guestName, `${inv.groom_name} & ${inv.bride_name}`)
   return (
-    <footer className="relative">
-      {photoUrl && <PhotoBand src={photoUrl} />}
-      <div className="px-6 pb-10 pt-12 text-center">
+    <footer className="relative overflow-hidden">
+      {photoUrl && <img src={photoUrl} alt="" loading="lazy" className="max-h-[80dvh] w-full object-cover" />}
+      <CornerFlowers className="absolute -left-4 bottom-12 w-36 sm:w-56" />
+      <CornerFlowers className="absolute -right-4 bottom-12 w-36 -scale-x-100 sm:w-56" />
+      <div className="relative px-8 pb-48 pt-14 text-center sm:pb-56">
         <Reveal>
-          <p className="mx-auto max-w-xl text-[15px] leading-relaxed text-[var(--inv-ink)]">
-            Merupakan suatu kebahagiaan dan kehormatan bagi kami, apabila Bapak/Ibu/Saudara/i, berkenan hadir dan memberikan doa restu kepada kami
+          <p className="mx-auto max-w-md text-base leading-relaxed text-[var(--inv-ink)]">
+            Merupakan suatu kebahagiaan dan kehormatan bagi kami apabila {guestAddress(guestName)} berkenan hadir dan memberikan doa restu.
           </p>
-          <p className="mt-6 font-semibold text-[var(--inv-ink)]">Kami Yang Berbahagia,</p>
-          <p className="inv-smallcaps mt-2 text-4xl text-[var(--inv-ink)]">
+          <p className="mt-6 text-base font-semibold text-[var(--inv-ink)]">Kami yang berbahagia,</p>
+          <p className="inv-script mt-2 text-5xl leading-tight text-[var(--inv-maroon)]">
             {inv.groom_name} &amp; {inv.bride_name}
           </p>
         </Reveal>
         <Reveal className="mt-6 flex items-center justify-center gap-3">
-          {(inv.groom_instagram || inv.bride_instagram) && (
-            <a
-              href={`https://instagram.com/${inv.groom_instagram || inv.bride_instagram}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram mempelai"
-              className="flex size-11 items-center justify-center rounded-full bg-white text-[var(--inv-ink)] shadow-md"
-            >
-              <InstagramIcon className="size-5" />
-            </a>
-          )}
           {rsvp && (
             <a
               href={rsvp}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Konfirmasi kehadiran via WhatsApp"
-              className="flex size-11 items-center justify-center rounded-full bg-white text-[var(--inv-ink)] shadow-md"
+              className="inv-btn"
             >
-              <MessageCircle className="size-5" aria-hidden />
+              <MessageCircle className="size-4" aria-hidden />
+              Konfirmasi lewat WhatsApp
             </a>
           )}
         </Reveal>

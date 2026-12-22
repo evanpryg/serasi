@@ -3,17 +3,17 @@ import { EASE_OUT, m } from '@/components/motion'
 import { cn } from '@/lib/cn'
 
 /**
- * Cincin progres tipis bergaya jam saku (garis tergambar dari 0 ke nilai). Warna gradien dari dua warna CSS.
+ * Cincin progres gemuk membulat (garis tergambar dari 0 ke nilai). Warna gradien dari dua warna CSS.
  * `label` wajib: dibacakan pembaca layar sebagai gambar.
  */
 export function ProgressRing({
   value,
   total,
   size = 88,
-  stroke = 3,
+  stroke = 8,
   from = 'var(--color-primary)',
   to = 'var(--color-gold)',
-  track = 'var(--color-border)',
+  track = 'var(--color-primary-soft)',
   label,
   children,
   className,
@@ -42,7 +42,7 @@ export function ProgressRing({
             <stop offset="1" style={{ stopColor: to }} />
           </linearGradient>
         </defs>
-        <circle cx={c} cy={c} r={r} fill="none" stroke={track} strokeWidth={Math.max(1, stroke - 1)} />
+        <circle cx={c} cy={c} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         {pct > 0 && (
           <m.circle
             cx={c}

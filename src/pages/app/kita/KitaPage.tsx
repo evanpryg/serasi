@@ -2,15 +2,16 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Check, Clock, Lock } from 'lucide-react'
 import { Stagger, StaggerItem } from '@/components/motion'
+import { Maskot } from '@/components/brand/Maskot'
 import { CoverImage, CoverPhotoControls } from '@/components/couple/Cover'
 import { PartnerInvite } from '@/components/couple/PartnerInvite'
-import { ImageSlot, PageHero, Section, StatPill } from '@/components/ui/Dream'
+import { ImageSlot, PageHero, Section } from '@/components/ui/Dream'
 import { Skeleton } from '@/components/ui/Feedback'
 import { firstName, useWedding, useWorkspace } from '@/auth/WorkspaceProvider'
 import { useDeepTalk, usePersonality } from '@/hooks/useCoupleData'
 import { ALL_QUESTIONS, questionStatus } from '@/lib/deeptalk'
 import { DIMENSIONS, QUESTIONS, TYPE_PROFILES, isTypeCode, pairInsights, type TypeCode } from '@/lib/personality'
-import { daysBetween, formatDate, parseDateOnly } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { CoupleLink, DIM_LABEL, DIM_TONE, ProgressRing } from './parts'
 
@@ -21,7 +22,6 @@ export function KitaPage() {
   const deeptalk = useDeepTalk(wedding.id)
   if (!me) return null
 
-  const daysLeft = wedding.wedding_date ? daysBetween(new Date(), parseDateOnly(wedding.wedding_date)) : null
   const names = partner ? `${couple.map((mb) => firstName(mb.name)).join(' & ')}` : wedding.title
 
   // Status tes kepribadian
@@ -79,10 +79,9 @@ export function KitaPage() {
         }
       >
         <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
-          <CoupleLink me={me} partner={partner} size="lg" />
-          <div className="grid w-full min-w-0 grid-cols-2 gap-4 sm:w-auto sm:min-w-[16rem]">
-            <StatPill label="Menuju hari H" value={daysLeft != null && daysLeft > 0 ? `${daysLeft} hari` : daysLeft === 0 ? 'Hari ini' : '—'} />
-            <StatPill label="Status" value={partnerName ? 'Terhubung' : 'Sendiri dulu'} />
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:gap-8">
+            <CoupleLink me={me} partner={partner} size="lg" />
+            <Maskot scene="berdua" className="-my-2 w-32 min-w-0 shrink sm:w-40" />
           </div>
         </div>
         <p className="sr-only">{partnerName ? `Terhubung dengan ${partnerName}` : 'Pasangan belum bergabung'}</p>
@@ -92,12 +91,11 @@ export function KitaPage() {
         <div className="min-w-0 space-y-5 lg:space-y-6">
           {!partner && <PartnerInvite />}
 
-          <Section title="Ruang kalian" description="Tiga cara saling mengenal lebih dalam sebelum hari H.">
+          <Section title="Ruang kalian">
             <Stagger as="ol" inView={false} className="border-b border-border/70">
               <FeatureRow
                 to="/app/kita/kepribadian"
                 title="Tes kepribadian"
-                description="Cara kalian mengisi energi, memutuskan, dan menghadapi rencana."
                 loading={personality.state.status === 'loading'}
                 status={personalityStatus.label}
                 statusDone={personalityStatus.done}
@@ -106,7 +104,6 @@ export function KitaPage() {
               <FeatureRow
                 to="/app/kita/deeptalk"
                 title="Deep talk"
-                description="Visi, uang, keluarga, dan anak."
                 loading={deeptalk.state.status === 'loading'}
                 status={`${deeptalkStats.mine}/${ALL_QUESTIONS.length} dijawab`}
                 statusDone={deeptalkStats.mine === ALL_QUESTIONS.length}
@@ -120,40 +117,30 @@ export function KitaPage() {
               <FeatureRow
                 to="/app/kita/curhat"
                 title="Curhat ke Sera"
-                description={`Lagi ada yang ganjel${partnerName ? ` soal ${partnerName}` : ''}? Cerita santai. ${partnerName ?? 'Pasanganmu'} tidak bisa membaca obrolan ini.`}
                 loading={false}
                 status="Privat · cuma kamu"
                 statusIcon={<Lock className="size-4 shrink-0 text-success" aria-hidden />}
-                detail="Tanpa menghakimi, kapan saja"
+                detail={`${partnerName ?? 'Pasanganmu'} tidak bisa membacanya`}
                 ariaLabel="Curhat ke Sera, privat hanya kamu"
               />
             </Stagger>
           </Section>
 
-          <Section title="Kecocokan kalian" description="Dari hasil tes kepribadian kalian berdua">
+          <Section title="Kecocokan kalian">
             <MatchBlock pair={pair} loading={personality.state.status === 'loading'} partnerName={partnerName} />
           </Section>
         </div>
 
         {/* Kolom kanan: moodboard & foto sampul */}
         <aside className="min-w-0 space-y-5 lg:sticky lg:top-8 lg:space-y-6 lg:self-start" aria-label="Moodboard dan foto sampul">
-          <Section title="Moodboard kita" description="Inspirasi gaya pernikahan kalian" flush className="overflow-hidden">
+          <Section title="Moodboard kita" flush className="overflow-hidden">
             <div className="relative aspect-[16/10]">
               <ImageSlot name="kita-moodboard" alt="Moodboard pernikahan kami" tone="blush" mood="wink" className="absolute inset-0" />
             </div>
           </Section>
 
-          <Section title="Foto sampul" description="Tampil di Beranda kalian.">
-            <div className="flex items-center gap-3">
-              <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="size-16 shrink-0 rounded-xl border border-border" />
-              <div className="min-w-0">
-                <p className="truncate text-body font-semibold text-ink">{names}</p>
-                <p className="mt-0.5 text-meta text-ink-muted">
-                  {dateText}
-                  {daysLeft != null && daysLeft > 0 && ` · ${daysLeft} hari lagi`}
-                </p>
-              </div>
-            </div>
+          <Section title="Foto sampul">
+            <CoverImage path={wedding.cover_photo_path} alt={`Foto ${names}`} className="aspect-[16/10] w-full rounded-2xl" />
             <div className="mt-3">
               <CoverPhotoControls tone="dark" />
             </div>
@@ -204,7 +191,7 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
           </p>
         </div>
         <span className="relative hidden shrink-0 text-gold sm:block">
-          <ProgressRing value={(same / 4) * 100} size={64} stroke={2} />
+          <ProgressRing value={(same / 4) * 100} size={64} stroke={6} />
           <span className="absolute inset-0 flex items-center justify-center font-num text-sm font-semibold text-ink">{same}/4</span>
         </span>
       </div>
@@ -236,7 +223,6 @@ function MatchBlock({ pair, loading, partnerName }: { pair: { a: TypeCode; b: Ty
 function FeatureRow(props: {
   to: string
   title: string
-  description: string
   loading: boolean
   status: string
   statusDone?: boolean
@@ -245,7 +231,7 @@ function FeatureRow(props: {
   ring?: number
   ariaLabel?: string
 }) {
-  const { to, title, description, loading, status, statusDone, statusIcon, detail, ring, ariaLabel } = props
+  const { to, title, loading, status, statusDone, statusIcon, detail, ring, ariaLabel } = props
   return (
     <StaggerItem as="li" className="border-t border-border/70 first:border-t-0">
       <Link
@@ -255,7 +241,6 @@ function FeatureRow(props: {
       >
         <span className="min-w-0">
           <span className="block text-base font-semibold lg:text-lg leading-tight text-ink">{title}</span>
-          <span className="mt-1 block text-meta text-ink-muted">{description}</span>
         </span>
         <span className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 lg:col-start-1 lg:row-start-2 xl:col-start-2 xl:row-start-1">
           {loading ? (
@@ -264,7 +249,7 @@ function FeatureRow(props: {
             <span className="flex items-center gap-3 md:border-l md:border-border/80 md:pl-5 lg:border-l-0 lg:pl-0 xl:border-l xl:pl-5">
               {ring != null && (
                 <span className="relative shrink-0 text-gold">
-                  <ProgressRing value={ring} size={40} stroke={2} />
+                  <ProgressRing value={ring} size={40} stroke={4} />
                   <span className="absolute inset-0 flex items-center justify-center font-num text-[0.6875rem] font-semibold text-ink">{ring}%</span>
                 </span>
               )}

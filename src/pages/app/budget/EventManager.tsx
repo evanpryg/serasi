@@ -35,7 +35,6 @@ export function EventManager({ open, events, posCount, onClose, onCreate, onUpda
       open={open}
       onClose={close}
       title="Atur acara"
-      description="Tiap acara punya kebutuhan sendiri, misalnya Make up lamaran dan Make up wedding."
       footer={
         editing === 'new' ? undefined : (
           <Button variant="secondary" className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>

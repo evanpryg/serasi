@@ -46,7 +46,7 @@ export function SettingsPage() {
   const { me, partner } = useWorkspace()
   return (
     <div className="space-y-6 lg:space-y-10">
-      <PageHero tone="lilac" eyebrow="Akun & workspace" title="Pengaturan" mood="wink" description="Profil, data pernikahan, dan akun kalian.">
+      <PageHero tone="lilac" eyebrow="Akun & workspace" title="Pengaturan" mood="wink">
         <div className="grid grid-cols-3 gap-3 lg:max-w-md">
           <StatPill label="Paket" value={isPremium ? 'Premium' : 'Gratis'} className="lg:!border-l-0 lg:!pl-0" />
           <StatPill label="Peranku" value={me?.side ? SIDE_LABEL[me.side].short : 'Belum'} />
@@ -163,10 +163,8 @@ const THEME_OPTIONS: { value: ThemePref; label: ReactNode }[] = [
 /** Tema terang/gelap untuk perangkat ini. Warna peran (navy/burgundy) tetap mengikuti peranmu. */
 function AppearanceCard() {
   const { pref, setPref } = useTheme()
-  const { me } = useWorkspace()
-  const palette = me?.side === 'cpw' ? 'Burgundy & Rose Gold' : 'Midnight Navy & Gold'
   return (
-    <Block id="tampilan" title="Tampilan" description={`Tema ${palette}. Pilih terang, gelap, atau ikuti pengaturan perangkat.`}>
+    <Block id="tampilan" title="Tampilan">
       <Segmented label="Tema" options={THEME_OPTIONS} value={pref} onChange={setPref} className="max-w-md" />
       <p className="mt-2 text-meta text-ink-muted">Hanya berlaku di perangkat ini. Undangan untuk tamu tetap terang.</p>
     </Block>
@@ -177,7 +175,7 @@ function AppearanceCard() {
 function PlanCard() {
   const { isPremium, price, isAdmin, entitlement, isDemo } = usePremium()
   return (
-    <Block id="paket" title="Paket" description="Satu paket untuk kalian berdua.">
+    <Block id="paket" title="Paket">
       <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="eyebrow">Paket aktif</p>
@@ -276,7 +274,7 @@ function WeddingProfileCard() {
   }
 
   return (
-    <Block id="acara" title="Tanggal, kota & acara" description="Tanggal, kota, target tabungan, dan gaya acara kalian.">
+    <Block id="acara" title="Tanggal, kota & acara">
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-8">
         <EventFields form={form} />
         <div className="border-t border-border/70 pt-6">
@@ -545,7 +543,7 @@ function AccountCard() {
   }
 
   return (
-    <Block id="profil" title="Profil & akun" description="Foto profil, nama, dan email.">
+    <Block id="profil" title="Profil & akun">
       <div className="space-y-6">
         <ProfilePhotoSection />
 
@@ -612,7 +610,7 @@ function DataCard() {
   }
 
   return (
-    <Block id="data" title="Data kamu" description="Data pernikahan kalian tetap milik kalian.">
+    <Block id="data" title="Data kamu">
       <div className="divide-y divide-border/70 border-b border-border/70">
         <div className="flex flex-col gap-3 pb-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
           <div className="flex min-w-0 gap-3">
@@ -650,7 +648,7 @@ function DataCard() {
 function CoverCard() {
   const wedding = useWedding()
   return (
-    <Block id="sampul" title="Foto sampul" description="Foto prewedding kalian, tampil di Ruang kita.">
+    <Block id="sampul" title="Foto sampul">
       <div className="relative overflow-hidden rounded-card border border-border">
         <CoverImage path={wedding.cover_photo_path} alt="Foto sampul" className="h-48 sm:h-60 lg:h-72 xl:h-80" />
         <CoverPhotoControls className="absolute bottom-3 right-3" />
@@ -692,7 +690,7 @@ function CoupleCard() {
   }
 
   return (
-    <Block id="pasangan" title="Pasangan & peran" description="Workspace ini dipakai bersama oleh kalian berdua.">
+    <Block id="pasangan" title="Pasangan & peran">
       <div className="space-y-6">
         {avatarStatus && <Alert tone={avatarStatus.tone}>{avatarStatus.text}</Alert>}
         <ul className="grid grid-cols-1 border-y border-border/70 md:grid-cols-2 md:divide-x md:divide-border/70 max-md:divide-y max-md:divide-border/70">

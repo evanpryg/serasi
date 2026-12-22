@@ -157,27 +157,55 @@ export function invitationToFormInput(inv: Invitation): InvitationFormInput {
 // Link & teks bagikan (WhatsApp)
 // ---------------------------------------------------------------------------
 
+const NAME_MAX = 80
+
+/** Rapikan nama tamu: buang karakter kontrol dan spasi ganda, batasi panjangnya. */
+export function cleanGuestName(raw: string | null | undefined): string {
+  return (raw ?? '')
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, NAME_MAX)
+    .trim()
+}
+
+/** Nama tamu dari ?to=… pada link undangan. */
+export function guestNameFrom(params: URLSearchParams): string {
+  return cleanGuestName(params.get('to'))
+}
+
+/** Sapaan di dalam kalimat: nama tamunya, atau sapaan umum bila link tanpa nama. */
+export function guestAddress(guestName: string): string {
+  return guestName || 'Bapak/Ibu/Saudara/i'
+}
+
+/** Link undangan khusus satu tamu: /u/wahid-mifta?to=Andi+Frimawan */
 export function invitationUrl(slug: string, guestName?: string): string {
   const base = `${window.location.origin}/u/${slug}`
-  if (!guestName?.trim()) return base
-  const to = encodeURIComponent(guestName.trim()).replace(/%20/g, '+')
+  const name = cleanGuestName(guestName)
+  if (!name) return base
+  // Tanda kurung, petik, dan titik penutup ikut disandikan: aplikasi chat memotongnya dari ujung link ("Andi, S.T.").
+  const to = encodeURIComponent(name)
+    .replace(/%20/g, '+')
+    .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/\.$/, '%2E')
   return `${base}?to=${to}`
 }
 
 /** Teks undangan siap kirim via WhatsApp, mengikuti format undangan digital pada umumnya. */
 export function shareText(inv: Pick<Invitation, 'slug' | 'groom_name' | 'bride_name'>, guestName: string): string {
-  const name = guestName.trim() || 'Bapak/Ibu/Saudara/i'
+  const name = cleanGuestName(guestName)
   return [
     'Kepada Yth.',
     'Bapak/Ibu/Saudara/i',
-    `*${name}*`,
+    ...(name ? [`*${name}*`] : []),
     '_______',
     '',
-    'Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i, teman sekaligus sahabat, untuk menghadiri acara pernikahan kami.',
+    `Tanpa mengurangi rasa hormat, perkenankan kami mengundang ${guestAddress(name)} untuk menghadiri acara pernikahan kami.`,
     '',
     'Berikut link undangan kami, untuk info lengkap dari acara, bisa kunjungi:',
     '',
-    invitationUrl(inv.slug, guestName),
+    invitationUrl(inv.slug, name),
     '',
     'Merupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan untuk hadir dan memberikan doa restu.',
     '',

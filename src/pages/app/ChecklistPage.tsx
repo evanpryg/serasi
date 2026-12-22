@@ -8,7 +8,7 @@ import { BerkasPage } from './BerkasPage'
 import { Button } from '@/components/ui/Button'
 import { ErrorState, Skeleton } from '@/components/ui/Feedback'
 import { Sheet } from '@/components/ui/Sheet'
-import { ConfirmDialog, HelpButton, InlineSuccess, ScrollChips, Snackbar, useConfirm, useSnackbar, type ChipOption } from '@/components/ui/PageKit'
+import { ConfirmDialog, InlineSuccess, ScrollChips, Snackbar, useConfirm, useSnackbar, type ChipOption } from '@/components/ui/PageKit'
 import { PageHero, Section, StarterTemplate, StatPill, type Tone } from '@/components/ui/Dream'
 import { Sera } from '@/components/brand/Sera'
 import { AnimatePresence, EASE_OUT, m } from '@/components/motion'
@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn'
 import { daysBetween, parseDateOnly } from '@/lib/format'
 import type { ChecklistEventKey, ChecklistItem } from '@/lib/checklistTypes'
 import { buildInitialTasks, calculateOverallSummary } from '@/lib/checklistTemplates'
-import { CUSTOM_CATEGORY, EVENT_LABEL, buildChecklistSections, eventOf, groupByCategory, nextAfterThisWeek, shortDate } from '@/lib/checklistView'
+import { CUSTOM_CATEGORY, EVENT_LABEL, buildChecklistSections, eventOf, groupByCategory, shortDate } from '@/lib/checklistView'
 import { ChoicePill, DUE_PRESETS, TaskSheet, presetDue, type DuePresetKey } from './checklist/TaskSheet'
 import { TaskRow } from './checklist/TaskRow'
 import { UrgentCard } from './checklist/UrgentCard'
@@ -43,13 +43,6 @@ const PERSON_HASH = /^#(cpp|cpw|joint)$/
 const LEAVE_MS = 600
 const HIGHLIGHT_MS = 1200
 /** Statistik kecil di hero: angka didorong ke bawah agar sebaris walau labelnya terlipat dua. */
-const STAT_ALIGN = 'flex flex-col [&>p:last-child]:mt-auto [&>p:last-child]:pt-1'
-
-const HELP = [
-  'Ketik tugas di kolom tambah lalu tekan Enter. Pilih target kalau perlu.',
-  'Ketuk lingkaran untuk menandai beres, ketuk judul untuk mengubah detail.',
-  'Pakai chip acara untuk menyaring. Papan bisa dikelompokkan per waktu atau per kategori.',
-]
 
 function readStorage(key: string): string | null {
   try {
@@ -328,7 +321,6 @@ export function ChecklistPage() {
   )
 
   const typing = newTitle.trim().length > 0
-  const next = nextAfterThisWeek(sections)
   const nowRows = showAllNow ? [...sections.now, ...sections.nowOverflow] : sections.now
 
   // ---------------------------------------------------------------- papan
@@ -361,7 +353,13 @@ export function ChecklistPage() {
           ...doneColumn,
         ]
   // Rel kanan "Kerjakan dulu" hanya di tampilan per waktu; papan mengisi sisa lebar.
-  const hasRail = view === 'prioritas' && openCount > 0
+  const hasRail = view === 'prioritas' && sections.now.length > 0
+  // Angka nol tidak ditampilkan: tidak ada yang perlu dilakukan dengannya.
+  const stats = [
+    { label: 'Terlambat', count: lateCount, value: <span className="text-danger">{lateCount}</span> },
+    { label: 'Minggu ini', count: weekCount, value: weekCount },
+    { label: 'Tanpa target', count: all.noDate.length, value: all.noDate.length },
+  ].filter((s) => s.count > 0)
   const nowTotal = sections.now.length + sections.nowOverflow.length
   const n = columns.length
   const gridCols = hasRail
@@ -406,32 +404,13 @@ export function ChecklistPage() {
             accent="nikah"
             slot="checklist-hero"
             mood="happy"
-            description="Dari lamaran sampai hari H, dicentang berdua."
-            actions={
-              <>
-                <Button onClick={focusAdd} icon={<Plus className="size-4" aria-hidden />}>
-                  Tambah tugas
-                </Button>
-                <HelpButton steps={HELP} />
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(true)}
-                  aria-label="Pilihan lain"
-                  aria-haspopup="dialog"
-                  title="Pilihan lain"
-                  className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-subtle shadow-[inset_0_0_0_1px_var(--color-border-strong)] transition-[color,background-color] duration-300 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:size-10"
-                >
-                  <Ellipsis className="size-5" aria-hidden />
-                </button>
-              </>
-            }
           >
             <div className="flex items-center gap-4 lg:gap-5">
               <ProgressRing
                 value={overall.doneCount}
                 total={overall.totalCount}
                 size={76}
-                stroke={3}
+                stroke={9}
                 label={`Progres checklist ${pct} persen`}
               >
                 <span className="font-num font-semibold text-xl leading-none text-ink tabular">
@@ -440,18 +419,29 @@ export function ChecklistPage() {
                 </span>
               </ProgressRing>
               <div className="min-w-0">
-                <p className="eyebrow">Sudah beres</p>
                 <p className="mt-1 text-ink font-num text-money font-semibold leading-none tabular lg:text-money-lg">
                   {overall.doneCount}
-                  <span className="ml-1.5 font-sans text-base tracking-normal text-ink-muted lg:text-lg">dari {overall.totalCount} tugas</span>
+                  <span className="ml-1.5 font-sans text-base tracking-normal text-ink-muted lg:text-lg">dari {overall.totalCount} tugas beres</span>
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label="Pilihan lain"
+                aria-haspopup="dialog"
+                title="Pilihan lain"
+                className="ml-auto inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-subtle shadow-[inset_0_0_0_1px_var(--color-border-strong)] transition-[color,background-color] duration-300 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:size-10"
+              >
+                <Ellipsis className="size-5" aria-hidden />
+              </button>
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-3 lg:mt-6 lg:gap-5">
-              <StatPill size="sm" className={STAT_ALIGN} label="Minggu ini" value={weekCount} />
-              <StatPill size="sm" className={STAT_ALIGN} label="Terlambat" value={<span className={lateCount > 0 ? 'text-danger' : undefined}>{lateCount}</span>} />
-              <StatPill size="sm" className={STAT_ALIGN} label="Tanpa target" value={all.noDate.length} />
-            </div>
+            {stats.length > 0 && (
+              <div className="mt-5 flex gap-6 lg:mt-6">
+                {stats.map((s) => (
+                  <StatPill key={s.label} size="sm" label={s.label} value={s.value} />
+                ))}
+              </div>
+            )}
           </PageHero>
 
           {/* Saring + tambah cepat */}
@@ -584,7 +574,6 @@ export function ChecklistPage() {
                 >
                   {hasRail && (
                     <Section
-                      description="Tujuh hari ke depan"
                       title={
                         <>
                           Kerjakan dulu
@@ -605,20 +594,6 @@ export function ChecklistPage() {
                       }
                       className={cn(columns.length > 0 && 'lg:col-start-2 lg:row-start-1')}
                     >
-                      {sections.now.length === 0 ? (
-                        <div className="-mt-1 flex items-center gap-3 border-b border-border/70 pb-4">
-                          <Sera mood="wink" size={40} sparkles={false} />
-                          <p className="text-sm text-ink-muted">
-                            <span className="font-semibold text-ink">Minggu ini aman.</span>
-                            {next?.due_date && (
-                              <>
-                                {' '}
-                                Berikutnya: <span className="text-ink">{next.title}</span> ({shortDate(next.due_date, today)}).
-                              </>
-                            )}
-                          </p>
-                        </div>
-                      ) : (
                         <ol className={cn('-mt-1', columns.length === 0 && 'lg:grid lg:grid-cols-2 lg:gap-x-10 xl:grid-cols-3')}>
                           <AnimatePresence initial={false}>
                             {nowRows.map((t, i) => (
@@ -634,7 +609,6 @@ export function ChecklistPage() {
                             ))}
                           </AnimatePresence>
                         </ol>
-                      )}
                     </Section>
                   )}
 
@@ -642,7 +616,6 @@ export function ChecklistPage() {
                     <Section
                       eyebrow={view === 'kategori' ? 'Per kategori' : 'Per waktu'}
                       title="Papan tugas"
-                      action={<ViewToggle value={view} onChange={changeView} />}
                       className={cn(hasRail && 'lg:col-start-1 lg:row-start-1')}
                     >
                       <div className={cn('grid grid-cols-1 gap-y-9 lg:gap-x-12 lg:gap-y-10 lg:overflow-x-clip', gridCols)}>
@@ -729,37 +702,6 @@ export function ChecklistPage() {
         onConfirm={() => resetToTemplates(buildInitialTasks(wedding.id, wedding.wedding_date, { fresh: true }))}
         onClose={() => setConfirmReset(false)}
       />
-    </div>
-  )
-}
-
-/** Pengelompokan papan: per waktu (prioritas) atau per kategori. */
-function ViewToggle({ value, onChange }: { value: View; onChange: (v: View) => void }) {
-  const options: { value: View; label: string }[] = [
-    { value: 'prioritas', label: 'Per waktu' },
-    { value: 'kategori', label: 'Per kategori' },
-  ]
-  return (
-    <div role="radiogroup" aria-label="Kelompokkan papan" className="flex rounded-full border border-border/80 p-0.5">
-      {options.map((o) => {
-        const active = o.value === value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              'relative flex min-h-9 cursor-pointer items-center rounded-full px-3.5 text-meta font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
-              'before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]',
-              active ? 'bg-ink text-surface' : 'text-ink-muted hover:bg-active/60 hover:text-ink',
-            )}
-          >
-            <span className="relative">{o.label}</span>
-          </button>
-        )
-      })}
     </div>
   )
 }

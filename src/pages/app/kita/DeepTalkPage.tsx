@@ -115,9 +115,8 @@ export function DeepTalkPage() {
         accent="talk"
         slot="deeptalk-hero"
         mood="love"
-        description="Pertanyaan tentang visi, misi, dan nilai kalian. Jawaban pasangan terbuka setelah kamu menjawab."
         actions={
-          <Button variant="gold" onClick={() => setDeckOpen(true)} icon={<Layers className="size-4" aria-hidden />}>
+          <Button onClick={() => setDeckOpen(true)} icon={<Layers className="size-4" aria-hidden />}>
             Mode kartu
           </Button>
         }
@@ -139,7 +138,6 @@ export function DeepTalkPage() {
             <h2 id="starter-title" className="text-body font-semibold text-ink">
               Mulai dari yang ringan
             </h2>
-            <p className="text-xs text-ink-muted">Pilih satu, jawab santai.</p>
           </div>
           <ul className="grid grid-cols-1 divide-y divide-border/70 border-b border-border/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {starters.map((q) => (
@@ -529,7 +527,7 @@ function QuestionPanel({ question, ctx, weddingId, onSaved, className }: QProps 
                 initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 transition={{ duration: 0.6, ease: EASE_OUT }}
-                className="mt-2 whitespace-pre-line border-l-2 border-partner/50 py-1 pl-4 font-display text-[1.0625rem] italic leading-relaxed text-ink"
+                className="mt-2 whitespace-pre-line border-l-2 border-partner/50 py-1 pl-4 text-[1.0625rem] font-medium leading-relaxed text-ink"
               >
                 {partnerRow.answer}
               </m.blockquote>

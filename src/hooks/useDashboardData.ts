@@ -6,7 +6,7 @@ import type { FinanceInput } from '@/lib/finance'
 import type { Task, WeddingVendor } from '@/lib/database.types'
 
 /** `event` dipakai Beranda untuk memisahkan tugas Berkas KUA (legalitas) dari hitungan checklist. */
-export type DashboardTask = Pick<Task, 'id' | 'title' | 'status' | 'due_date' | 'priority' | 'is_archived' | 'event'>
+export type DashboardTask = Pick<Task, 'id' | 'title' | 'status' | 'due_date' | 'priority' | 'is_archived' | 'event'> & Partial<Pick<Task, 'completed_at'>>
 export type DashboardVendor = FinanceInput['vendors'][number] & Pick<WeddingVendor, 'custom_name'>
 
 export type DashboardData = Omit<FinanceInput, 'wedding' | 'vendors'> & {
@@ -39,7 +39,7 @@ export function useDashboardData(weddingId: string) {
       client.from('payments').select('id, wedding_vendor_id, amount, status, due_date').eq('wedding_id', weddingId),
       client
         .from('tasks')
-        .select('id, title, status, due_date, priority, is_archived, event')
+        .select('id, title, status, due_date, priority, is_archived, event, completed_at')
         .eq('wedding_id', weddingId)
         .eq('is_archived', false)
         .order('due_date', { ascending: true, nullsFirst: false })

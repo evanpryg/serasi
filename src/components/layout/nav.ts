@@ -9,7 +9,7 @@ import {
   FileCheck2,
   Heart,
   HeartHandshake,
-  LayoutDashboard,
+  House,
   ListChecks,
   MailOpen,
   MessageCircleHeart,
@@ -53,7 +53,7 @@ const onChecklist = (loc: Location) => loc.pathname.startsWith('/app/checklist')
 const onPath = (p: string, end = false) => (loc: Location) => (end ? loc.pathname === p : loc.pathname === p || loc.pathname.startsWith(`${p}/`))
 
 export const NAV = {
-  beranda: { to: '/app/dashboard', label: 'Beranda', desc: 'Ringkasan hari ini', icon: LayoutDashboard },
+  beranda: { to: '/app/dashboard', label: 'Beranda', desc: 'Ringkasan hari ini', icon: House },
   anggaran: { to: '/app/budget', label: 'Anggaran', desc: 'Uang tiap acara & yang sudah dibayar', icon: Wallet, isActive: onPath('/app/budget') },
   tabungan: { to: '/app/tabungan', label: 'Tabungan', desc: 'Setoran berdua menuju target', icon: PiggyBank },
   vendor: { to: '/app/vendors', label: 'Vendor', desc: 'Incaran, deal, dan cicilan', icon: Store },
@@ -84,7 +84,7 @@ export const NAV = {
 } satisfies Record<string, NavItem>
 
 export const GROUPS: NavGroup[] = [
-  { key: 'beranda', label: 'Beranda', short: 'Beranda', icon: LayoutDashboard, tone: 'lilac', items: [NAV.beranda] },
+  { key: 'beranda', label: 'Beranda', short: 'Beranda', icon: House, tone: 'lilac', items: [NAV.beranda] },
   { key: 'uang', label: 'Keuangan', short: 'Uang', icon: Wallet, tone: 'butter', items: [NAV.anggaran, NAV.tabungan, NAV.vendor] },
   { key: 'persiapan', label: 'Persiapan', short: 'Persiapan', icon: ListChecks, tone: 'mint', items: [NAV.checklist, NAV.berkas, NAV.rundown] },
   { key: 'tamu', label: 'Tamu & undangan', short: 'Tamu', icon: Users, tone: 'blush', items: [NAV.tamu, NAV.undangan] },

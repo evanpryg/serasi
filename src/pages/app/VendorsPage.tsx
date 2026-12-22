@@ -7,10 +7,10 @@ import { EASE_OUT, m } from '@/components/motion'
 import { Button } from '@/components/ui/Button'
 import { PageHero, Section, StarterTemplate, StatPill, type Tone } from '@/components/ui/Dream'
 import { ErrorState, Skeleton } from '@/components/ui/Feedback'
-import { HelpButton, ScrollChips, SearchInput, type ChipOption } from '@/components/ui/PageKit'
+import { ScrollChips, SearchInput, type ChipOption } from '@/components/ui/PageKit'
 import { calculateFinance, upcomingPayments, type DuePayment } from '@/lib/finance'
 import { PAYMENT_TYPE_LABEL, VENDOR_STAGE_LABEL, lateText } from '@/lib/financeLabels'
-import { formatDateShort, formatRupiah, formatRupiahShort } from '@/lib/format'
+import { formatRupiah, formatRupiahShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { Payment, WeddingVendor, WeddingVendorStatus } from '@/lib/database.types'
 import { VENDOR_CATEGORIES, VendorSheet, vendorCategoryLabel } from './vendors/VendorSheet'
@@ -24,11 +24,6 @@ type Due = DuePayment & { payment?: Payment }
 const SEARCH_THRESHOLD = 6
 const VIEW_KEY = 'serasi:vendor-view'
 
-const HELP_STEPS = [
-  'Catat vendor yang kamu lirik beserta harga penawarannya.',
-  'Ketuk vendor untuk menggeser tahapnya sampai Deal.',
-  'Catat DP dan pelunasan di Jadwal bayar. Angkanya ikut masuk ke Anggaran.',
-]
 
 /** Urutan tampil di "Semua": yang sudah deal dulu, lalu yang sedang diurus, lalu yang dilirik. */
 const STAGE_RANK: Record<WeddingVendorStatus, number> = { dipilih: 0, dipertimbangkan: 1, dihubungi: 2, kandidat: 3, dibatalkan: 4 }
@@ -214,13 +209,14 @@ export function VendorsPage() {
   const searched = vendors.filter(matches)
   const count = (f: Filter) => searched.filter((v) => matchesFilter(v, f)).length
   const cancelledCount = count('batal')
+  // Tahap yang kosong tidak ditawarkan (kecuali sedang dipilih).
   const filterOptions: ChipOption<Filter>[] = [
-    { value: 'all', label: 'Semua', count: count('all') },
-    { value: 'deal', label: 'Deal', count: count('deal') },
-    { value: 'urus', label: 'Diurus', count: count('urus') },
-    { value: 'lirik', label: 'Dilirik', count: count('lirik') },
-    ...(cancelledCount > 0 || filter === 'batal' ? [{ value: 'batal' as const, label: 'Batal', count: cancelledCount }] : []),
-  ]
+    { value: 'all' as const, label: 'Semua', count: count('all') },
+    { value: 'deal' as const, label: 'Deal', count: count('deal') },
+    { value: 'urus' as const, label: 'Diurus', count: count('urus') },
+    { value: 'lirik' as const, label: 'Dilirik', count: count('lirik') },
+    { value: 'batal' as const, label: 'Batal', count: cancelledCount },
+  ].filter((o) => o.value === 'all' || o.value === filter || o.count > 0)
   const shown = searched.filter((v) => matchesFilter(v, filter)).sort((a, b) => STAGE_RANK[a.status] - STAGE_RANK[b.status])
   // Tetap tampil selama masih ada kata kunci, supaya pencarian aktif tidak tersembunyi setelah vendor dihapus.
   const canSearch = vendors.length > SEARCH_THRESHOLD || query !== ''
@@ -265,18 +261,16 @@ export function VendorsPage() {
         tone="peach"
         mood="wink"
         slot="vendor-hero"
-        description="Vendor yang masih diurus dan yang belum dibayar."
         actions={
           <>
             <Button size="lg" onClick={openAdd} aria-label="Tambah vendor" icon={<Plus className="size-4" aria-hidden />}>
               Tambah vendor
             </Button>
-            <HelpButton steps={HELP_STEPS} />
           </>
         }
       >
         <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
-          <StatPill size="sm" label="Dilirik & diurus" value={`${active.length - deals.length} vendor`} />
+          {active.length > deals.length && <StatPill size="sm" label="Dilirik & diurus" value={`${active.length - deals.length} vendor`} />}
           <StatPill size="sm" label="Sudah deal" value={`${deals.length} dari ${active.length}`} />
           <StatPill size="sm" label="Nilai deal" value={formatRupiahShort(finance.contractTotal)} />
           <StatPill size="sm" label="Belum dibayar" value={formatRupiahShort(finance.outstandingBills)} />
@@ -330,7 +324,6 @@ export function VendorsPage() {
         <div className="grid grid-cols-1 gap-5 lg:gap-6 min-[1700px]:grid-cols-[minmax(0,1fr)_24rem]">
           <Section
             title="Semua vendor"
-            description={`${shown.length} di daftar`}
             action={<ViewToggle value={view} onChange={setView} />}
             className="min-w-0"
           >
@@ -375,38 +368,6 @@ export function VendorsPage() {
           </Section>
 
           <aside aria-label="Ringkasan vendor" className="grid min-w-0 grid-cols-1 content-start items-start gap-5 lg:grid-cols-2 lg:gap-6 min-[1700px]:grid-cols-1">
-            {allDue.length > 0 && (
-              <Section title="Bayar berikutnya" eyebrow="Jadwal bayar">
-                <ol className="divide-y divide-border/70">
-                  {allDue.slice(0, 5).map((d) => {
-                    const v = d.wedding_vendor_id ? vendorById.get(d.wedding_vendor_id) : undefined
-                    if (!v) return null
-                    const [day, month] = formatDateShort(d.due_date).split(' ')
-                    const late = d.daysLeft < 0
-                    return (
-                      <li key={d.id}>
-                        <button type="button" onClick={() => openVendor(v.id)} className={cn('group flex min-h-16 w-full cursor-pointer items-center gap-4 py-3 text-left', focusRing)}>
-                          <span className="flex w-10 shrink-0 flex-col items-center leading-none" aria-hidden>
-                            <span className="font-num font-semibold text-xl text-ink tabular">{day}</span>
-                            <span className="mt-1 text-xs font-semibold text-gold-text">{month}</span>
-                          </span>
-                          <span className="min-w-0 flex-1 border-l border-border pl-4">
-                            <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink transition-colors group-hover:text-primary">
-                              {v.custom_name ?? vendorCategoryLabel(v.vendor_category)}
-                            </span>
-                            <span className={cn('block truncate text-xs', late ? 'font-semibold text-danger' : d.daysLeft <= 14 ? 'font-semibold text-warning' : 'text-ink-muted')}>
-                              {d.payment ? PAYMENT_TYPE_LABEL[d.payment.payment_type] : 'Bayar'} · {lateText(d.daysLeft)}
-                            </span>
-                          </span>
-                          <span className="shrink-0 font-num text-sm font-semibold text-ink">{formatRupiahShort(d.amount)}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </Section>
-            )}
-
             <Section title="Kebutuhan vendor" description={`${coveredCount} dari ${coverage.length} sudah deal`}>
               <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 lg:divide-y">
                 {coverage.map((c) => {
